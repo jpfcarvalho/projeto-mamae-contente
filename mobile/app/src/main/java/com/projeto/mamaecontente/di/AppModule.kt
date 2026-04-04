@@ -19,12 +19,12 @@ object AppModule {
     @Provides
     @Singleton
     fun provideMamaeContenteApiService(): MamaeContenteApiService {
-         return Retrofit.Builder()
-             .baseUrl("https://projeto-mamae-contente-production.up.railway.app")
-             .addConverterFactory(GsonConverterFactory.create())
-             .build()
-             .create(MamaeContenteApiService::class.java)
-        //return FakeMamaeContenteApiService()
+//         return Retrofit.Builder()
+//             .baseUrl("https://projeto-mamae-contente-production.up.railway.app")
+//             .addConverterFactory(GsonConverterFactory.create())
+//             .build()
+//             .create(MamaeContenteApiService::class.java)
+        return FakeMamaeContenteApiService()
     }
 
     @Provides
