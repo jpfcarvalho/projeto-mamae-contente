@@ -118,10 +118,10 @@ fun ArtesanatoListItem(
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
-                    .data(item.imageUrl)
+                    .data(item.urlImagem)
                     .crossfade(true)
                     .build(),
-                contentDescription = item.name,
+                contentDescription = item.nome,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(80.dp)
@@ -132,21 +132,21 @@ fun ArtesanatoListItem(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = item.name,
+                    text = item.nome,
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Quantidade: ${item.quantity}",
+                    text = "Quantidade: ${item.quantidade}",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                 )
             }
              Spacer(modifier = Modifier.width(16.dp))
              Text(
-                text = "R$ ${ "%.2f".format(item.price)}".replace(".",","),
+                text = "R$ ${ "%.2f".format(item.preco)}".replace(".",","),
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold

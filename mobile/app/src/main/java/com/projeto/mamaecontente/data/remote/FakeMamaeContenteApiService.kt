@@ -7,11 +7,11 @@ import retrofit2.Response
 class FakeMamaeContenteApiService : MamaeContenteApiService {
 
     private val artesanatos = mutableListOf(
-        ArtesanatoItem(1, "Porta Pratos", 59.90, 5, "https://picsum.photos/seed/portapratos/300"),
-        ArtesanatoItem(2, "Coraçãozinhos", 9.90, 25, "https://picsum.photos/seed/coracao/300"),
-        ArtesanatoItem(3, "Coruja", 19.90, 9, "https://picsum.photos/seed/coruja/300"),
-        ArtesanatoItem(4, "Flor de Caneta", 15.90, 15, "https://picsum.photos/seed/flordecaneta/300"),
-        ArtesanatoItem(5, "Tapete", 39.90, 5, "https://picsum.photos/seed/tapete/300")
+        ArtesanatoItem(1, "Porta Pratos", "", 59.90, 5, "https://picsum.photos/seed/portapratos/300"),
+        ArtesanatoItem(2, "Coraçãozinhos","", 9.90, 25, "https://picsum.photos/seed/coracao/300"),
+        ArtesanatoItem(3, "Coruja", "",19.90, 9, "https://picsum.photos/seed/coruja/300"),
+        ArtesanatoItem(4, "Flor de Caneta", "",15.90, 15, "https://picsum.photos/seed/flordecaneta/300"),
+        ArtesanatoItem(5, "Tapete", "",39.90, 5, "https://picsum.photos/seed/tapete/300")
     )
 
     override suspend fun getArtesanatos(): List<ArtesanatoItem> {
@@ -26,7 +26,7 @@ class FakeMamaeContenteApiService : MamaeContenteApiService {
 
     override suspend fun addArtesanato(artesanato: ArtesanatoItem): Response<Void> {
         delay(500)
-        artesanatos.add(artesanato.copy(id = (artesanatos.maxOfOrNull { it.id } ?: 0) + 1))
+        //artesanatos.add(artesanato.copy(id = (artesanatos.maxOfOrNull { it.id } ?: 0) + 1))
         return Response.success(null)
     }
 

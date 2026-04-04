@@ -133,6 +133,7 @@ fun ArtesanatoCadastroScreen(
                         val quantityInt = quantidade.toIntOrNull() ?: 0
                         viewModel.addArtesanato(
                             name = nome,
+                            descricao = categoria,
                             price = priceDouble,
                             quantity = quantityInt,
                             imageUrl = imageUri?.toString() ?: ""

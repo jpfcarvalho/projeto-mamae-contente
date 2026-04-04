@@ -58,10 +58,10 @@ fun ArtesanatoEdicaoScreen(
 
     LaunchedEffect(detailState.artesanato) {
         detailState.artesanato?.let { item ->
-            nome = item.name
-            preco = (item.price * 100).toInt().toString()
-            quantidade = item.quantity.toString()
-            imageUri = item.imageUrl
+            nome = item.nome
+            preco = (item.preco * 100).toInt().toString()
+            quantidade = item.quantidade.toString()
+            imageUri = item.urlImagem
             categoria = "Crochê"
         }
     }
@@ -167,6 +167,7 @@ fun ArtesanatoEdicaoScreen(
                                 viewModel.updateArtesanato(
                                     id = artesanatoId.toInt(),
                                     name = nome,
+                                    descricao = categoria,
                                     price = priceDouble,
                                     quantity = quantityInt,
                                     imageUrl = imageUri ?: ""

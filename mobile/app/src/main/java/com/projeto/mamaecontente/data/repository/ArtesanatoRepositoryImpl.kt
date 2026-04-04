@@ -25,7 +25,7 @@ class ArtesanatoRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateArtesanato(artesanato: ArtesanatoItem) {
-        apiService.updateArtesanato(artesanato.id, artesanato)
+        artesanato.id?.let { apiService.updateArtesanato(it, artesanato) }
     }
 
     override suspend fun deleteArtesanato(id: Int) {

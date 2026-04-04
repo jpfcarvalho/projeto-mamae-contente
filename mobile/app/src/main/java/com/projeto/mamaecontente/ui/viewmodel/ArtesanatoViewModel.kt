@@ -68,16 +68,16 @@ class ArtesanatoViewModel @Inject constructor(
         }
     }
 
-    fun addArtesanato(name: String, price: Double, quantity: Int, imageUrl: String) {
+    fun addArtesanato(name: String, descricao: String, price: Double, quantity: Int, imageUrl: String) {
         viewModelScope.launch {
             try {
                 _detailUiState.update { it.copy(isLoading = true) }
                 val newItem = ArtesanatoItem(
-                    id = 0,
-                    name = name,
-                    price = price,
-                    quantity = quantity,
-                    imageUrl = imageUrl
+                    nome = name,
+                    descricao = descricao,
+                    preco = price,
+                    quantidade = quantity,
+                    urlImagem = imageUrl
                 )
                 repository.addArtesanato(newItem)
                 _detailUiState.update { it.copy(isLoading = false, isSaved = true) }
@@ -87,16 +87,17 @@ class ArtesanatoViewModel @Inject constructor(
         }
     }
 
-    fun updateArtesanato(id: Int, name: String, price: Double, quantity: Int, imageUrl: String) {
+    fun updateArtesanato(id: Int, name: String, descricao: String, price: Double, quantity: Int, imageUrl: String) {
         viewModelScope.launch {
             try {
                 _detailUiState.update { it.copy(isLoading = true) }
                 val updatedItem = ArtesanatoItem(
                     id = id,
-                    name = name,
-                    price = price,
-                    quantity = quantity,
-                    imageUrl = imageUrl
+                    nome = name,
+                    descricao = descricao,
+                    preco = price,
+                    quantidade = quantity,
+                    urlImagem = imageUrl
                 )
                 repository.updateArtesanato(updatedItem)
                 _detailUiState.update { it.copy(isLoading = false, isSaved = true) }
