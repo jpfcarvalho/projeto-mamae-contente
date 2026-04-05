@@ -13,22 +13,23 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
+import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import com.projeto.mamaecontente.ui.components.AppLogo
 import com.projeto.mamaecontente.ui.components.CustomTextField
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.ImageSelector
 import com.projeto.mamaecontente.ui.components.PrimaryButton
-import com.projeto.mamaecontente.ui.theme.MamaeContenteTheme
+import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoUiState
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun ArtesanatoCadastroScreen(
     navController: NavController,
+    artesanatoId: Int? = null,
     viewModel: ArtesanatoViewModel = hiltViewModel()
 ) {
     var nome by remember { mutableStateOf("") }
@@ -37,7 +38,9 @@ fun ArtesanatoCadastroScreen(
     var quantidade by remember { mutableStateOf("") }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
 
-    val detailState by viewModel.detailUiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val isEditMode = artesanatoId != null
 
     val isFormValid by remember {
         derivedStateOf {
@@ -53,20 +56,55 @@ fun ArtesanatoCadastroScreen(
         onResult = { uri -> imageUri = uri }
     )
 
-    LaunchedEffect(detailState.isSaved) {
-        if (detailState.isSaved) {
-            navController.popBackStack()
+    // Load data if editing
+    LaunchedEffect(artesanatoId) {
+        if (artesanatoId != null) {
+            viewModel.getArtesanatoById(artesanatoId)
         }
     }
+
+    // Handle UI State
+    LaunchedEffect(uiState) {
+        when (uiState) {
+            is ArtesanatoUiState.SuccessSave -> {
+                snackbarHostState.showSnackbar(if (isEditMode) "Artesanato atualizado!" else "Artesanato salvo!")
+                delay(1000)
+                navController.popBackStack()
+                viewModel.resetState()
+            }
+            is ArtesanatoUiState.SuccessItem -> {
+                val item = (uiState as ArtesanatoUiState.SuccessItem).artesanato
+                nome = item.nome
+                categoria = item.descricao
+                preco = (item.preco * 100).toInt().toString() // Revert formatting for input
+                quantidade = item.quantidade.toString()
+                // imageUri logic could go here if we are loading real URIs
+                viewModel.resetState()
+            }
+            is ArtesanatoUiState.SuccessDelete -> {
+                snackbarHostState.showSnackbar("Artesanato excluído!")
+                delay(1000)
+                navController.popBackStack()
+                viewModel.resetState()
+            }
+            is ArtesanatoUiState.Error -> {
+                snackbarHostState.showSnackbar((uiState as ArtesanatoUiState.Error).message)
+                viewModel.resetState()
+            }
+            else -> {}
+        }
+    }
+
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             DefaultTopAppBar(
-                title = "Cadastro",
+                title = if (isEditMode) "Editar Artesanato" else "Cadastro",
                 navController = navController
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -123,33 +161,42 @@ fun ArtesanatoCadastroScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            if (detailState.isLoading) {
+            if (uiState is ArtesanatoUiState.Loading) {
                 CircularProgressIndicator()
             } else {
                 PrimaryButton(
-                    text = "Salvar",
+                    text = if (isEditMode) "Salvar Alterações" else "Salvar",
                     onClick = {
                         val priceDouble = preco.toDoubleOrNull()?.div(100.0) ?: 0.0
                         val quantityInt = quantidade.toIntOrNull() ?: 0
-                        viewModel.addArtesanato(
-                            name = nome,
+                        val item = ArtesanatoItem(
+                            id = artesanatoId,
+                            nome = nome,
                             descricao = categoria,
-                            price = priceDouble,
-                            quantity = quantityInt,
-                            imageUrl = imageUri?.toString() ?: ""
+                            preco = priceDouble,
+                            quantidade = quantityInt,
+                            urlImagem = imageUri?.toString() ?: ""
                         )
+                        if (isEditMode) {
+                            viewModel.updateArtesanato(artesanatoId!!, item)
+                        } else {
+                            viewModel.addArtesanato(item)
+                        }
                     },
                     enabled = isFormValid
                 )
+
+                if (isEditMode) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    OutlinedButton(
+                        onClick = { viewModel.deleteArtesanato(artesanatoId!!) },
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Text("Excluir Item")
+                    }
+                }
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun ArtesanatoCadastroScreenPreview() {
-    MamaeContenteTheme {
-        ArtesanatoCadastroScreen(navController = rememberNavController())
     }
 }

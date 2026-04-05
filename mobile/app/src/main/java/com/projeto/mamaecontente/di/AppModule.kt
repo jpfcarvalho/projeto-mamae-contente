@@ -1,9 +1,12 @@
 package com.projeto.mamaecontente.di
 
+import com.projeto.mamaecontente.BuildConfig
 import com.projeto.mamaecontente.data.remote.FakeMamaeContenteApiService
 import com.projeto.mamaecontente.data.remote.MamaeContenteApiService
 import com.projeto.mamaecontente.data.repository.ArtesanatoRepository
 import com.projeto.mamaecontente.data.repository.ArtesanatoRepositoryImpl
+import com.projeto.mamaecontente.data.repository.ItemDoacaoRepository
+import com.projeto.mamaecontente.data.repository.ItemDoacaoRepositoryImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,13 +21,21 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideMamaeContenteApiService(): MamaeContenteApiService {
-//         return Retrofit.Builder()
-//             .baseUrl("https://projeto-mamae-contente-production.up.railway.app")
-//             .addConverterFactory(GsonConverterFactory.create())
-//             .build()
-//             .create(MamaeContenteApiService::class.java)
-        return FakeMamaeContenteApiService()
+    fun provideRetrofit(): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl(BuildConfig.BASE_URL)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideApiService(retrofit: Retrofit): MamaeContenteApiService {
+        return if (BuildConfig.USE_MOCK) {
+            FakeMamaeContenteApiService()
+        } else {
+            retrofit.create(MamaeContenteApiService::class.java)
+        }
     }
 
     @Provides
@@ -32,4 +43,11 @@ object AppModule {
     fun provideArtesanatoRepository(apiService: MamaeContenteApiService): ArtesanatoRepository {
         return ArtesanatoRepositoryImpl(apiService)
     }
+
+    @Provides
+    @Singleton
+    fun provideItemDoacaoRepository(apiService: MamaeContenteApiService): ItemDoacaoRepository {
+        return ItemDoacaoRepositoryImpl(apiService)
+    }
 }
+

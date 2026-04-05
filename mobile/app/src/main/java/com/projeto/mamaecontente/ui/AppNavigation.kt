@@ -10,6 +10,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.projeto.mamaecontente.ui.screens.*
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
+import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
 
 @Composable
 fun AppNavigation() {
@@ -32,9 +33,10 @@ fun AppNavigation() {
             arguments = listOf(navArgument("artesanatoId") { type = NavType.StringType })
         ) { backStackEntry ->
             val viewModel: ArtesanatoViewModel = hiltViewModel()
-            ArtesanatoEdicaoScreen(
+            val artesanatoId = backStackEntry.arguments?.getString("artesanatoId")?.toIntOrNull()
+            ArtesanatoCadastroScreen(
                 navController = navController,
-                artesanatoId = backStackEntry.arguments?.getString("artesanatoId"),
+                artesanatoId = artesanatoId,
                 viewModel = viewModel
             )
         }
@@ -45,13 +47,24 @@ fun AppNavigation() {
             BazarCadastroScreen(navController)
         }
         composable(Screen.DoacaoListagem.route) {
-            DoacaoListagemScreen(navController)
+            val viewModel: DoacaoViewModel = hiltViewModel()
+            DoacaoListagemScreen(navController = navController, viewModel = viewModel)
         }
         composable(Screen.DoacaoCadastro.route) {
-            DoacaoCadastroScreen(navController)
+            val viewModel: DoacaoViewModel = hiltViewModel()
+            DoacaoCadastroScreen(navController = navController, viewModel = viewModel)
         }
-        composable(Screen.DoacaoEdicao.route) {
-            DoacaoEdicaoScreen(navController)
+        composable(
+            route = Screen.DoacaoEdicao.route + "/{doacaoId}",
+            arguments = listOf(navArgument("doacaoId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val viewModel: DoacaoViewModel = hiltViewModel()
+            val doacaoId = backStackEntry.arguments?.getLong("doacaoId")
+            DoacaoCadastroScreen(
+                navController = navController,
+                doacaoId = doacaoId,
+                viewModel = viewModel
+            )
         }
     }
 }

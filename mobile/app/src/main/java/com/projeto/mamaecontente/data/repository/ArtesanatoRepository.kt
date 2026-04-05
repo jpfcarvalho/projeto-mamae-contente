@@ -1,17 +1,11 @@
 package com.projeto.mamaecontente.data.repository
 
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
-import kotlinx.coroutines.flow.Flow
 
 interface ArtesanatoRepository {
-
-    fun getArtesanatos(): Flow<List<ArtesanatoItem>>
-
-    fun getArtesanatoById(id: Int): Flow<ArtesanatoItem?>
-
-    suspend fun addArtesanato(artesanato: ArtesanatoItem)
-
-    suspend fun updateArtesanato(artesanato: ArtesanatoItem)
-
-    suspend fun deleteArtesanato(id: Int)
+    suspend fun getArtesanatos(): Result<List<ArtesanatoItem>>
+    suspend fun getArtesanatoById(id: Int): Result<ArtesanatoItem>
+    suspend fun addArtesanato(artesanato: ArtesanatoItem): Result<Unit>
+    suspend fun updateArtesanato(id: Int, artesanato: ArtesanatoItem): Result<Unit>
+    suspend fun deleteArtesanato(id: Int): Result<Unit>
 }

@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -17,19 +18,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.AppLogo
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
-import com.projeto.mamaecontente.ui.theme.MamaeContenteTheme
+import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoUiState
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
 
 @Composable
@@ -37,7 +36,12 @@ fun ArtesanatoListagemScreen(
     navController: NavController,
     viewModel: ArtesanatoViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.listUiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val artesanatos by viewModel.artesanatos.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.getArtesanatos()
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -65,16 +69,16 @@ fun ArtesanatoListagemScreen(
                     .padding(vertical = 24.dp)
             )
 
-            when {
-                uiState.isLoading -> {
+            when (uiState) {
+                is ArtesanatoUiState.Loading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
                 }
-                uiState.error != null -> {
+                is ArtesanatoUiState.Error -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = "Erro ao carregar dados: ${uiState.error}",
+                            text = "Erro ao carregar dados: ${(uiState as ArtesanatoUiState.Error).message}",
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(16.dp)
@@ -82,15 +86,25 @@ fun ArtesanatoListagemScreen(
                     }
                 }
                 else -> {
-                    LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(uiState.artesanatos) { item ->
-                            ArtesanatoListItem(
-                                item = item,
-                                onClick = { navController.navigate(Screen.ArtesanatoEdicao.route + "/${item.id}") }
+                    if (artesanatos.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "Nenhum artesanato encontrado.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                             )
+                        }
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            items(artesanatos) { item ->
+                                ArtesanatoListItem(
+                                    item = item,
+                                    onClick = { navController.navigate("${Screen.ArtesanatoEdicao.route}/${item.id}") }
+                                )
+                            }
                         }
                     }
                 }
@@ -152,13 +166,5 @@ fun ArtesanatoListItem(
                 fontWeight = FontWeight.Bold
             )
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun ArtesanatoListagemScreenPreview() {
-    MamaeContenteTheme {
-        ArtesanatoListagemScreen(navController = rememberNavController())
     }
 }
