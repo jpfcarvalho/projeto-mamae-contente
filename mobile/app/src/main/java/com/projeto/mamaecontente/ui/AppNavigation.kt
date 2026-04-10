@@ -46,6 +46,27 @@ fun AppNavigation() {
         composable(Screen.BazarCadastro.route) {
             BazarCadastroScreen(navController)
         }
+        composable(
+            route = Screen.BazarEdicao.route + "/{eventoId}",
+            arguments = listOf(navArgument("eventoId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val eventoId = backStackEntry.arguments?.getLong("eventoId")
+            BazarCadastroScreen(navController = navController, eventoId = eventoId)
+        }
+        composable(
+            route = Screen.VendaListagem.route + "/{eventoId}",
+            arguments = listOf(navArgument("eventoId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val eventoId = backStackEntry.arguments?.getLong("eventoId") ?: 0L
+            VendaListagemScreen(navController = navController, eventoId = eventoId)
+        }
+        composable(
+            route = Screen.VendaPDV.route + "/{eventoId}",
+            arguments = listOf(navArgument("eventoId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val eventoId = backStackEntry.arguments?.getLong("eventoId") ?: 0L
+            VendaPDVScreen(navController = navController, eventoId = eventoId)
+        }
         composable(Screen.DoacaoListagem.route) {
             val viewModel: DoacaoViewModel = hiltViewModel()
             DoacaoListagemScreen(navController = navController, viewModel = viewModel)

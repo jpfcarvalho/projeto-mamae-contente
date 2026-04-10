@@ -1,0 +1,146 @@
+package com.projeto.mamaecontente.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.projeto.mamaecontente.domain.model.StatusPagamento
+import com.projeto.mamaecontente.domain.model.Venda
+import com.projeto.mamaecontente.ui.components.AppLogo
+import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.viewmodel.VendaUiState
+import com.projeto.mamaecontente.ui.viewmodel.VendaViewModel
+
+@Composable
+fun VendaListagemScreen(
+    navController: NavController,
+    eventoId: Long,
+    viewModel: VendaViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.getVendasEvento(eventoId)
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            DefaultTopAppBar(title = "Histórico de Vendas", navController = navController)
+        }
+    ) { padding ->
+        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            AppLogo(modifier = Modifier.height(60.dp).padding(16.dp).align(Alignment.CenterHorizontally))
+
+            when (uiState) {
+                is VendaUiState.Loading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+                is VendaUiState.SuccessList -> {
+                    val vendas = (uiState as VendaUiState.SuccessList).vendas
+                    if (vendas.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("Nenhuma venda realizada neste evento.")
+                        }
+                    } else {
+                        val totalArrecadado = vendas.filter { it.statusPagamento == StatusPagamento.PAGO }
+                            .sumOf { it.valorTotal ?: 0.0 }
+                        val totalPendente = vendas.filter { it.statusPagamento == StatusPagamento.PENDENTE }
+                            .sumOf { it.valorTotal ?: 0.0 }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text("Arrecadado: R$ ${String.format("%.2f", totalArrecadado)}", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
+                                Text("Pendente (Fiado): R$ ${String.format("%.2f", totalPendente)}", color = Color.Red, fontSize = 12.sp)
+                            }
+                        }
+
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(vendas) { venda ->
+                                VendaCard(
+                                    venda = venda,
+                                    onQuitarClick = { viewModel.quitarVenda(eventoId, venda.id!!) }
+                                )
+                            }
+                        }
+                    }
+                }
+                is VendaUiState.Error -> {
+                    Text(text = (uiState as VendaUiState.Error).message, color = Color.Red, modifier = Modifier.padding(16.dp))
+                }
+                else -> {}
+            }
+        }
+    }
+}
+
+@Composable
+fun VendaCard(venda: Venda, onQuitarClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(text = "Venda #${venda.id}", fontWeight = FontWeight.Bold)
+                StatusPagamentoChip(status = venda.statusPagamento)
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(text = "Cliente: ${venda.nomeCliente ?: "Consumidor Final"}", fontSize = 14.sp)
+            Text(text = "Pagamento: ${venda.formaPagamento}", fontSize = 14.sp)
+            Text(text = "Total: R$ ${String.format("%.2f", venda.valorTotal ?: 0.0)}", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+            
+            if (venda.statusPagamento == StatusPagamento.PENDENTE) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = onQuitarClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                ) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Confirmar Pagamento (Quitar)")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StatusPagamentoChip(status: StatusPagamento) {
+    val color = if (status == StatusPagamento.PAGO) Color(0xFF4CAF50) else Color.Red
+    Surface(
+        color = color.copy(alpha = 0.1f),
+        shape = MaterialTheme.shapes.small,
+        border = androidx.compose.foundation.BorderStroke(1.dp, color)
+    ) {
+        Text(
+            text = status.name,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            fontSize = 10.sp,
+            color = color,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}

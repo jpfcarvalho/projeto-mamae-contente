@@ -1,7 +1,11 @@
 package com.projeto.mamaecontente.data.remote
 
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
+import com.projeto.mamaecontente.domain.model.EventoBazar
 import com.projeto.mamaecontente.domain.model.ItemDoacao
+import com.projeto.mamaecontente.domain.model.StatusEventoBazar
+import com.projeto.mamaecontente.domain.model.StatusPagamento
+import com.projeto.mamaecontente.domain.model.Venda
 import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.*
@@ -46,4 +50,40 @@ interface MamaeContenteApiService {
 
     @DELETE("api/doacoes/{id}")
     suspend fun deleteDoacao(@Path("id") id: Long): Response<Void>
+
+    // --- BAZAR (EVENTOS E VENDAS) ---
+
+    @GET("api/eventos")
+    suspend fun getEventos(): List<EventoBazar>
+
+    @GET("api/eventos/{id}")
+    suspend fun getEventoById(@Path("id") id: Long): EventoBazar
+
+    @POST("api/eventos")
+    suspend fun createEvento(@Body evento: EventoBazar): EventoBazar
+
+    @PUT("api/eventos/{id}")
+    suspend fun updateEvento(@Path("id") id: Long, @Body evento: EventoBazar): EventoBazar
+
+    @PATCH("api/eventos/{id}/status")
+    suspend fun updateStatusEvento(
+        @Path("id") id: Long,
+        @Query("status") status: StatusEventoBazar
+    ): EventoBazar
+
+    @GET("api/eventos/{eventoId}/vendas")
+    suspend fun getVendasEvento(@Path("eventoId") eventoId: Long): List<Venda>
+
+    @POST("api/eventos/{eventoId}/vendas")
+    suspend fun realizarVenda(
+        @Path("eventoId") eventoId: Long,
+        @Body venda: Venda
+    ): Venda
+
+    @PATCH("api/eventos/{eventoId}/vendas/{vendaId}/pagamento")
+    suspend fun updateStatusPagamento(
+        @Path("eventoId") eventoId: Long,
+        @Path("vendaId") vendaId: Long,
+        @Query("status") status: StatusPagamento
+    ): Venda
 }

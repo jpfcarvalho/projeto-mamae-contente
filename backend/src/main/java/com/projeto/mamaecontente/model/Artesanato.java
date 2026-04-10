@@ -5,12 +5,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.Data;
+import lombok.*;
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "artesanato")
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Artesanato {
 
     @Id
@@ -26,4 +29,14 @@ public class Artesanato {
     private Integer quantidade;
 
     private String urlImagem;
+
+    public void baixarEstoque(int qtd) {
+        if (qtd <= 0) {
+            throw new IllegalArgumentException("A quantidade para baixar deve ser maior que zero.");
+        }
+        if (this.quantidade < qtd) {
+            throw new IllegalArgumentException("Estoque insuficiente para o item: " + this.nome);
+        }
+        this.quantidade -= qtd;
+    }
 }

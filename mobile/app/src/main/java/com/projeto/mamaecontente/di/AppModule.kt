@@ -52,5 +52,11 @@ object AppModule {
     fun provideImageUploadRepository(apiService: MamaeContenteApiService): ImageUploadRepository {
         return ImageUploadRepositoryImpl(apiService)
     }
+
+    @Provides
+    @Singleton
+    fun provideBazarRepository(apiService: MamaeContenteApiService): BazarRepository {
+        return BazarRepositoryImpl(apiService)
+    }
 }
 

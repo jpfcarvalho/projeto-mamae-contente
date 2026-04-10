@@ -1,0 +1,23 @@
+package com.projeto.mamaecontente.dto;
+
+import com.projeto.mamaecontente.model.enums.FormaPagamento;
+import com.projeto.mamaecontente.model.enums.StatusPagamento;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+public record VendaDTO(
+    Long id,
+    LocalDateTime dataHora,
+    BigDecimal valorTotal,
+    @NotNull(message = "A forma de pagamento é obrigatória")
+    FormaPagamento formaPagamento,
+    String nomeCliente,
+    StatusPagamento statusPagamento,
+    @NotEmpty(message = "A venda deve conter pelo menos um item")
+    List<ItemVendaRequestDTO> itens
+) {
+}
