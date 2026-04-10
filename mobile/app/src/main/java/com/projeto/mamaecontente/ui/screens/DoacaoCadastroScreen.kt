@@ -1,5 +1,9 @@
 package com.projeto.mamaecontente.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -8,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -15,12 +20,10 @@ import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.Genero
 import com.projeto.mamaecontente.domain.model.ItemDoacao
 import com.projeto.mamaecontente.domain.model.Tamanho
-import com.projeto.mamaecontente.ui.components.AppLogo
-import com.projeto.mamaecontente.ui.components.CustomTextField
-import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
-import com.projeto.mamaecontente.ui.components.PrimaryButton
+import com.projeto.mamaecontente.ui.components.*
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoUiState
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
+import com.projeto.mamaecontente.util.UriUtils
 import kotlinx.coroutines.delay
 
 @Composable
@@ -29,6 +32,7 @@ fun DoacaoCadastroScreen(
     doacaoId: Long? = null,
     viewModel: DoacaoViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
 
     var nome by remember { mutableStateOf("") }
@@ -36,9 +40,16 @@ fun DoacaoCadastroScreen(
     var tamanho by remember { mutableStateOf<Tamanho?>(null) }
     var genero by remember { mutableStateOf(Genero.U) }
     var quantidade by remember { mutableStateOf("") }
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
+    var remoteImageUrl by remember { mutableStateOf("") }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val isEditMode = doacaoId != null
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+        onResult = { uri -> imageUri = uri }
+    )
 
     val isFormValid by remember {
         derivedStateOf {
@@ -70,6 +81,7 @@ fun DoacaoCadastroScreen(
                 tamanho = item.tamanho
                 genero = item.genero
                 quantidade = item.quantidadeEstoque.toString()
+                remoteImageUrl = item.urlImagem ?: ""
                 viewModel.resetState()
             }
             is DoacaoUiState.SuccessDelete -> {
@@ -154,6 +166,15 @@ fun DoacaoCadastroScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
                     }
+                    Spacer(modifier = Modifier.height(24.dp))
+                    ImageSelector(
+                        imageUri = imageUri?.toString() ?: remoteImageUrl,
+                        onImageSelected = {
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    )
                 }
             }
 
@@ -165,6 +186,9 @@ fun DoacaoCadastroScreen(
                 PrimaryButton(
                     text = if (isEditMode) "Salvar Alterações" else "Cadastrar",
                     onClick = {
+                        val imagePart = imageUri?.let { uri ->
+                            UriUtils.uriToMultipart(context, uri, "file")
+                        }
                         val qtdInt = quantidade.toIntOrNull() ?: 0
                         val novaDoacao = ItemDoacao(
                             id = doacaoId,
@@ -172,12 +196,13 @@ fun DoacaoCadastroScreen(
                             categoria = categoria,
                             tamanho = tamanho,
                             genero = genero,
-                            quantidadeEstoque = qtdInt
+                            quantidadeEstoque = qtdInt,
+                            urlImagem = remoteImageUrl
                         )
                         if (isEditMode) {
-                            viewModel.updateDoacao(doacaoId!!, novaDoacao)
+                            viewModel.updateDoacao(doacaoId!!, novaDoacao, imagePart)
                         } else {
-                            viewModel.addDoacao(novaDoacao)
+                            viewModel.addDoacao(novaDoacao, imagePart)
                         }
                     },
                     enabled = isFormValid

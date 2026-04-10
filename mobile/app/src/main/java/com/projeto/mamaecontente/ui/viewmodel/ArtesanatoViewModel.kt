@@ -3,12 +3,14 @@ package com.projeto.mamaecontente.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.projeto.mamaecontente.data.repository.ArtesanatoRepository
+import com.projeto.mamaecontente.data.repository.ImageUploadRepository
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import okhttp3.MultipartBody
 import javax.inject.Inject
 
 sealed class ArtesanatoUiState {
@@ -23,7 +25,8 @@ sealed class ArtesanatoUiState {
 
 @HiltViewModel
 class ArtesanatoViewModel @Inject constructor(
-    private val repository: ArtesanatoRepository
+    private val repository: ArtesanatoRepository,
+    private val imageUploadRepository: ImageUploadRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ArtesanatoUiState>(ArtesanatoUiState.Idle)
@@ -61,10 +64,23 @@ class ArtesanatoViewModel @Inject constructor(
         }
     }
 
-    fun addArtesanato(artesanato: ArtesanatoItem) {
+    fun addArtesanato(artesanato: ArtesanatoItem, imagePart: MultipartBody.Part? = null) {
         viewModelScope.launch {
             _uiState.value = ArtesanatoUiState.Loading
-            val result = repository.addArtesanato(artesanato)
+
+            var finalItem = artesanato
+
+            if (imagePart != null) {
+                val uploadResult = imageUploadRepository.uploadImage(imagePart)
+                if (uploadResult.isSuccess) {
+                    finalItem = artesanato.copy(urlImagem = uploadResult.getOrThrow())
+                } else {
+                    _uiState.value = ArtesanatoUiState.Error("Erro no upload da imagem: ${uploadResult.exceptionOrNull()?.message}")
+                    return@launch
+                }
+            }
+
+            val result = repository.addArtesanato(finalItem)
             result.onSuccess {
                 _uiState.value = ArtesanatoUiState.SuccessSave
                 getArtesanatos() // Reload list
@@ -74,10 +90,23 @@ class ArtesanatoViewModel @Inject constructor(
         }
     }
 
-    fun updateArtesanato(id: Int, artesanato: ArtesanatoItem) {
+    fun updateArtesanato(id: Int, artesanato: ArtesanatoItem, imagePart: MultipartBody.Part? = null) {
         viewModelScope.launch {
             _uiState.value = ArtesanatoUiState.Loading
-            val result = repository.updateArtesanato(id, artesanato)
+
+            var finalItem = artesanato
+
+            if (imagePart != null) {
+                val uploadResult = imageUploadRepository.uploadImage(imagePart)
+                if (uploadResult.isSuccess) {
+                    finalItem = artesanato.copy(urlImagem = uploadResult.getOrThrow())
+                } else {
+                    _uiState.value = ArtesanatoUiState.Error("Erro no upload da imagem: ${uploadResult.exceptionOrNull()?.message}")
+                    return@launch
+                }
+            }
+
+            val result = repository.updateArtesanato(id, finalItem)
             result.onSuccess {
                 _uiState.value = ArtesanatoUiState.SuccessSave
                 getArtesanatos() // Reload list

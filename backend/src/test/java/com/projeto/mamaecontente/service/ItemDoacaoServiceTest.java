@@ -40,17 +40,18 @@ public class ItemDoacaoServiceTest {
     void setUp() {
         service = new ItemDoacaoService(repository, mapper);
         dto = new ItemDoacaoDTO(1L, "Body RN", "Roupas",
-                Tamanho.RN, Genero.U, 10, "url_foto");
+                Tamanho.RN, Genero.U, 10, "url_imagem");
 
-        entity = ItemDoacao.builder()
+                entity = ItemDoacao.builder()
                 .id(1L)
                 .nome("Body RN")
                 .categoria("Roupas")
                 .tamanho(Tamanho.RN)
                 .genero(Genero.U)
                 .quantidadeEstoque(10)
-                .urlFoto("url_foto")
+                .urlImagem("url_imagem")
                 .build();
+
     }
 
     @Test

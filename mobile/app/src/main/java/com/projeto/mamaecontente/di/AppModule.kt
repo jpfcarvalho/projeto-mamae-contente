@@ -3,10 +3,7 @@ package com.projeto.mamaecontente.di
 import com.projeto.mamaecontente.BuildConfig
 import com.projeto.mamaecontente.data.remote.FakeMamaeContenteApiService
 import com.projeto.mamaecontente.data.remote.MamaeContenteApiService
-import com.projeto.mamaecontente.data.repository.ArtesanatoRepository
-import com.projeto.mamaecontente.data.repository.ArtesanatoRepositoryImpl
-import com.projeto.mamaecontente.data.repository.ItemDoacaoRepository
-import com.projeto.mamaecontente.data.repository.ItemDoacaoRepositoryImpl
+import com.projeto.mamaecontente.data.repository.*
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -48,6 +45,12 @@ object AppModule {
     @Singleton
     fun provideItemDoacaoRepository(apiService: MamaeContenteApiService): ItemDoacaoRepository {
         return ItemDoacaoRepositoryImpl(apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideImageUploadRepository(apiService: MamaeContenteApiService): ImageUploadRepository {
+        return ImageUploadRepositoryImpl(apiService)
     }
 }
 

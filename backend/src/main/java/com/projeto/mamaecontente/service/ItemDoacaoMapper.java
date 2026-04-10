@@ -19,7 +19,7 @@ public class ItemDoacaoMapper {
                 .tamanho(dto.tamanho())
                 .genero(dto.genero())
                 .quantidadeEstoque(dto.quantidadeEstoque())
-                .urlFoto(dto.urlFoto())
+                .urlImagem(dto.urlImagem())
                 .build();
     }
 
@@ -35,7 +35,7 @@ public class ItemDoacaoMapper {
                 entity.getTamanho(),
                 entity.getGenero(),
                 entity.getQuantidadeEstoque(),
-                entity.getUrlFoto()
+                entity.getUrlImagem()
         );
     }
 }

@@ -5,9 +5,15 @@ import com.projeto.mamaecontente.domain.model.Genero
 import com.projeto.mamaecontente.domain.model.ItemDoacao
 import com.projeto.mamaecontente.domain.model.Tamanho
 import kotlinx.coroutines.delay
+import okhttp3.MultipartBody
 import retrofit2.Response
 
 class FakeMamaeContenteApiService : MamaeContenteApiService {
+
+    override suspend fun uploadImage(file: MultipartBody.Part): Map<String, String> {
+        delay(1000)
+        return mapOf("url" to "https://res.cloudinary.com/demo/image/upload/v1312461204/sample.jpg")
+    }
 
     private val mockArtesanatos = mutableListOf(
         ArtesanatoItem(1, "Tapete de Crochê", "Lindo tapete artesanal", 45.0, 5, ""),

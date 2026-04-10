@@ -2,16 +2,15 @@ package com.projeto.mamaecontente.data.remote
 
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import com.projeto.mamaecontente.domain.model.ItemDoacao
+import okhttp3.MultipartBody
 import retrofit2.Response
-import retrofit2.http.Body
-import retrofit2.http.DELETE
-import retrofit2.http.GET
-import retrofit2.http.POST
-import retrofit2.http.PUT
-import retrofit2.http.Path
-import retrofit2.http.Query
+import retrofit2.http.*
 
 interface MamaeContenteApiService {
+
+    @Multipart
+    @POST("api/upload")
+    suspend fun uploadImage(@Part file: MultipartBody.Part): Map<String, String>
 
     @GET("api/artesanatos")
     suspend fun getArtesanatos(): List<ArtesanatoItem>

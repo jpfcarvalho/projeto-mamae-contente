@@ -14,16 +14,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
-import com.projeto.mamaecontente.ui.components.AppLogo
-import com.projeto.mamaecontente.ui.components.CustomTextField
-import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
-import com.projeto.mamaecontente.ui.components.ImageSelector
-import com.projeto.mamaecontente.ui.components.PrimaryButton
+import com.projeto.mamaecontente.ui.components.*
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoUiState
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
+import com.projeto.mamaecontente.util.UriUtils
 import kotlinx.coroutines.delay
 
 @Composable
@@ -32,11 +30,13 @@ fun ArtesanatoCadastroScreen(
     artesanatoId: Int? = null,
     viewModel: ArtesanatoViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     var nome by remember { mutableStateOf("") }
     var categoria by remember { mutableStateOf("") }
     var preco by remember { mutableStateOf("") }
     var quantidade by remember { mutableStateOf("") }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
+    var remoteImageUrl by remember { mutableStateOf("") }
 
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -78,7 +78,7 @@ fun ArtesanatoCadastroScreen(
                 categoria = item.descricao
                 preco = (item.preco * 100).toInt().toString() // Revert formatting for input
                 quantidade = item.quantidade.toString()
-                // imageUri logic could go here if we are loading real URIs
+                remoteImageUrl = item.urlImagem
                 viewModel.resetState()
             }
             is ArtesanatoUiState.SuccessDelete -> {
@@ -149,7 +149,7 @@ fun ArtesanatoCadastroScreen(
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                     ImageSelector(
-                        imageUri = imageUri?.toString(),
+                        imageUri = imageUri?.toString() ?: remoteImageUrl,
                         onImageSelected = {
                             photoPickerLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -167,6 +167,9 @@ fun ArtesanatoCadastroScreen(
                 PrimaryButton(
                     text = if (isEditMode) "Salvar Alterações" else "Salvar",
                     onClick = {
+                        val imagePart = imageUri?.let { uri ->
+                            UriUtils.uriToMultipart(context, uri, "file")
+                        }
                         val priceDouble = preco.toDoubleOrNull()?.div(100.0) ?: 0.0
                         val quantityInt = quantidade.toIntOrNull() ?: 0
                         val item = ArtesanatoItem(
@@ -175,12 +178,12 @@ fun ArtesanatoCadastroScreen(
                             descricao = categoria,
                             preco = priceDouble,
                             quantidade = quantityInt,
-                            urlImagem = imageUri?.toString() ?: ""
+                            urlImagem = remoteImageUrl
                         )
                         if (isEditMode) {
-                            viewModel.updateArtesanato(artesanatoId!!, item)
+                            viewModel.updateArtesanato(artesanatoId!!, item, imagePart)
                         } else {
-                            viewModel.addArtesanato(item)
+                            viewModel.addArtesanato(item, imagePart)
                         }
                     },
                     enabled = isFormValid

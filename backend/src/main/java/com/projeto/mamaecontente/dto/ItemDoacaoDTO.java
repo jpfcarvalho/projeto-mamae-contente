@@ -24,6 +24,6 @@ public record ItemDoacaoDTO(
         @Min(value = 0, message = "A quantidade de estoque não pode ser negativa")
         Integer quantidadeEstoque,
 
-        String urlFoto
+        String urlImagem
 ) {
 }

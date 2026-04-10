@@ -7,5 +7,5 @@ data class ItemDoacao(
     val tamanho: Tamanho? = null,
     val genero: Genero,
     val quantidadeEstoque: Int,
-    val urlFoto: String? = null
+    val urlImagem: String? = null
 )

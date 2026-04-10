@@ -50,8 +50,8 @@ public class ItemDoacao {
     @Builder.Default
     private Integer quantidadeEstoque = 0;
 
-    @Column(name = "url_foto")
-    private String urlFoto;
+    @Column(name = "url_imagem")
+    private String urlImagem;
 
     public void baixarEstoque(int quantidade) {
         if (quantidade <= 0) {

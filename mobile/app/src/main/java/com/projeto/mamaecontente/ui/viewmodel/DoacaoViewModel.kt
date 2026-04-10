@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.projeto.mamaecontente.data.repository.ImageUploadRepository
 import com.projeto.mamaecontente.data.repository.ItemDoacaoRepository
 import com.projeto.mamaecontente.domain.model.ItemDoacao
 import com.projeto.mamaecontente.domain.model.Tamanho
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import okhttp3.MultipartBody
 import javax.inject.Inject
 
 sealed class DoacaoUiState {
@@ -24,7 +26,8 @@ sealed class DoacaoUiState {
 
 @HiltViewModel
 class DoacaoViewModel @Inject constructor(
-    private val repository: ItemDoacaoRepository
+    private val repository: ItemDoacaoRepository,
+    private val imageUploadRepository: ImageUploadRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DoacaoUiState>(DoacaoUiState.Idle)
@@ -62,10 +65,23 @@ class DoacaoViewModel @Inject constructor(
         }
     }
 
-    fun addDoacao(doacao: ItemDoacao) {
+    fun addDoacao(doacao: ItemDoacao, imagePart: MultipartBody.Part? = null) {
         viewModelScope.launch {
             _uiState.value = DoacaoUiState.Loading
-            val result = repository.addDoacao(doacao)
+
+            var finalItem = doacao
+
+            if (imagePart != null) {
+                val uploadResult = imageUploadRepository.uploadImage(imagePart)
+                if (uploadResult.isSuccess) {
+                    finalItem = doacao.copy(urlImagem = uploadResult.getOrThrow())
+                } else {
+                    _uiState.value = DoacaoUiState.Error("Erro no upload da imagem: ${uploadResult.exceptionOrNull()?.message}")
+                    return@launch
+                }
+            }
+
+            val result = repository.addDoacao(finalItem)
             result.onSuccess {
                 _uiState.value = DoacaoUiState.SuccessSave
                 getDoacoes() // Reload list
@@ -75,10 +91,23 @@ class DoacaoViewModel @Inject constructor(
         }
     }
 
-    fun updateDoacao(id: Long, doacao: ItemDoacao) {
+    fun updateDoacao(id: Long, doacao: ItemDoacao, imagePart: MultipartBody.Part? = null) {
         viewModelScope.launch {
             _uiState.value = DoacaoUiState.Loading
-            val result = repository.updateDoacao(id, doacao)
+
+            var finalItem = doacao
+
+            if (imagePart != null) {
+                val uploadResult = imageUploadRepository.uploadImage(imagePart)
+                if (uploadResult.isSuccess) {
+                    finalItem = doacao.copy(urlImagem = uploadResult.getOrThrow())
+                } else {
+                    _uiState.value = DoacaoUiState.Error("Erro no upload da imagem: ${uploadResult.exceptionOrNull()?.message}")
+                    return@launch
+                }
+            }
+
+            val result = repository.updateDoacao(id, finalItem)
             result.onSuccess {
                 _uiState.value = DoacaoUiState.SuccessSave
                 getDoacoes() // Reload list

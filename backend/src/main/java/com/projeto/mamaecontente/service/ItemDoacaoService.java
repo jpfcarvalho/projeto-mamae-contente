@@ -65,7 +65,7 @@ public class ItemDoacaoService {
         entity.setTamanho(dto.tamanho());
         entity.setGenero(dto.genero());
         entity.setQuantidadeEstoque(dto.quantidadeEstoque());
-        entity.setUrlFoto(dto.urlFoto());
+        entity.setUrlImagem(dto.urlImagem());
 
         entity = repository.save(entity);
         return mapper.toDTO(entity);
