@@ -4,6 +4,7 @@ import com.projeto.mamaecontente.dto.ItemVendaRequestDTO;
 import com.projeto.mamaecontente.dto.VendaDTO;
 import com.projeto.mamaecontente.exception.RecursoNaoEncontradoException;
 import com.projeto.mamaecontente.model.*;
+import com.projeto.mamaecontente.model.enums.FormaPagamento;
 import com.projeto.mamaecontente.model.enums.StatusPagamento;
 import com.projeto.mamaecontente.repository.ArtesanatoRepository;
 import com.projeto.mamaecontente.repository.EventoBazarRepository;
@@ -71,10 +72,13 @@ public class VendaService {
     }
 
     @Transactional
-    public VendaDTO atualizarStatusPagamento(Long vendaId, StatusPagamento status) {
+    public VendaDTO atualizarStatusPagamento(Long vendaId, StatusPagamento status, FormaPagamento formaPagamento) {
         Venda venda = vendaRepository.findById(vendaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada com ID: " + vendaId));
         venda.setStatusPagamento(status);
+        if (formaPagamento != null) {
+            venda.setFormaPagamento(formaPagamento);
+        }
         return toDTO(vendaRepository.save(venda));
     }
 

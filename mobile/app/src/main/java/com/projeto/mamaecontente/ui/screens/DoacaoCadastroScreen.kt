@@ -26,6 +26,7 @@ import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
 import com.projeto.mamaecontente.util.UriUtils
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DoacaoCadastroScreen(
     navController: NavController,
@@ -42,6 +43,9 @@ fun DoacaoCadastroScreen(
     var quantidade by remember { mutableStateOf("") }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     var remoteImageUrl by remember { mutableStateOf("") }
+
+    var expandedTamanho by remember { mutableStateOf(false) }
+    var expandedGenero by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val isEditMode = doacaoId != null
@@ -139,25 +143,86 @@ fun DoacaoCadastroScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     if (categoria.contains("Roupa", ignoreCase = true)) {
-                        CustomTextField(
-                            value = tamanho?.name ?: "",
-                            onValueChange = { val input = it.uppercase()
-                                              tamanho = Tamanho.entries.find { t -> t.name == input } },
-                            label = "Tamanho (RN, P, M, G)"
-                        )
+                        Column {
+                            Text(text = "Tamanho", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            ExposedDropdownMenuBox(
+                                expanded = expandedTamanho,
+                                onExpandedChange = { expandedTamanho = it }
+                            ) {
+                                OutlinedTextField(
+                                    value = tamanho?.name ?: "Selecione",
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    modifier = Modifier.menuAnchor().fillMaxWidth(),
+                                    shape = MaterialTheme.shapes.medium,
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedTamanho) },
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = MaterialTheme.colorScheme.background,
+                                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                        unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                                    )
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = expandedTamanho,
+                                    onDismissRequest = { expandedTamanho = false }
+                                ) {
+                                    Tamanho.entries.forEach { t ->
+                                        DropdownMenuItem(
+                                            text = { Text(t.name) },
+                                            onClick = {
+                                                tamanho = t
+                                                expandedTamanho = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         Spacer(modifier = Modifier.height(16.dp))
                     } else {
                         tamanho = null
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        CustomTextField(
-                            value = genero.name,
-                            onValueChange = { val input = it.uppercase()
-                                              if (input in listOf("M", "F", "U")) genero = Genero.valueOf(input) },
-                            label = "Gênero (M, F, U)",
-                            modifier = Modifier.weight(1f)
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = "Gênero", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            ExposedDropdownMenuBox(
+                                expanded = expandedGenero,
+                                onExpandedChange = { expandedGenero = it }
+                            ) {
+                                OutlinedTextField(
+                                    value = genero.name,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    modifier = Modifier.menuAnchor().fillMaxWidth(),
+                                    shape = MaterialTheme.shapes.medium,
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedGenero) },
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = MaterialTheme.colorScheme.background,
+                                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                        unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                                    )
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = expandedGenero,
+                                    onDismissRequest = { expandedGenero = false }
+                                ) {
+                                    Genero.entries.forEach { g ->
+                                        DropdownMenuItem(
+                                            text = { Text(g.name) },
+                                            onClick = {
+                                                genero = g
+                                                expandedGenero = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         CustomTextField(
                             value = quantidade,
                             onValueChange = { if (it.all { char -> char.isDigit() }) quantidade = it },

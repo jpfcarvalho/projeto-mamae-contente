@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
 import com.projeto.mamaecontente.ui.components.AppLogo
@@ -29,6 +31,10 @@ fun VendaListagemScreen(
     viewModel: VendaViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    
+    var showQuitarDialog by remember { mutableStateOf(false) }
+    var selectedVenda by remember { mutableStateOf<Venda?>(null) }
+    var selectedPayment by remember { mutableStateOf(FormaPagamento.PIX) }
 
     LaunchedEffect(Unit) {
         viewModel.getVendasEvento(eventoId)
@@ -79,7 +85,10 @@ fun VendaListagemScreen(
                             items(vendas) { venda ->
                                 VendaCard(
                                     venda = venda,
-                                    onQuitarClick = { viewModel.quitarVenda(eventoId, venda.id!!) }
+                                    onQuitarClick = { 
+                                        selectedVenda = venda
+                                        showQuitarDialog = true
+                                    }
                                 )
                             }
                         }
@@ -91,6 +100,48 @@ fun VendaListagemScreen(
                 else -> {}
             }
         }
+    }
+
+    if (showQuitarDialog && selectedVenda != null) {
+        AlertDialog(
+            onDismissRequest = { showQuitarDialog = false },
+            title = { Text("Quitar Venda #${selectedVenda?.id}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Confirmar recebimento de:", fontSize = 14.sp)
+                    Text("R$ ${String.format("%.2f", selectedVenda?.valorTotal ?: 0.0)}", 
+                        fontWeight = FontWeight.ExtraBold, 
+                        fontSize = 20.sp,
+                        color = Color(0xFF4CAF50)
+                    )
+                    
+                    Divider()
+                    Text("Selecione a Forma de Pagamento:", fontWeight = FontWeight.Bold)
+                    FormaPagamento.entries.forEach { forma ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(40.dp).clickable { selectedPayment = forma },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = selectedPayment == forma, onClick = { selectedPayment = forma })
+                            Text(forma.name, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    selectedVenda?.id?.let { vendaId ->
+                        viewModel.quitarVenda(eventoId, vendaId, selectedPayment)
+                    }
+                    showQuitarDialog = false
+                }) {
+                    Text("Confirmar Quitação")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showQuitarDialog = false }) { Text("Cancelar") }
+            }
+        )
     }
 }
 

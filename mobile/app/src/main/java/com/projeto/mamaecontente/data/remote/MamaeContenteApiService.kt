@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.data.remote
 
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import com.projeto.mamaecontente.domain.model.EventoBazar
+import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.ItemDoacao
 import com.projeto.mamaecontente.domain.model.StatusEventoBazar
 import com.projeto.mamaecontente.domain.model.StatusPagamento
@@ -84,6 +85,7 @@ interface MamaeContenteApiService {
     suspend fun updateStatusPagamento(
         @Path("eventoId") eventoId: Long,
         @Path("vendaId") vendaId: Long,
-        @Query("status") status: StatusPagamento
+        @Query("status") status: StatusPagamento,
+        @Query("formaPagamento") formaPagamento: FormaPagamento? = null
     ): Venda
 }

@@ -176,11 +176,14 @@ class FakeMamaeContenteApiService : MamaeContenteApiService {
         return novaVenda
     }
 
-    override suspend fun updateStatusPagamento(eventoId: Long, vendaId: Long, status: StatusPagamento): Venda {
+    override suspend fun updateStatusPagamento(eventoId: Long, vendaId: Long, status: StatusPagamento, formaPagamento: FormaPagamento?): Venda {
         delay(500)
         val index = mockVendas.indexOfFirst { it.id == vendaId }
         if (index != -1) {
-            val atualizada = mockVendas[index].copy(statusPagamento = status)
+            var atualizada = mockVendas[index].copy(statusPagamento = status)
+            if (formaPagamento != null) {
+                atualizada = atualizada.copy(formaPagamento = formaPagamento)
+            }
             mockVendas[index] = atualizada
             return atualizada
         }

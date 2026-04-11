@@ -41,15 +41,15 @@ fun BazarListagemScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            DefaultTopAppBar(title = "Bazar e Eventos", navController = navController)
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { navController.navigate("bazar_cadastro") },
-                containerColor = MaterialTheme.colorScheme.primary
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Novo Evento", tint = Color.White)
-            }
+            DefaultTopAppBar(
+                title = "Bazar e Eventos",
+                navController = navController,
+                actions = {
+                    IconButton(onClick = { navController.navigate("bazar_cadastro") }) {
+                        Icon(Icons.Default.Add, contentDescription = "Novo Evento")
+                    }
+                }
+            )
         }
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {

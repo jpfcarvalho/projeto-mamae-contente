@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,9 +19,12 @@ import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.PrimaryButton
 import com.projeto.mamaecontente.ui.viewmodel.BazarUiState
 import com.projeto.mamaecontente.ui.viewmodel.BazarViewModel
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BazarCadastroScreen(
     navController: NavController,
@@ -32,9 +36,17 @@ fun BazarCadastroScreen(
     var dataInicio by remember { mutableStateOf(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)) }
     var status by remember { mutableStateOf(com.projeto.mamaecontente.domain.model.StatusEventoBazar.AGENDADO) }
 
+    var showDatePicker by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = LocalDateTime.now().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    )
+
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val isEditMode = eventoId != null
+
+    val displayFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy - HH:mm") }
+    val isoFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
 
     LaunchedEffect(eventoId) {
         if (isEditMode) {
@@ -93,11 +105,49 @@ fun BazarCadastroScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     
-                    CustomTextField(
-                        value = dataInicio,
-                        onValueChange = { dataInicio = it },
-                        label = "Data e Hora de Início (ISO)"
-                    )
+                    Column(modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true }) {
+                        Text(text = "Data de Início", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        OutlinedTextField(
+                            value = try { 
+                                LocalDateTime.parse(dataInicio, isoFormatter).format(displayFormatter) 
+                            } catch (e: Exception) { 
+                                dataInicio.replace("T", " ") 
+                            },
+                            onValueChange = { },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = false,
+                            shape = MaterialTheme.shapes.medium,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                                disabledContainerColor = MaterialTheme.colorScheme.background,
+                                disabledBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
+                }
+            }
+
+            if (showDatePicker) {
+                DatePickerDialog(
+                    onDismissRequest = { showDatePicker = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            datePickerState.selectedDateMillis?.let { millis ->
+                                val selectedDate = Instant.ofEpochMilli(millis)
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalDateTime()
+                                dataInicio = selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                            }
+                            showDatePicker = false
+                        }) { Text("Confirmar") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDatePicker = false }) { Text("Cancelar") }
+                    }
+                ) {
+                    DatePicker(state = datePickerState)
                 }
             }
 

@@ -179,18 +179,6 @@ fun VendaPDVScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         CustomTextField(value = nomeCliente, onValueChange = { nomeCliente = it }, label = "Nome do Cliente (Opcional)")
                         
-                        Text("Forma de Pagamento", fontWeight = FontWeight.Bold)
-                        FormaPagamento.entries.forEach { forma ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().height(40.dp).clickable { selectedPayment = forma },
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(selected = selectedPayment == forma, onClick = { selectedPayment = forma })
-                                Text(forma.name, modifier = Modifier.padding(start = 8.dp))
-                            }
-                        }
-
-                        Divider()
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
                                 checked = statusPagamento == StatusPagamento.PENDENTE,
@@ -199,6 +187,20 @@ fun VendaPDVScreen(
                                 }
                             )
                             Text("Pagamento Pendente (Fiado)")
+                        }
+
+                        if (statusPagamento == StatusPagamento.PAGO) {
+                            Divider()
+                            Text("Forma de Pagamento", fontWeight = FontWeight.Bold)
+                            FormaPagamento.entries.forEach { forma ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().height(40.dp).clickable { selectedPayment = forma },
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(selected = selectedPayment == forma, onClick = { selectedPayment = forma })
+                                    Text(forma.name, modifier = Modifier.padding(start = 8.dp))
+                                }
+                            }
                         }
                     }
                 },

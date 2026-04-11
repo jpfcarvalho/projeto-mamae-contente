@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.data.repository
 
 import com.projeto.mamaecontente.data.remote.MamaeContenteApiService
 import com.projeto.mamaecontente.domain.model.EventoBazar
+import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusEventoBazar
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
@@ -76,9 +77,9 @@ class BazarRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun updateStatusPagamento(eventoId: Long, vendaId: Long, status: StatusPagamento): Result<Venda> {
+    override suspend fun updateStatusPagamento(eventoId: Long, vendaId: Long, status: StatusPagamento, formaPagamento: FormaPagamento?): Result<Venda> {
         return try {
-            val response = apiService.updateStatusPagamento(eventoId, vendaId, status)
+            val response = apiService.updateStatusPagamento(eventoId, vendaId, status, formaPagamento)
             Result.success(response)
         } catch (e: Exception) {
             Result.failure(e)

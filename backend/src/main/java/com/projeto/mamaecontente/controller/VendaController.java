@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.controller;
 
 import com.projeto.mamaecontente.dto.VendaDTO;
+import com.projeto.mamaecontente.model.enums.FormaPagamento;
 import com.projeto.mamaecontente.model.enums.StatusPagamento;
 import com.projeto.mamaecontente.service.VendaService;
 import jakarta.validation.Valid;
@@ -27,7 +28,11 @@ public class VendaController {
     }
 
     @PatchMapping("/{vendaId}/pagamento")
-    public VendaDTO atualizarPagamento(@PathVariable Long vendaId, @RequestParam StatusPagamento status) {
-        return service.atualizarStatusPagamento(vendaId, status);
+    public VendaDTO atualizarPagamento(
+            @PathVariable Long vendaId,
+            @RequestParam StatusPagamento status,
+            @RequestParam(required = false) FormaPagamento formaPagamento
+    ) {
+        return service.atualizarStatusPagamento(vendaId, status, formaPagamento);
     }
 }

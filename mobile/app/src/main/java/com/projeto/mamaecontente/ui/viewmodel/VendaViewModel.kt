@@ -120,10 +120,10 @@ class VendaViewModel @Inject constructor(
         }
     }
 
-    fun quitarVenda(eventoId: Long, vendaId: Long) {
+    fun quitarVenda(eventoId: Long, vendaId: Long, formaPagamento: FormaPagamento) {
         viewModelScope.launch {
             _uiState.value = VendaUiState.Loading
-            repository.updateStatusPagamento(eventoId, vendaId, StatusPagamento.PAGO)
+            repository.updateStatusPagamento(eventoId, vendaId, StatusPagamento.PAGO, formaPagamento)
                 .onSuccess { getVendasEvento(eventoId) }
                 .onFailure { _uiState.value = VendaUiState.Error(it.message ?: "Erro ao quitar venda") }
         }
