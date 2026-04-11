@@ -1,9 +1,11 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/mamaecontente
-    username: postgres
-    password: postgres
+    url: jdbc:oracle:thin:@localhost:1521/FREEPDB1
+    username: mamae_contente
+    password: oracle
+    driver-class-name: oracle.jdbc.OracleDriver
   jpa:
+    database-platform: org.hibernate.dialect.OracleDialect
     properties:
       hibernate:
         format_sql: true

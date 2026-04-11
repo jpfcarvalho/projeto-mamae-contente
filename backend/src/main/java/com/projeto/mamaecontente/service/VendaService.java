@@ -50,7 +50,6 @@ public class VendaService {
             Artesanato artesanato = artesanatoRepository.findById(itemDTO.artesanatoId())
                     .orElseThrow(() -> new RecursoNaoEncontradoException("Produto não encontrado com ID: " + itemDTO.artesanatoId()));
 
-            // Baixa no estoque
             artesanato.baixarEstoque(itemDTO.quantidade());
             artesanatoRepository.save(artesanato);
 

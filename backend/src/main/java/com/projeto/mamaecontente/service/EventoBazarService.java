@@ -46,7 +46,6 @@ public class EventoBazarService {
         evento.setNome(dto.nome());
         evento.setLocal(dto.local());
         evento.setDataInicio(dto.dataInicio());
-        // Status e DataFim são gerenciados pelo atualizarStatus, mas se vier no DTO podemos atualizar
         if (dto.status() != null) {
             evento.setStatus(dto.status());
         }
@@ -59,7 +58,6 @@ public class EventoBazarService {
         EventoBazar evento = repository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Evento não encontrado com ID: " + id));
         
-        // Se estiver voltando para OCORRENDO, limpa a data fim
         if (status == StatusEventoBazar.OCORRENDO) {
             evento.setDataFim(null);
         }

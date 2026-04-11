@@ -43,7 +43,7 @@ public class ItemDoacao {
     private Tamanho tamanho;
 
     @Enumerated(EnumType.STRING)
-    @Column(length = 1, columnDefinition = "VARCHAR(1)")
+    @Column(length = 1)
     private Genero genero;
 
     @Column(name = "quantidade_estoque", nullable = false)

@@ -1,2 +1,2 @@
-ALTER TABLE venda ADD COLUMN nome_cliente VARCHAR(255);
-ALTER TABLE venda ADD COLUMN status_pagamento VARCHAR(20) NOT NULL DEFAULT 'PAGO';
+ALTER TABLE venda ADD (nome_cliente VARCHAR2(255));
+ALTER TABLE venda ADD (status_pagamento VARCHAR2(20) DEFAULT 'PAGO' NOT NULL);

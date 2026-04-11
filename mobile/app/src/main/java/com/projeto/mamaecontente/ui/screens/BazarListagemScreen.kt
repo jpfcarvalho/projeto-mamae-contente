@@ -26,6 +26,8 @@ import com.projeto.mamaecontente.ui.components.AppLogo
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.viewmodel.BazarUiState
 import com.projeto.mamaecontente.ui.viewmodel.BazarViewModel
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun BazarListagemScreen(
@@ -108,6 +110,10 @@ fun EventoCard(
     onVendaClick: () -> Unit,
     onFinishClick: () -> Unit
 ) {
+
+    val displayFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy - HH:mm") }
+    val isoFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -135,7 +141,7 @@ fun EventoCard(
             
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = "Local: ${evento.local ?: "Não informado"}", fontSize = 14.sp)
-            Text(text = "Início: ${evento.dataInicio}", fontSize = 14.sp)
+            Text(text = "Início: ${LocalDateTime.parse(evento.dataInicio, isoFormatter).format(displayFormatter)}", fontSize = 14.sp)
 
             Spacer(modifier = Modifier.height(16.dp))
 

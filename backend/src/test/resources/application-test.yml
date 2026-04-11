@@ -1,9 +1,27 @@
 spring:
+  datasource:
+    url: jdbc:oracle:thin:@localhost:1521/xe
+    driver-class-name: oracle.jdbc.OracleDriver
+    username: test
+    password: test
   jpa:
+    database-platform: org.hibernate.dialect.OracleDialect
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none
     show-sql: true
 
   flyway:
     locations: classpath:db/migration
     baseline-on-migrate: true
+
+  data:
+    redis:
+      repositories:
+        enabled: false
+  cache:
+    type: none
+
+cloudinary:
+  cloud-name: cloud-name
+  api-key: api-key
+  api-secret: api-secret

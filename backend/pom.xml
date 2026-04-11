@@ -62,13 +62,14 @@
 
 		<dependency>
 			<groupId>org.flywaydb</groupId>
-			<artifactId>flyway-database-postgresql</artifactId>
+			<artifactId>flyway-database-oracle</artifactId>
 		</dependency>
 
-		<!-- POSTGRES -->
+		<!-- ORACLE -->
 		<dependency>
-			<groupId>org.postgresql</groupId>
-			<artifactId>postgresql</artifactId>
+			<groupId>com.oracle.database.jdbc</groupId>
+			<artifactId>ojdbc11</artifactId>
+			<scope>runtime</scope>
 		</dependency>
 
 		<!-- CLOUDINARY -->
@@ -118,7 +119,7 @@
 
 		<dependency>
 			<groupId>org.testcontainers</groupId>
-			<artifactId>postgresql</artifactId>
+			<artifactId>oracle-free</artifactId>
 			<scope>test</scope>
 		</dependency>
 
