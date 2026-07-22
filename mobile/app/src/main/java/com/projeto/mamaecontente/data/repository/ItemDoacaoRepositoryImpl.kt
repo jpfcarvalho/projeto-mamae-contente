@@ -12,7 +12,7 @@ class ItemDoacaoRepositoryImpl @Inject constructor(
 ) : ItemDoacaoRepository {
 
     override suspend fun getDoacoes(categoria: String?, tamanho: String?): Result<List<ItemDoacao>> {
-        return safeApiCall { apiService.getDoacoes(categoria, tamanho) }
+        return safeApiCall { apiService.getDoacoes(categoria, tamanho).content }
     }
 
     override suspend fun getDoacaoById(id: Long): Result<ItemDoacao> {

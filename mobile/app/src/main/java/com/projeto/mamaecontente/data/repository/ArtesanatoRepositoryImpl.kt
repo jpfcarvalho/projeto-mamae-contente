@@ -12,27 +12,19 @@ class ArtesanatoRepositoryImpl @Inject constructor(
 ) : ArtesanatoRepository {
 
     override suspend fun getArtesanatos(): Result<List<ArtesanatoItem>> {
-        return safeApiCall { apiService.getArtesanatos() }
+        return safeApiCall { apiService.getArtesanatos().content }
     }
 
     override suspend fun getArtesanatoById(id: Long): Result<ArtesanatoItem> {
         return safeApiCall { apiService.getArtesanatoById(id) }
     }
 
-    override suspend fun addArtesanato(artesanato: ArtesanatoItem): Result<Unit> {
-        return safeApiCall {
-            val response = apiService.addArtesanato(artesanato)
-            if (response.isSuccessful) Unit
-            else throw Exception("Erro ao adicionar artesanato: ${response.code()}")
-        }
+    override suspend fun addArtesanato(artesanato: ArtesanatoItem): Result<ArtesanatoItem> {
+        return safeApiCall { apiService.addArtesanato(artesanato) }
     }
 
-    override suspend fun updateArtesanato(id: Long, artesanato: ArtesanatoItem): Result<Unit> {
-        return safeApiCall {
-            val response = apiService.updateArtesanato(id, artesanato)
-            if (response.isSuccessful) Unit
-            else throw Exception("Erro ao atualizar artesanato: ${response.code()}")
-        }
+    override suspend fun updateArtesanato(id: Long, artesanato: ArtesanatoItem): Result<ArtesanatoItem> {
+        return safeApiCall { apiService.updateArtesanato(id, artesanato) }
     }
 
     override suspend fun deleteArtesanato(id: Long): Result<Unit> {

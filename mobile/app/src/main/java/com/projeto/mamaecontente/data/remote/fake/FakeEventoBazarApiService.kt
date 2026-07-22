@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.data.remote.fake
 
 import com.projeto.mamaecontente.data.remote.EventoBazarApiService
+import com.projeto.mamaecontente.data.remote.PageResponse
 import com.projeto.mamaecontente.domain.model.*
 import kotlinx.coroutines.delay
 import retrofit2.Response
@@ -19,9 +20,9 @@ class FakeEventoBazarApiService : EventoBazarApiService {
 
     private val mockVendas = mutableListOf<Venda>()
 
-    override suspend fun getEventos(): List<EventoBazar> {
+    override suspend fun getEventos(): PageResponse<EventoBazar> {
         delay(800)
-        return mockEventos.toList()
+        return PageResponse(mockEventos.toList())
     }
 
     override suspend fun getEventoById(id: Long): EventoBazar {

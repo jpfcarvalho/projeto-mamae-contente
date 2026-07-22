@@ -87,7 +87,8 @@ class ArtesanatoViewModel @Inject constructor(
                 return@launch
             }
 
-            val finalItem = if (urlResult.getOrNull() != null) artesanato.copy(urlImagem = urlResult.getOrNull()!!) else artesanato
+            val url = urlResult.getOrNull()
+            val finalItem = if (url != null) artesanato.copy(urlImagem = url) else artesanato
 
             val result = repository.addArtesanato(finalItem)
             _uiState.value = ArtesanatoUiState.Idle
@@ -111,7 +112,8 @@ class ArtesanatoViewModel @Inject constructor(
                 return@launch
             }
 
-            val finalItem = if (urlResult.getOrNull() != null) artesanato.copy(urlImagem = urlResult.getOrNull()!!) else artesanato
+            val url = urlResult.getOrNull()
+            val finalItem = if (url != null) artesanato.copy(urlImagem = url) else artesanato
 
             val result = repository.updateArtesanato(id, finalItem)
             _uiState.value = ArtesanatoUiState.Idle

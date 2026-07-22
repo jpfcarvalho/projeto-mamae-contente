@@ -6,8 +6,8 @@ data class ArtesanatoItem(
     val descricao: String,
     val preco: Double,
     val quantidade: Int,
-    val urlImagem: String
+    val urlImagem: String? = null
 ) {
-    constructor(nome: String, descricao: String, preco: Double, quantidade: Int, urlImagem: String) :
+    constructor(nome: String, descricao: String, preco: Double, quantidade: Int, urlImagem: String?) :
             this(null, nome, descricao, preco, quantidade, urlImagem)
 }

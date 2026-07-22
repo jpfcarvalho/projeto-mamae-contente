@@ -10,7 +10,7 @@ interface DoacaoApiService {
     suspend fun getDoacoes(
         @Query("categoria") categoria: String? = null,
         @Query("tamanho") tamanho: String? = null
-    ): List<ItemDoacao>
+    ): PageResponse<ItemDoacao>
 
     @GET("api/doacoes/{id}")
     suspend fun getDoacaoById(@Path("id") id: Long): ItemDoacao

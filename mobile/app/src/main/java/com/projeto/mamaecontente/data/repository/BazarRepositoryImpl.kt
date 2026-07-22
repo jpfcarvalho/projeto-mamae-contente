@@ -16,7 +16,7 @@ class BazarRepositoryImpl @Inject constructor(
 ) : BazarRepository {
 
     override suspend fun getEventos(): Result<List<EventoBazar>> {
-        return safeApiCall { apiService.getEventos() }
+        return safeApiCall { apiService.getEventos().content }
     }
 
     override suspend fun getEventoById(id: Long): Result<EventoBazar> {

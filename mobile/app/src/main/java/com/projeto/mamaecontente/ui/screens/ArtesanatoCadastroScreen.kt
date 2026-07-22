@@ -78,7 +78,7 @@ fun ArtesanatoCadastroScreen(
                     categoria = item.descricao
                     preco = (item.preco * 100).toInt().toString()
                     quantidade = item.quantidade.toString()
-                    remoteImageUrl = item.urlImagem
+                    remoteImageUrl = item.urlImagem ?: ""
                 }
                 is ArtesanatoEvent.SuccessDelete -> {
                     snackbarHostState.showSnackbar("Artesanato excluído!")

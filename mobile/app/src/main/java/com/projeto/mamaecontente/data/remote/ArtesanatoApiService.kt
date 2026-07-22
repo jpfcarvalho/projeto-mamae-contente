@@ -7,16 +7,16 @@ import retrofit2.http.*
 interface ArtesanatoApiService {
 
     @GET("api/artesanatos")
-    suspend fun getArtesanatos(): List<ArtesanatoItem>
+    suspend fun getArtesanatos(): PageResponse<ArtesanatoItem>
 
     @GET("api/artesanatos/{id}")
     suspend fun getArtesanatoById(@Path("id") id: Long): ArtesanatoItem
 
     @POST("api/artesanatos")
-    suspend fun addArtesanato(@Body artesanato: ArtesanatoItem): Response<Void>
+    suspend fun addArtesanato(@Body artesanato: ArtesanatoItem): ArtesanatoItem
 
     @PUT("api/artesanatos/{id}")
-    suspend fun updateArtesanato(@Path("id") id: Long, @Body artesanato: ArtesanatoItem): Response<Void>
+    suspend fun updateArtesanato(@Path("id") id: Long, @Body artesanato: ArtesanatoItem): ArtesanatoItem
 
     @DELETE("api/artesanatos/{id}")
     suspend fun deleteArtesanato(@Path("id") id: Long): Response<Void>
