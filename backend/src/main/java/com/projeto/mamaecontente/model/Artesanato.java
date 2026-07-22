@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.model;
 
+import com.projeto.mamaecontente.exception.RegraNegocioException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -11,14 +12,17 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "artesanato")
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Artesanato {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @EqualsAndHashCode.Include
     private Long id;
 
     private String nome;
@@ -34,10 +38,10 @@ public class Artesanato {
 
     public void baixarEstoque(int qtd) {
         if (qtd <= 0) {
-            throw new IllegalArgumentException("A quantidade para baixar deve ser maior que zero.");
+            throw new RegraNegocioException("A quantidade para baixar deve ser maior que zero.");
         }
         if (this.quantidade < qtd) {
-            throw new IllegalArgumentException("Estoque insuficiente para o item: " + this.nome);
+            throw new RegraNegocioException("Estoque insuficiente para o item: " + this.nome);
         }
         this.quantidade -= qtd;
     }

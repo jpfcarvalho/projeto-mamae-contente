@@ -10,7 +10,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +32,7 @@ import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.AppLogo
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.components.SearchBar
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoUiState
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
 
@@ -69,6 +74,23 @@ fun ArtesanatoListagemScreen(
                     .padding(vertical = 24.dp)
             )
 
+            var searchQuery by remember { mutableStateOf("") }
+
+            SearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = "Buscar artesanato..."
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            val filteredItems by remember {
+                derivedStateOf {
+                    if (searchQuery.isBlank()) artesanatos
+                    else artesanatos.filter { it.nome.contains(searchQuery, ignoreCase = true) }
+                }
+            }
+
             when (uiState) {
                 is ArtesanatoUiState.Loading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -86,7 +108,7 @@ fun ArtesanatoListagemScreen(
                     }
                 }
                 else -> {
-                    if (artesanatos.isEmpty()) {
+                    if (filteredItems.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
                                 text = "Nenhum artesanato encontrado.",
@@ -99,7 +121,7 @@ fun ArtesanatoListagemScreen(
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            items(artesanatos) { item ->
+                            items(filteredItems) { item ->
                                 ArtesanatoListItem(
                                     item = item,
                                     onClick = { navController.navigate("${Screen.ArtesanatoEdicao.route}/${item.id}") }

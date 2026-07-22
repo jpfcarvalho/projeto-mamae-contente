@@ -4,7 +4,7 @@
 ![Status](https://img.shields.io/badge/Status-Em_Desenvolvimento-yellow)
 ![Backend](https://img.shields.io/badge/Backend-Java_Spring_Boot-green)
 ![Mobile](https://img.shields.io/badge/Mobile-Kotlin_Compose-blue)
-![Database](https://img.shields.io/badge/Database-PostgreSQL-blueviolet)
+![Database](https://img.shields.io/badge/Database-Oracle-blueviolet)
 
 > **Engenharia de Software aplicada ao impacto social.** > Sistema de gestão de estoque, vendas de bazar beneficente e triagem de doações para gestantes e bebês.
 
@@ -34,7 +34,7 @@ O projeto segue a filosofia **Docs as Code** e utiliza práticas modernas de des
 | :--- | :--- | :--- |
 | **Mobile (Front)** | **Kotlin** | Jetpack Compose, Coroutines, Retrofit |
 | **Backend (API)** | **Java 21** | Spring Boot 3, Spring Data JPA, Validation |
-| **Banco de Dados** | **PostgreSQL** | Relacional, rodando via Docker Compose |
+| **Banco de Dados** | **Oracle Free 23c** | Relacional, rodando via Docker Compose |
 | **Design** | **Figma** | Atomic Design, Prototipagem Alta Fidelidade |
 | **Documentação** | **Markdown + Mermaid** | Diagramas como código (UML, ER) |
 
@@ -52,7 +52,7 @@ projeto-mamae-contente/
 │   ├── 02-modelagem/    # Diagramas de Classe, MER e Arquitetura
 │   ├── 03-design/       # UI/UX e Componentes
 │   └── 03-prototipos/   # Snapshots e Link do Figma
-└── docker-compose.yml   # Orquestração do PostgreSQL
+└── docker-compose.yml   # Orquestração do Oracle + Backend + Nginx
 
 ```
 
@@ -65,7 +65,7 @@ A documentação completa de engenharia encontra-se na pasta `/docs`.
 Abaixo, os atalhos para os artefatos principais:
 
 * **[Lista de Requisitos](https://www.google.com/search?q=./docs/01-requisitos/lista-de-requisitos.md)** (Funcionais e Não Funcionais)
-* **[Modelo de Dados (MER)](https://www.google.com/search?q=./docs/02-modelagem/modelo-er.md)** (Estrutura do PostgreSQL)
+* **[Modelo de Dados (MER)](https://www.google.com/search?q=./docs/02-modelagem/modelo-er.md)** (Estrutura do Oracle)
 * **[Diagrama de Classes](https://www.google.com/search?q=./docs/02-modelagem/diagrama-classes.md)** (Estrutura de Domínio Java)
 * **[Protótipos UI](https://www.google.com/search?q=./docs/03-prototipos/README.md)** (Telas e Figma)
 

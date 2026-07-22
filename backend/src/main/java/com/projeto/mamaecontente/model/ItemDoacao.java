@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.model;
 
+import com.projeto.mamaecontente.exception.RegraNegocioException;
 import com.projeto.mamaecontente.model.enums.Genero;
 import com.projeto.mamaecontente.model.enums.Tamanho;
 import jakarta.persistence.Column;
@@ -55,10 +56,10 @@ public class ItemDoacao {
 
     public void baixarEstoque(int quantidade) {
         if (quantidade <= 0) {
-            throw new IllegalArgumentException("A quantidade para baixar deve ser maior que zero.");
+            throw new RegraNegocioException("A quantidade para baixar deve ser maior que zero.");
         }
         if (this.quantidadeEstoque < quantidade) {
-            throw new IllegalArgumentException("Estoque insuficiente para baixar.");
+            throw new RegraNegocioException("Estoque insuficiente para baixar.");
         }
         this.quantidadeEstoque -= quantidade;
     }

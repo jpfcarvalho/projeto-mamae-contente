@@ -22,6 +22,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.EventoBazar
 import com.projeto.mamaecontente.domain.model.StatusEventoBazar
+import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.AppLogo
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.viewmodel.BazarUiState
@@ -47,7 +48,7 @@ fun BazarListagemScreen(
                 title = "Bazar e Eventos",
                 navController = navController,
                 actions = {
-                    IconButton(onClick = { navController.navigate("bazar_cadastro") }) {
+                    IconButton(onClick = { navController.navigate(Screen.BazarCadastro.route) }) {
                         Icon(Icons.Default.Add, contentDescription = "Novo Evento")
                     }
                 }
@@ -78,10 +79,10 @@ fun BazarListagemScreen(
                             items(eventos) { evento ->
                                 EventoCard(
                                     evento = evento,
-                                    onEditClick = { navController.navigate("bazar_edicao/${evento.id}") },
-                                    onHistoryClick = { navController.navigate("venda_listagem/${evento.id}") },
+                                    onEditClick = { navController.navigate("${Screen.BazarEdicao.route}/${evento.id}") },
+                                    onHistoryClick = { navController.navigate("${Screen.VendaListagem.route}/${evento.id}") },
                                     onStartClick = { viewModel.updateStatus(evento.id!!, StatusEventoBazar.OCORRENDO) },
-                                    onVendaClick = { navController.navigate("venda_pdv/${evento.id}") },
+                                    onVendaClick = { navController.navigate("${Screen.VendaPDV.route}/${evento.id}") },
                                     onFinishClick = { viewModel.updateStatus(evento.id!!, StatusEventoBazar.FINALIZADO) }
                                 )
                             }
@@ -141,7 +142,14 @@ fun EventoCard(
             
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = "Local: ${evento.local ?: "Não informado"}", fontSize = 14.sp)
-            Text(text = "Início: ${LocalDateTime.parse(evento.dataInicio, isoFormatter).format(displayFormatter)}", fontSize = 14.sp)
+            val dataFormatada = remember(evento.dataInicio) {
+                try {
+                    LocalDateTime.parse(evento.dataInicio, isoFormatter).format(displayFormatter)
+                } catch (e: Exception) {
+                    evento.dataInicio.replace("T", " ")
+                }
+            }
+            Text(text = "Início: $dataFormatada", fontSize = 14.sp)
 
             Spacer(modifier = Modifier.height(16.dp))
 

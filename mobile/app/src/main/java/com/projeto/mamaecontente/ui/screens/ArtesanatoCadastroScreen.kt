@@ -19,6 +19,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import com.projeto.mamaecontente.ui.components.*
+import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoEvent
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoUiState
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
 import com.projeto.mamaecontente.util.UriUtils
@@ -27,7 +28,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun ArtesanatoCadastroScreen(
     navController: NavController,
-    artesanatoId: Int? = null,
+    artesanatoId: Long? = null,
     viewModel: ArtesanatoViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -63,35 +64,31 @@ fun ArtesanatoCadastroScreen(
         }
     }
 
-    // Handle UI State
-    LaunchedEffect(uiState) {
-        when (uiState) {
-            is ArtesanatoUiState.SuccessSave -> {
-                snackbarHostState.showSnackbar(if (isEditMode) "Artesanato atualizado!" else "Artesanato salvo!")
-                delay(1000)
-                navController.popBackStack()
-                viewModel.resetState()
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is ArtesanatoEvent.SuccessSave -> {
+                    snackbarHostState.showSnackbar(if (isEditMode) "Artesanato atualizado!" else "Artesanato salvo!")
+                    delay(1000)
+                    navController.popBackStack()
+                }
+                is ArtesanatoEvent.SuccessItem -> {
+                    val item = event.artesanato
+                    nome = item.nome
+                    categoria = item.descricao
+                    preco = (item.preco * 100).toInt().toString()
+                    quantidade = item.quantidade.toString()
+                    remoteImageUrl = item.urlImagem
+                }
+                is ArtesanatoEvent.SuccessDelete -> {
+                    snackbarHostState.showSnackbar("Artesanato excluído!")
+                    delay(1000)
+                    navController.popBackStack()
+                }
+                is ArtesanatoEvent.Error -> {
+                    snackbarHostState.showSnackbar(event.message)
+                }
             }
-            is ArtesanatoUiState.SuccessItem -> {
-                val item = (uiState as ArtesanatoUiState.SuccessItem).artesanato
-                nome = item.nome
-                categoria = item.descricao
-                preco = (item.preco * 100).toInt().toString() // Revert formatting for input
-                quantidade = item.quantidade.toString()
-                remoteImageUrl = item.urlImagem
-                viewModel.resetState()
-            }
-            is ArtesanatoUiState.SuccessDelete -> {
-                snackbarHostState.showSnackbar("Artesanato excluído!")
-                delay(1000)
-                navController.popBackStack()
-                viewModel.resetState()
-            }
-            is ArtesanatoUiState.Error -> {
-                snackbarHostState.showSnackbar((uiState as ArtesanatoUiState.Error).message)
-                viewModel.resetState()
-            }
-            else -> {}
         }
     }
 

@@ -1,8 +1,10 @@
 package com.projeto.mamaecontente.di
 
 import com.projeto.mamaecontente.BuildConfig
-import com.projeto.mamaecontente.data.remote.FakeMamaeContenteApiService
-import com.projeto.mamaecontente.data.remote.MamaeContenteApiService
+import com.projeto.mamaecontente.data.remote.ArtesanatoApiService
+import com.projeto.mamaecontente.data.remote.DoacaoApiService
+import com.projeto.mamaecontente.data.remote.EventoBazarApiService
+import com.projeto.mamaecontente.data.remote.UploadApiService
 import com.projeto.mamaecontente.data.repository.*
 import dagger.Module
 import dagger.Provides
@@ -27,35 +29,65 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideApiService(retrofit: Retrofit): MamaeContenteApiService {
+    fun provideArtesanatoApiService(retrofit: Retrofit): ArtesanatoApiService {
         return if (BuildConfig.USE_MOCK) {
-            FakeMamaeContenteApiService()
+            com.projeto.mamaecontente.data.remote.fake.FakeArtesanatoApiService()
         } else {
-            retrofit.create(MamaeContenteApiService::class.java)
+            retrofit.create(ArtesanatoApiService::class.java)
         }
     }
 
     @Provides
     @Singleton
-    fun provideArtesanatoRepository(apiService: MamaeContenteApiService): ArtesanatoRepository {
+    fun provideDoacaoApiService(retrofit: Retrofit): DoacaoApiService {
+        return if (BuildConfig.USE_MOCK) {
+            com.projeto.mamaecontente.data.remote.fake.FakeDoacaoApiService()
+        } else {
+            retrofit.create(DoacaoApiService::class.java)
+        }
+    }
+
+    @Provides
+    @Singleton
+    fun provideEventoBazarApiService(retrofit: Retrofit): EventoBazarApiService {
+        return if (BuildConfig.USE_MOCK) {
+            com.projeto.mamaecontente.data.remote.fake.FakeEventoBazarApiService()
+        } else {
+            retrofit.create(EventoBazarApiService::class.java)
+        }
+    }
+
+    @Provides
+    @Singleton
+    fun provideUploadApiService(retrofit: Retrofit): UploadApiService {
+        return if (BuildConfig.USE_MOCK) {
+            com.projeto.mamaecontente.data.remote.fake.FakeUploadApiService()
+        } else {
+            retrofit.create(UploadApiService::class.java)
+        }
+    }
+
+    @Provides
+    @Singleton
+    fun provideArtesanatoRepository(apiService: ArtesanatoApiService): ArtesanatoRepository {
         return ArtesanatoRepositoryImpl(apiService)
     }
 
     @Provides
     @Singleton
-    fun provideItemDoacaoRepository(apiService: MamaeContenteApiService): ItemDoacaoRepository {
+    fun provideItemDoacaoRepository(apiService: DoacaoApiService): ItemDoacaoRepository {
         return ItemDoacaoRepositoryImpl(apiService)
     }
 
     @Provides
     @Singleton
-    fun provideImageUploadRepository(apiService: MamaeContenteApiService): ImageUploadRepository {
+    fun provideImageUploadRepository(apiService: UploadApiService): ImageUploadRepository {
         return ImageUploadRepositoryImpl(apiService)
     }
 
     @Provides
     @Singleton
-    fun provideBazarRepository(apiService: MamaeContenteApiService): BazarRepository {
+    fun provideBazarRepository(apiService: EventoBazarApiService): BazarRepository {
         return BazarRepositoryImpl(apiService)
     }
 }

@@ -20,6 +20,7 @@ import com.projeto.mamaecontente.domain.model.ItemDoacao
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.AppLogo
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.components.SearchBar
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoUiState
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
 
@@ -61,6 +62,23 @@ fun DoacaoListagemScreen(
                     .padding(vertical = 24.dp)
             )
 
+            var searchQuery by remember { mutableStateOf("") }
+
+            SearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = "Buscar doação..."
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            val filteredDoacoes by remember {
+                derivedStateOf {
+                    if (searchQuery.isBlank()) doacoes
+                    else doacoes.filter { it.nome.contains(searchQuery, ignoreCase = true) }
+                }
+            }
+
             when (uiState) {
                 is DoacaoUiState.Loading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -78,7 +96,7 @@ fun DoacaoListagemScreen(
                     }
                 }
                 else -> {
-                    if (doacoes.isEmpty()) {
+                    if (filteredDoacoes.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
                                 text = "Nenhum item de doação encontrado.",
@@ -91,7 +109,7 @@ fun DoacaoListagemScreen(
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            items(doacoes) { doacao ->
+                            items(filteredDoacoes) { doacao ->
                                 DoacaoItemCard(
                                     doacao = doacao,
                                     onClick = {

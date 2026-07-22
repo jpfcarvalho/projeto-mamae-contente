@@ -1,19 +1,26 @@
 package com.projeto.mamaecontente.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-public class ArtesanatoDTO {
-    private Long id;
-    private String nome;
-    private String descricao;
-    private BigDecimal preco;
-    private int quantidade;
-    private String urlImagem;
+public record ArtesanatoDTO(
+        Long id,
+
+        @NotBlank(message = "O nome é obrigatório")
+        String nome,
+
+        String descricao,
+
+        @NotNull(message = "O preço é obrigatório")
+        BigDecimal preco,
+
+        @NotNull(message = "A quantidade é obrigatória")
+        @Min(value = 0, message = "A quantidade não pode ser negativa")
+        Integer quantidade,
+
+        String urlImagem
+) {
 }

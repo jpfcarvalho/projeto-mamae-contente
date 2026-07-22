@@ -24,11 +24,22 @@ class CurrencyVisualTransformation(private val locale: Locale = Locale("pt", "BR
 
         val offsetMapping = object : OffsetMapping {
             override fun originalToTransformed(offset: Int): Int {
+                var digitCount = 0
+                for (i in formattedText.indices) {
+                    if (formattedText[i].isDigit()) {
+                        if (digitCount == offset) return i
+                        digitCount++
+                    }
+                }
                 return formattedText.length
             }
 
             override fun transformedToOriginal(offset: Int): Int {
-                return digitsOnly.length
+                var digitCount = 0
+                for (i in 0 until offset.coerceAtMost(formattedText.length)) {
+                    if (formattedText[i].isDigit()) digitCount++
+                }
+                return digitCount.coerceAtMost(originalText.length)
             }
         }
 

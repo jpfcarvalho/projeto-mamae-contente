@@ -6,7 +6,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,15 +21,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.projeto.mamaecontente.domain.model.CartItem
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.ui.components.AppLogo
 import com.projeto.mamaecontente.ui.components.CustomTextField
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
-import com.projeto.mamaecontente.ui.components.PrimaryButton
 import com.projeto.mamaecontente.ui.viewmodel.VendaUiState
 import com.projeto.mamaecontente.ui.viewmodel.VendaViewModel
+import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VendaPDVScreen(
     navController: NavController,
@@ -37,20 +41,30 @@ fun VendaPDVScreen(
     val uiState by viewModel.uiState.collectAsState()
     val carrinho by viewModel.carrinho.collectAsState()
     val estoque by viewModel.estoque.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     var showPaymentDialog by remember { mutableStateOf(false) }
+    var showCartSheet by remember { mutableStateOf(false) }
     var selectedPayment by remember { mutableStateOf(FormaPagamento.PIX) }
     var nomeCliente by remember { mutableStateOf("") }
     var statusPagamento by remember { mutableStateOf(StatusPagamento.PAGO) }
+    var validationError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.carregarEstoque()
     }
 
     LaunchedEffect(uiState) {
-        if (uiState is VendaUiState.Success) {
-            navController.popBackStack()
-            viewModel.resetState()
+        when (uiState) {
+            is VendaUiState.Success -> {
+                navController.popBackStack()
+                viewModel.resetState()
+            }
+            is VendaUiState.Error -> {
+                snackbarHostState.showSnackbar((uiState as VendaUiState.Error).message)
+                viewModel.resetState()
+            }
+            else -> {}
         }
     }
 
@@ -58,161 +72,339 @@ fun VendaPDVScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             DefaultTopAppBar(title = "Frente de Caixa", navController = navController)
-        }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             AppLogo(
                 modifier = Modifier.height(60.dp).padding(16.dp).align(Alignment.CenterHorizontally)
             )
 
-            Row(modifier = Modifier.fillMaxSize()) {
-                // LADO ESQUERDO: ESTOQUE
-                Column(modifier = Modifier.weight(1f).padding(16.dp)) {
-                    Text("Estoque Disponível", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(estoque) { item ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth().height(80.dp),
-                                onClick = { viewModel.adicionarAoCarrinho(item) }
+            // ESTOQUE (ocupa todo o espaço disponível)
+            Column(modifier = Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                Text("Estoque Disponível", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                val estoqueVisivel = estoque.filter { it.quantidade > 0 }
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(estoqueVisivel) { item ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().height(80.dp),
+                            onClick = { viewModel.adicionarAoCarrinho(item) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(item.nome, fontWeight = FontWeight.Medium)
-                                        Text("R$ ${item.preco}", fontSize = 12.sp)
-                                    }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(item.nome, fontWeight = FontWeight.Medium)
                                     Text(
-                                        "Qtd: ${item.quantidade}",
-                                        fontSize = 12.sp,
-                                        color = Color.Gray
+                                        "R$ ${String.format(Locale.US, "%.2f", item.preco).replace(".", ",")}",
+                                        fontSize = 12.sp
                                     )
                                 }
+                                Text(
+                                    "Qtd: ${item.quantidade}",
+                                    fontSize = 12.sp,
+                                    color = Color.Gray
+                                )
                             }
                         }
                     }
                 }
+            }
 
-                // LADO DIREITO: CARRINHO
+            // BARRA INFERIOR com resumo do carrinho
+            if (carrinho.isNotEmpty()) {
                 Surface(
-                    modifier = Modifier.fillMaxHeight().width(320.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    tonalElevation = 3.dp,
+                    shadowElevation = 8.dp,
+                    color = MaterialTheme.colorScheme.surface
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.ShoppingCart, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Carrinho", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        }
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        LazyColumn(modifier = Modifier.weight(1f)) {
-                            items(carrinho) { cartItem ->
-                                Card(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(cartItem.artesanato.nome, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Text("${cartItem.quantidade}x ", fontSize = 12.sp)
-                                                OutlinedTextField(
-                                                    value = cartItem.precoPraticado.toString(),
-                                                    onValueChange = { 
-                                                        val p = it.toDoubleOrNull() ?: 0.0
-                                                        viewModel.atualizarPrecoItem(cartItem.artesanato.id!!, p)
-                                                    },
-                                                    modifier = Modifier.width(100.dp).height(50.dp),
-                                                    textStyle = LocalTextStyle.current.copy(fontSize = 12.sp),
-                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                    singleLine = true,
-                                                    label = { Text("Preço", fontSize = 10.sp) }
-                                                )
-                                            }
-                                        }
-                                        IconButton(onClick = { viewModel.removerDoCarrinho(cartItem.artesanato.id!!) }) {
-                                            Icon(
-                                                Icons.Default.Delete,
-                                                contentDescription = null,
-                                                tint = Color.Red,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Divider()
-                        Spacer(modifier = Modifier.height(16.dp))
-
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         val total = viewModel.calcularTotal()
-                        Text(
-                            "Total: R$ ${String.format("%.2f", total)}",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 20.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        PrimaryButton(
-                            text = "Finalizar",
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Total", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                            Text(
+                                "R$ ${String.format(Locale.US, "%.2f", total).replace(".", ",")}",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 20.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        OutlinedButton(onClick = { showCartSheet = true }) {
+                            Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Carrinho (${carrinho.size})", fontSize = 14.sp)
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
                             onClick = { showPaymentDialog = true },
-                            enabled = carrinho.isNotEmpty() && uiState !is VendaUiState.Loading
-                        )
+                            enabled = uiState !is VendaUiState.Loading
+                        ) {
+                            Text("Finalizar")
+                        }
                     }
                 }
             }
         }
+    }
 
-        if (showPaymentDialog) {
-            AlertDialog(
-                onDismissRequest = { showPaymentDialog = false },
-                title = { Text("Finalizar Venda") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CustomTextField(value = nomeCliente, onValueChange = { nomeCliente = it }, label = "Nome do Cliente (Opcional)")
-                        
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = statusPagamento == StatusPagamento.PENDENTE,
-                                onCheckedChange = { checked -> 
-                                    statusPagamento = if (checked) StatusPagamento.PENDENTE else StatusPagamento.PAGO 
-                                }
-                            )
-                            Text("Pagamento Pendente (Fiado)")
-                        }
+    // BOTTOM SHEET DO CARRINHO
+    if (showCartSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showCartSheet = false }
+        ) {
+            CartSheetContent(
+                carrinho = carrinho,
+                total = viewModel.calcularTotal(),
+                onUpdatePrice = { id, price -> viewModel.atualizarPrecoItem(id, price) },
+                onIncrement = { id -> viewModel.incrementarQuantidade(id) },
+                onDecrement = { id -> viewModel.decrementarQuantidade(id) },
+                onRemoveItem = { id -> viewModel.removerDoCarrinho(id) },
+                onFinalizar = {
+                    showCartSheet = false
+                    showPaymentDialog = true
+                }
+            )
+        }
+    }
 
-                        if (statusPagamento == StatusPagamento.PAGO) {
-                            Divider()
-                            Text("Forma de Pagamento", fontWeight = FontWeight.Bold)
-                            FormaPagamento.entries.forEach { forma ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().height(40.dp).clickable { selectedPayment = forma },
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    RadioButton(selected = selectedPayment == forma, onClick = { selectedPayment = forma })
-                                    Text(forma.name, modifier = Modifier.padding(start = 8.dp))
-                                }
+    // DIALOG DE PAGAMENTO
+    if (showPaymentDialog) {
+        AlertDialog(
+            onDismissRequest = { showPaymentDialog = false },
+            title = { Text("Finalizar Venda") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CustomTextField(value = nomeCliente, onValueChange = { nomeCliente = it }, label = "Nome do Cliente (Opcional)")
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = statusPagamento == StatusPagamento.PENDENTE,
+                            onCheckedChange = { checked ->
+                                statusPagamento = if (checked) StatusPagamento.PENDENTE else StatusPagamento.PAGO
+                            }
+                        )
+                        Text("Pagamento Pendente (Fiado)")
+                    }
+
+                    if (statusPagamento == StatusPagamento.PAGO) {
+                        Divider()
+                        Text("Forma de Pagamento", fontWeight = FontWeight.Bold)
+                        FormaPagamento.entries.forEach { forma ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().height(40.dp).clickable { selectedPayment = forma },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(selected = selectedPayment == forma, onClick = { selectedPayment = forma })
+                                Text(forma.name, modifier = Modifier.padding(start = 8.dp))
                             }
                         }
                     }
-                },
-                confirmButton = {
-                    Button(onClick = {
-                        viewModel.finalizarVenda(eventoId, selectedPayment, nomeCliente, statusPagamento)
-                        showPaymentDialog = false
-                    }) {
-                        Text("Confirmar")
+
+                    validationError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    validationError = null
+                    if (carrinho.isEmpty()) {
+                        validationError = "Carrinho vazio. Adicione itens antes de finalizar."
+                        return@Button
+                    }
+                    viewModel.finalizarVenda(eventoId, selectedPayment, nomeCliente, statusPagamento)
+                    showPaymentDialog = false
+                }) {
+                    Text("Confirmar")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun CartSheetContent(
+    carrinho: List<CartItem>,
+    total: Double,
+    onUpdatePrice: (Long, Double) -> Unit,
+    onIncrement: (Long) -> Unit,
+    onDecrement: (Long) -> Unit,
+    onRemoveItem: (Long) -> Unit,
+    onFinalizar: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 32.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.ShoppingCart, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Carrinho", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                "${carrinho.size} ${if (carrinho.size == 1) "item" else "itens"}",
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.heightIn(max = 400.dp)
+        ) {
+            items(carrinho, key = { it.artesanato.id ?: 0 }) { cartItem ->
+                CartItemCard(
+                    cartItem = cartItem,
+                    onUpdatePrice = { onUpdatePrice(cartItem.artesanato.id!!, it) },
+                    onIncrement = { onIncrement(cartItem.artesanato.id!!) },
+                    onDecrement = { onDecrement(cartItem.artesanato.id!!) },
+                    onRemove = { onRemoveItem(cartItem.artesanato.id!!) }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Divider()
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text("Total", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                Text(
+                    "R$ ${String.format(Locale.US, "%.2f", total).replace(".", ",")}",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 24.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Button(
+                onClick = onFinalizar,
+                modifier = Modifier.height(50.dp)
+            ) {
+                Text("Finalizar Venda", fontSize = 16.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CartItemCard(
+    cartItem: CartItem,
+    onUpdatePrice: (Double) -> Unit,
+    onIncrement: () -> Unit,
+    onDecrement: () -> Unit,
+    onRemove: () -> Unit
+) {
+    fun formatBRL(value: Double) = String.format(Locale.US, "%.2f", value).replace(".", ",")
+
+    var priceText by remember(cartItem.artesanato.id) { mutableStateOf(formatBRL(cartItem.precoPraticado)) }
+
+    LaunchedEffect(cartItem.precoPraticado) {
+        val current = priceText.replace(',', '.').toDoubleOrNull()
+        if (current == null || kotlin.math.abs(current - cartItem.precoPraticado) > 0.001) {
+            priceText = formatBRL(cartItem.precoPraticado)
+        }
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    cartItem.artesanato.nome,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // QUANTIDADE +/-
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilledTonalIconButton(
+                        onClick = onDecrement,
+                        enabled = cartItem.quantidade > 1,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(Icons.Default.Remove, contentDescription = "Diminuir", modifier = Modifier.size(18.dp))
+                    }
+                    Text(
+                        "${cartItem.quantidade}",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 14.dp)
+                    )
+                    FilledTonalIconButton(
+                        onClick = onIncrement,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Aumentar", modifier = Modifier.size(18.dp))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // PREÇO
+                OutlinedTextField(
+                    value = priceText,
+                    onValueChange = { raw ->
+                        val filtered = buildString {
+                            var commaSeen = false
+                            var decimals = 0
+                            for (c in raw) {
+                                when {
+                                    c.isDigit() -> { append(c); if (commaSeen) decimals++ }
+                                    (c == ',' || c == '.') && !commaSeen -> { append(','); commaSeen = true }
+                                }
+                                if (decimals == 2) break
+                            }
+                        }
+                        priceText = filtered
+                        filtered.replace(',', '.').toDoubleOrNull()?.let { onUpdatePrice(it) }
+                    },
+                    modifier = Modifier.width(140.dp),
+                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    label = { Text("Preço unit.", fontSize = 11.sp) },
+                    prefix = { Text("R$ ", fontSize = 14.sp) }
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Column(modifier = Modifier.width(85.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "R$ ${String.format(Locale.US, "%.2f", cartItem.precoPraticado * cartItem.quantidade).replace(".", ",")}",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                IconButton(onClick = onRemove) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Remover item",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
         }
     }
 }

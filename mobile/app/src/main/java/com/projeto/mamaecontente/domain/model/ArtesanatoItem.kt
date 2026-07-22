@@ -1,7 +1,7 @@
 package com.projeto.mamaecontente.domain.model
 
 data class ArtesanatoItem(
-    val id: Int?,
+    val id: Long?,
     val nome: String,
     val descricao: String,
     val preco: Double,

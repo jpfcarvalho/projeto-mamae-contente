@@ -5,6 +5,10 @@ import com.projeto.mamaecontente.model.enums.StatusEventoBazar;
 import com.projeto.mamaecontente.service.EventoBazarService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,8 +22,11 @@ public class EventoBazarController {
     private final EventoBazarService service;
 
     @GetMapping
-    public List<EventoBazarDTO> listar() {
-        return service.listarTodos();
+    public Page<EventoBazarDTO> listar(@PageableDefault(size = 20) Pageable pageable) {
+        List<EventoBazarDTO> todos = service.listarTodos();
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), todos.size());
+        return new PageImpl<>(todos.subList(start, end), pageable, todos.size());
     }
 
     @GetMapping("/{id}")

@@ -5,6 +5,10 @@ import com.projeto.mamaecontente.model.enums.Tamanho;
 import com.projeto.mamaecontente.service.ItemDoacaoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,12 +29,16 @@ public class ItemDoacaoController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ItemDoacaoDTO>> listarTodos(
+    public ResponseEntity<Page<ItemDoacaoDTO>> listarTodos(
             @RequestParam(required = false) String categoria,
-            @RequestParam(required = false) Tamanho tamanho
+            @RequestParam(required = false) Tamanho tamanho,
+            @PageableDefault(size = 20) Pageable pageable
     ) {
-        List<ItemDoacaoDTO> itens = service.listarTodos(categoria, tamanho);
-        return ResponseEntity.ok(itens);
+        List<ItemDoacaoDTO> todos = service.listarTodos(categoria, tamanho);
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), todos.size());
+        Page<ItemDoacaoDTO> page = new PageImpl<>(todos.subList(start, end), pageable, todos.size());
+        return ResponseEntity.ok(page);
     }
 
     @GetMapping("/{id}")

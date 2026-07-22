@@ -6,8 +6,11 @@ import com.projeto.mamaecontente.data.repository.BazarRepository
 import com.projeto.mamaecontente.domain.model.EventoBazar
 import com.projeto.mamaecontente.domain.model.StatusEventoBazar
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -16,9 +19,13 @@ sealed class BazarUiState {
     object Idle : BazarUiState()
     object Loading : BazarUiState()
     data class SuccessList(val eventos: List<EventoBazar>) : BazarUiState()
-    data class SuccessItem(val evento: EventoBazar) : BazarUiState()
-    object SuccessSave : BazarUiState()
     data class Error(val message: String) : BazarUiState()
+}
+
+sealed class BazarEvent {
+    object SuccessSave : BazarEvent()
+    data class SuccessItem(val evento: EventoBazar) : BazarEvent()
+    data class Error(val message: String) : BazarEvent()
 }
 
 @HiltViewModel
@@ -28,6 +35,9 @@ class BazarViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow<BazarUiState>(BazarUiState.Idle)
     val uiState: StateFlow<BazarUiState> = _uiState.asStateFlow()
+
+    private val _events = MutableSharedFlow<BazarEvent>()
+    val events: SharedFlow<BazarEvent> = _events.asSharedFlow()
 
     fun resetState() {
         _uiState.value = BazarUiState.Idle
@@ -46,8 +56,14 @@ class BazarViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = BazarUiState.Loading
             repository.getEventoById(id)
-                .onSuccess { _uiState.value = BazarUiState.SuccessItem(it) }
-                .onFailure { _uiState.value = BazarUiState.Error(it.message ?: "Erro ao carregar evento") }
+                .onSuccess { evento ->
+                    _uiState.value = BazarUiState.Idle
+                    _events.emit(BazarEvent.SuccessItem(evento))
+                }
+                .onFailure { error ->
+                    _uiState.value = BazarUiState.Idle
+                    _events.emit(BazarEvent.Error(error.message ?: "Erro ao carregar evento"))
+                }
         }
     }
 
@@ -55,11 +71,15 @@ class BazarViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = BazarUiState.Loading
             repository.createEvento(evento)
-                .onSuccess { 
-                    _uiState.value = BazarUiState.SuccessSave
+                .onSuccess {
+                    _uiState.value = BazarUiState.Idle
+                    _events.emit(BazarEvent.SuccessSave)
                     getEventos()
                 }
-                .onFailure { _uiState.value = BazarUiState.Error(it.message ?: "Erro ao criar evento") }
+                .onFailure { error ->
+                    _uiState.value = BazarUiState.Idle
+                    _events.emit(BazarEvent.Error(error.message ?: "Erro ao criar evento"))
+                }
         }
     }
 
@@ -67,11 +87,15 @@ class BazarViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = BazarUiState.Loading
             repository.updateEvento(id, evento)
-                .onSuccess { 
-                    _uiState.value = BazarUiState.SuccessSave
+                .onSuccess {
+                    _uiState.value = BazarUiState.Idle
+                    _events.emit(BazarEvent.SuccessSave)
                     getEventos()
                 }
-                .onFailure { _uiState.value = BazarUiState.Error(it.message ?: "Erro ao atualizar evento") }
+                .onFailure { error ->
+                    _uiState.value = BazarUiState.Idle
+                    _events.emit(BazarEvent.Error(error.message ?: "Erro ao atualizar evento"))
+                }
         }
     }
 
@@ -79,10 +103,14 @@ class BazarViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = BazarUiState.Loading
             repository.updateStatusEvento(id, status)
-                .onSuccess { 
+                .onSuccess {
+                    _uiState.value = BazarUiState.Idle
                     getEventos()
                 }
-                .onFailure { _uiState.value = BazarUiState.Error(it.message ?: "Erro ao atualizar status") }
+                .onFailure { error ->
+                    _uiState.value = BazarUiState.Idle
+                    _events.emit(BazarEvent.Error(error.message ?: "Erro ao atualizar status"))
+                }
         }
     }
 }

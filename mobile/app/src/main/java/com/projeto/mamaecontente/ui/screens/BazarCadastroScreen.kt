@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -17,6 +18,7 @@ import com.projeto.mamaecontente.ui.components.AppLogo
 import com.projeto.mamaecontente.ui.components.CustomTextField
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.PrimaryButton
+import com.projeto.mamaecontente.ui.viewmodel.BazarEvent
 import com.projeto.mamaecontente.ui.viewmodel.BazarUiState
 import com.projeto.mamaecontente.ui.viewmodel.BazarViewModel
 import java.time.Instant
@@ -54,17 +56,23 @@ fun BazarCadastroScreen(
         }
     }
 
-    LaunchedEffect(uiState) {
-        if (uiState is BazarUiState.SuccessItem) {
-            val item = (uiState as BazarUiState.SuccessItem).evento
-            nome = item.nome
-            local = item.local ?: ""
-            dataInicio = item.dataInicio
-            status = item.status
-        }
-        if (uiState is BazarUiState.SuccessSave) {
-            navController.popBackStack()
-            viewModel.resetState()
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is BazarEvent.SuccessItem -> {
+                    val item = event.evento
+                    nome = item.nome
+                    local = item.local ?: ""
+                    dataInicio = item.dataInicio
+                    status = item.status
+                }
+                is BazarEvent.SuccessSave -> {
+                    navController.popBackStack()
+                }
+                is BazarEvent.Error -> {
+                    snackbarHostState.showSnackbar(event.message)
+                }
+            }
         }
     }
 

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Checkroom
@@ -41,8 +42,8 @@ fun HomeScreen(navController: NavController) {
 
             AppLogo(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(250.dp)
+                    .fillMaxWidth(0.6f)
+                    .heightIn(max = 150.dp)
             )
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -56,13 +57,13 @@ fun HomeScreen(navController: NavController) {
             MenuButton(
                 text = "Bazar",
                 icon = Icons.Default.Storefront,
-                onClick = { navController.navigate("bazar_listagem") }
+                onClick = { navController.navigate(Screen.BazarListagem.route) }
             )
             Spacer(modifier = Modifier.height(16.dp))
             MenuButton(
                 text = "Estoque Doações",
                 icon = Icons.Default.VolunteerActivism,
-                onClick = { navController.navigate("doacao_listagem") }
+                onClick = { navController.navigate(Screen.DoacaoListagem.route) }
             )
         }
     }

@@ -50,16 +50,16 @@ public class ArtesanatoControllerTest {
     @Test
     void shouldReturnListOfArtesanatoDTO() throws Exception {
         List<ArtesanatoDTO> artesanatos = Collections.singletonList(artesanatoDTO);
-        when(artesanatoService.findAll()).thenReturn(artesanatos);
+        when(artesanatoService.listar()).thenReturn(artesanatos);
 
         mockMvc.perform(get("/api/artesanatos"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].nome").value("Produto 1"));
+                .andExpect(jsonPath("$.content[0].nome").value("Produto 1"));
     }
 
     @Test
     void shouldReturnArtesanatoDTO() throws Exception {
-        when(artesanatoService.findById(1L)).thenReturn(artesanatoDTO);
+        when(artesanatoService.buscarPorId(1L)).thenReturn(artesanatoDTO);
 
         mockMvc.perform(get("/api/artesanatos/1"))
                 .andExpect(status().isOk())
@@ -68,7 +68,7 @@ public class ArtesanatoControllerTest {
 
     @Test
     void shouldSaveReturnArtesanatoDTO() throws Exception {
-        when(artesanatoService.save(any(ArtesanatoDTO.class))).thenReturn(artesanatoDTO);
+        when(artesanatoService.salvar(any(ArtesanatoDTO.class))).thenReturn(artesanatoDTO);
 
         mockMvc.perform(post("/api/artesanatos")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -79,7 +79,7 @@ public class ArtesanatoControllerTest {
 
     @Test
     void shouldUpdateReturnArtesanatoDTO() throws Exception {
-        when(artesanatoService.update(any(Long.class), any(ArtesanatoDTO.class))).thenReturn(artesanatoDTO);
+        when(artesanatoService.atualizar(any(Long.class), any(ArtesanatoDTO.class))).thenReturn(artesanatoDTO);
 
         mockMvc.perform(put("/api/artesanatos/1")
                         .contentType(MediaType.APPLICATION_JSON)

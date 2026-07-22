@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.service;
 
 import com.projeto.mamaecontente.dto.ItemDoacaoDTO;
 import com.projeto.mamaecontente.exception.RecursoNaoEncontradoException;
+import com.projeto.mamaecontente.exception.RegraNegocioException;
 import com.projeto.mamaecontente.model.ItemDoacao;
 import com.projeto.mamaecontente.model.enums.Genero;
 import com.projeto.mamaecontente.model.enums.Tamanho;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
@@ -31,14 +33,14 @@ public class ItemDoacaoServiceTest {
     @Mock
     private ItemDoacaoMapper mapper;
 
-    private ItemDoacaoService service;
+    private ItemDoacaoServiceImpl service;
 
     private ItemDoacaoDTO dto;
     private ItemDoacao entity;
 
     @BeforeEach
     void setUp() {
-        service = new ItemDoacaoService(repository, mapper);
+        service = new ItemDoacaoServiceImpl(repository, mapper);
         dto = new ItemDoacaoDTO(1L, "Body RN", "Roupas",
                 Tamanho.RN, Genero.U, 10, "url_imagem");
 
@@ -71,13 +73,13 @@ public class ItemDoacaoServiceTest {
                 null, Genero.U, 10, "url_foto");
 
         Assertions.assertThatThrownBy(() -> service.salvar(dtoSemTamanho))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("O campo Tamanho é obrigatório para a categoria Roupa.");
     }
 
     @Test
     void shouldReturnListOfItemDoacaoDTOWhenListarTodosIsCalled() {
-        when(repository.findAll()).thenReturn(List.of(entity));
+        when(repository.findAll(any(Specification.class))).thenReturn(List.of(entity));
         when(mapper.toDTO(entity)).thenReturn(dto);
 
         List<ItemDoacaoDTO> result = service.listarTodos(null, null);

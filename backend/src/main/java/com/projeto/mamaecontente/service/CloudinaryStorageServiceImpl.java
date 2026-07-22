@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.service;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
+import com.projeto.mamaecontente.exception.RegraNegocioException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -28,7 +29,7 @@ public class CloudinaryStorageServiceImpl implements StorageService {
     @Override
     public String upload(MultipartFile file) throws IOException {
         if (file.isEmpty()) {
-            throw new IllegalArgumentException("O arquivo não pode estar vazio.");
+            throw new RegraNegocioException("O arquivo não pode estar vazio.");
         }
 
         Map uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.emptyMap());

@@ -3,6 +3,10 @@ package com.projeto.mamaecontente.controller;
 import com.projeto.mamaecontente.dto.ArtesanatoDTO;
 import com.projeto.mamaecontente.service.ArtesanatoService;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,31 +19,34 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class ArtesanatoController {
 
-    private ArtesanatoService artesanatoService;
+    private final ArtesanatoService artesanatoService;
 
     @GetMapping
-    public List<ArtesanatoDTO> findAll() {
-        return artesanatoService.findAll();
+    public Page<ArtesanatoDTO> listar(@PageableDefault(size = 20) Pageable pageable) {
+        List<ArtesanatoDTO> todos = artesanatoService.listar();
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), todos.size());
+        return new PageImpl<>(todos.subList(start, end), pageable, todos.size());
     }
 
     @GetMapping("/{id}")
-    public ArtesanatoDTO findById(@PathVariable Long id) {
-        return artesanatoService.findById(id);
+    public ArtesanatoDTO buscarPorId(@PathVariable Long id) {
+        return artesanatoService.buscarPorId(id);
     }
 
     @PostMapping
-    public ArtesanatoDTO save(@RequestBody ArtesanatoDTO artesanatoDTO) {
-        return artesanatoService.save(artesanatoDTO);
+    public ArtesanatoDTO salvar(@RequestBody ArtesanatoDTO artesanatoDTO) {
+        return artesanatoService.salvar(artesanatoDTO);
     }
 
     @PutMapping("/{id}")
-    public ArtesanatoDTO update(@PathVariable Long id, @RequestBody ArtesanatoDTO artesanatoDTO) {
-        return artesanatoService.update(id, artesanatoDTO);
+    public ArtesanatoDTO atualizar(@PathVariable Long id, @RequestBody ArtesanatoDTO artesanatoDTO) {
+        return artesanatoService.atualizar(id, artesanatoDTO);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        artesanatoService.delete(id);
+    public ResponseEntity<Void> deletar(@PathVariable Long id) {
+        artesanatoService.deletar(id);
         return ResponseEntity.noContent().build();
     }
 }

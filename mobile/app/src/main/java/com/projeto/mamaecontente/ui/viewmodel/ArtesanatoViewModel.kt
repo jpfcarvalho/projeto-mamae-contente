@@ -3,11 +3,14 @@ package com.projeto.mamaecontente.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.projeto.mamaecontente.data.repository.ArtesanatoRepository
-import com.projeto.mamaecontente.data.repository.ImageUploadRepository
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
+import com.projeto.mamaecontente.domain.usecase.UploadImagemUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.MultipartBody
@@ -18,15 +21,20 @@ sealed class ArtesanatoUiState {
     object Loading : ArtesanatoUiState()
     data class SuccessList(val artesanatos: List<ArtesanatoItem>) : ArtesanatoUiState()
     data class SuccessItem(val artesanato: ArtesanatoItem) : ArtesanatoUiState()
-    object SuccessSave : ArtesanatoUiState()
-    object SuccessDelete : ArtesanatoUiState()
     data class Error(val message: String) : ArtesanatoUiState()
+}
+
+sealed class ArtesanatoEvent {
+    object SuccessSave : ArtesanatoEvent()
+    object SuccessDelete : ArtesanatoEvent()
+    data class SuccessItem(val artesanato: ArtesanatoItem) : ArtesanatoEvent()
+    data class Error(val message: String) : ArtesanatoEvent()
 }
 
 @HiltViewModel
 class ArtesanatoViewModel @Inject constructor(
     private val repository: ArtesanatoRepository,
-    private val imageUploadRepository: ImageUploadRepository
+    private val uploadImagemUseCase: UploadImagemUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ArtesanatoUiState>(ArtesanatoUiState.Idle)
@@ -34,6 +42,9 @@ class ArtesanatoViewModel @Inject constructor(
 
     private val _artesanatos = MutableStateFlow<List<ArtesanatoItem>>(emptyList())
     val artesanatos: StateFlow<List<ArtesanatoItem>> = _artesanatos.asStateFlow()
+
+    private val _events = MutableSharedFlow<ArtesanatoEvent>()
+    val events: SharedFlow<ArtesanatoEvent> = _events.asSharedFlow()
 
     fun resetState() {
         _uiState.value = ArtesanatoUiState.Idle
@@ -52,14 +63,15 @@ class ArtesanatoViewModel @Inject constructor(
         }
     }
 
-    fun getArtesanatoById(id: Int) {
+    fun getArtesanatoById(id: Long) {
         viewModelScope.launch {
             _uiState.value = ArtesanatoUiState.Loading
             val result = repository.getArtesanatoById(id)
+            _uiState.value = ArtesanatoUiState.Idle
             result.onSuccess { artesanato ->
-                _uiState.value = ArtesanatoUiState.SuccessItem(artesanato)
+                _events.emit(ArtesanatoEvent.SuccessItem(artesanato))
             }.onFailure { error ->
-                _uiState.value = ArtesanatoUiState.Error(error.message ?: "Erro ao carregar artesanato")
+                _events.emit(ArtesanatoEvent.Error(error.message ?: "Erro ao carregar artesanato"))
             }
         }
     }
@@ -68,63 +80,60 @@ class ArtesanatoViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = ArtesanatoUiState.Loading
 
-            var finalItem = artesanato
-
-            if (imagePart != null) {
-                val uploadResult = imageUploadRepository.uploadImage(imagePart)
-                if (uploadResult.isSuccess) {
-                    finalItem = artesanato.copy(urlImagem = uploadResult.getOrThrow())
-                } else {
-                    _uiState.value = ArtesanatoUiState.Error("Erro no upload da imagem: ${uploadResult.exceptionOrNull()?.message}")
-                    return@launch
-                }
+            val urlResult = uploadImagemUseCase(imagePart)
+            if (urlResult.isFailure) {
+                _uiState.value = ArtesanatoUiState.Idle
+                _events.emit(ArtesanatoEvent.Error("Erro no upload da imagem: ${urlResult.exceptionOrNull()?.message}"))
+                return@launch
             }
 
+            val finalItem = if (urlResult.getOrNull() != null) artesanato.copy(urlImagem = urlResult.getOrNull()!!) else artesanato
+
             val result = repository.addArtesanato(finalItem)
+            _uiState.value = ArtesanatoUiState.Idle
             result.onSuccess {
-                _uiState.value = ArtesanatoUiState.SuccessSave
-                getArtesanatos() // Reload list
+                _events.emit(ArtesanatoEvent.SuccessSave)
+                getArtesanatos()
             }.onFailure { error ->
-                _uiState.value = ArtesanatoUiState.Error(error.message ?: "Erro ao salvar artesanato")
+                _events.emit(ArtesanatoEvent.Error(error.message ?: "Erro ao salvar artesanato"))
             }
         }
     }
 
-    fun updateArtesanato(id: Int, artesanato: ArtesanatoItem, imagePart: MultipartBody.Part? = null) {
+    fun updateArtesanato(id: Long, artesanato: ArtesanatoItem, imagePart: MultipartBody.Part? = null) {
         viewModelScope.launch {
             _uiState.value = ArtesanatoUiState.Loading
 
-            var finalItem = artesanato
-
-            if (imagePart != null) {
-                val uploadResult = imageUploadRepository.uploadImage(imagePart)
-                if (uploadResult.isSuccess) {
-                    finalItem = artesanato.copy(urlImagem = uploadResult.getOrThrow())
-                } else {
-                    _uiState.value = ArtesanatoUiState.Error("Erro no upload da imagem: ${uploadResult.exceptionOrNull()?.message}")
-                    return@launch
-                }
+            val urlResult = uploadImagemUseCase(imagePart)
+            if (urlResult.isFailure) {
+                _uiState.value = ArtesanatoUiState.Idle
+                _events.emit(ArtesanatoEvent.Error("Erro no upload da imagem: ${urlResult.exceptionOrNull()?.message}"))
+                return@launch
             }
 
+            val finalItem = if (urlResult.getOrNull() != null) artesanato.copy(urlImagem = urlResult.getOrNull()!!) else artesanato
+
             val result = repository.updateArtesanato(id, finalItem)
+            _uiState.value = ArtesanatoUiState.Idle
             result.onSuccess {
-                _uiState.value = ArtesanatoUiState.SuccessSave
-                getArtesanatos() // Reload list
+                _events.emit(ArtesanatoEvent.SuccessSave)
+                getArtesanatos()
             }.onFailure { error ->
-                _uiState.value = ArtesanatoUiState.Error(error.message ?: "Erro ao atualizar artesanato")
+                _events.emit(ArtesanatoEvent.Error(error.message ?: "Erro ao atualizar artesanato"))
             }
         }
     }
 
-    fun deleteArtesanato(id: Int) {
+    fun deleteArtesanato(id: Long) {
         viewModelScope.launch {
             _uiState.value = ArtesanatoUiState.Loading
             val result = repository.deleteArtesanato(id)
+            _uiState.value = ArtesanatoUiState.Idle
             result.onSuccess {
-                _uiState.value = ArtesanatoUiState.SuccessDelete
-                getArtesanatos() // Reload list
+                _events.emit(ArtesanatoEvent.SuccessDelete)
+                getArtesanatos()
             }.onFailure { error ->
-                _uiState.value = ArtesanatoUiState.Error(error.message ?: "Erro ao deletar artesanato")
+                _events.emit(ArtesanatoEvent.Error(error.message ?: "Erro ao deletar artesanato"))
             }
         }
     }

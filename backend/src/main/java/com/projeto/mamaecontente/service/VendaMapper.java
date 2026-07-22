@@ -1,0 +1,29 @@
+package com.projeto.mamaecontente.service;
+
+import com.projeto.mamaecontente.dto.ItemVendaRequestDTO;
+import com.projeto.mamaecontente.dto.VendaDTO;
+import com.projeto.mamaecontente.model.Venda;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Component
+public class VendaMapper {
+
+    public VendaDTO toDTO(Venda entity) {
+        List<ItemVendaRequestDTO> itensDTO = entity.getItens().stream()
+                .map(i -> new ItemVendaRequestDTO(i.getArtesanato().getId(), i.getQuantidadeVendida(), i.getPrecoPraticado()))
+                .collect(Collectors.toList());
+
+        return new VendaDTO(
+                entity.getId(),
+                entity.getDataHora(),
+                entity.getValorTotal(),
+                entity.getFormaPagamento(),
+                entity.getNomeCliente(),
+                entity.getStatusPagamento(),
+                itensDTO
+        );
+    }
+}

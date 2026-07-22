@@ -33,7 +33,7 @@ fun AppNavigation() {
             arguments = listOf(navArgument("artesanatoId") { type = NavType.StringType })
         ) { backStackEntry ->
             val viewModel: ArtesanatoViewModel = hiltViewModel()
-            val artesanatoId = backStackEntry.arguments?.getString("artesanatoId")?.toIntOrNull()
+            val artesanatoId = backStackEntry.arguments?.getString("artesanatoId")?.toLongOrNull()
             ArtesanatoCadastroScreen(
                 navController = navController,
                 artesanatoId = artesanatoId,

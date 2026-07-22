@@ -4,7 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.projeto.mamaecontente.data.repository.ArtesanatoRepository
 import com.projeto.mamaecontente.data.repository.BazarRepository
-import com.projeto.mamaecontente.domain.model.*
+import com.projeto.mamaecontente.domain.model.ArtesanatoItem
+import com.projeto.mamaecontente.domain.model.CartItem
+import com.projeto.mamaecontente.domain.model.FormaPagamento
+import com.projeto.mamaecontente.domain.model.ItemVendaRequest
+import com.projeto.mamaecontente.domain.model.StatusPagamento
+import com.projeto.mamaecontente.domain.model.Venda
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,12 +24,6 @@ sealed class VendaUiState {
     data class SuccessList(val vendas: List<Venda>) : VendaUiState()
     data class Error(val message: String) : VendaUiState()
 }
-
-data class CartItem(
-    val artesanato: ArtesanatoItem,
-    var quantidade: Int,
-    var precoPraticado: Double
-)
 
 @HiltViewModel
 class VendaViewModel @Inject constructor(
@@ -63,30 +62,77 @@ class VendaViewModel @Inject constructor(
     }
 
     fun adicionarAoCarrinho(artesanato: ArtesanatoItem) {
-        val atual = _carrinho.value.toMutableList()
-        val itemExistente = atual.find { it.artesanato.id == artesanato.id }
+        val carrinhoAtual = _carrinho.value.toMutableList()
+        val estoqueAtual = _estoque.value.toMutableList()
+        val estoqueItem = estoqueAtual.find { it.id == artesanato.id } ?: return
+        if (estoqueItem.quantidade <= 0) return
 
+        val itemExistente = carrinhoAtual.find { it.artesanato.id == artesanato.id }
         if (itemExistente != null) {
-            if (itemExistente.quantidade < artesanato.quantidade) {
-                itemExistente.quantidade++
-            }
+            val idx = carrinhoAtual.indexOf(itemExistente)
+            carrinhoAtual[idx] = itemExistente.copy(quantidade = itemExistente.quantidade + 1)
         } else {
-            atual.add(CartItem(artesanato, 1, artesanato.preco))
+            carrinhoAtual.add(CartItem(artesanato, 1, artesanato.preco))
         }
-        _carrinho.value = atual
+        val estIdx = estoqueAtual.indexOf(estoqueItem)
+        estoqueAtual[estIdx] = estoqueItem.copy(quantidade = estoqueItem.quantidade - 1)
+
+        _carrinho.value = carrinhoAtual
+        _estoque.value = estoqueAtual
     }
 
-    fun atualizarPrecoItem(artesanatoId: Int, novoPreco: Double) {
+    fun atualizarPrecoItem(artesanatoId: Long, novoPreco: Double) {
         val atual = _carrinho.value.map { 
             if (it.artesanato.id == artesanatoId) it.copy(precoPraticado = novoPreco) else it 
         }
         _carrinho.value = atual
     }
 
-    fun removerDoCarrinho(artesanatoId: Int) {
-        val atual = _carrinho.value.toMutableList()
-        atual.removeAll { it.artesanato.id == artesanatoId }
-        _carrinho.value = atual
+    fun incrementarQuantidade(artesanatoId: Long) {
+        val carrinhoAtual = _carrinho.value.toMutableList()
+        val estoqueAtual = _estoque.value.toMutableList()
+        val item = carrinhoAtual.find { it.artesanato.id == artesanatoId } ?: return
+        val estoqueItem = estoqueAtual.find { it.id == artesanatoId } ?: return
+        if (estoqueItem.quantidade <= 0) return
+
+        val idx = carrinhoAtual.indexOf(item)
+        carrinhoAtual[idx] = item.copy(quantidade = item.quantidade + 1)
+        val estIdx = estoqueAtual.indexOf(estoqueItem)
+        estoqueAtual[estIdx] = estoqueItem.copy(quantidade = estoqueItem.quantidade - 1)
+
+        _carrinho.value = carrinhoAtual
+        _estoque.value = estoqueAtual
+    }
+
+    fun decrementarQuantidade(artesanatoId: Long) {
+        val carrinhoAtual = _carrinho.value.toMutableList()
+        val estoqueAtual = _estoque.value.toMutableList()
+        val item = carrinhoAtual.find { it.artesanato.id == artesanatoId } ?: return
+        if (item.quantidade <= 1) return
+
+        val idx = carrinhoAtual.indexOf(item)
+        carrinhoAtual[idx] = item.copy(quantidade = item.quantidade - 1)
+
+        val estoqueItem = estoqueAtual.find { it.id == artesanatoId } ?: return
+        val estIdx = estoqueAtual.indexOf(estoqueItem)
+        estoqueAtual[estIdx] = estoqueItem.copy(quantidade = estoqueItem.quantidade + 1)
+
+        _carrinho.value = carrinhoAtual
+        _estoque.value = estoqueAtual
+    }
+
+    fun removerDoCarrinho(artesanatoId: Long) {
+        val carrinhoAtual = _carrinho.value.toMutableList()
+        val estoqueAtual = _estoque.value.toMutableList()
+        val item = carrinhoAtual.find { it.artesanato.id == artesanatoId } ?: return
+        val estoqueItem = estoqueAtual.find { it.id == artesanatoId } ?: return
+
+        carrinhoAtual.removeAll { it.artesanato.id == artesanatoId }
+        val estIdx = estoqueAtual.indexOf(estoqueItem)
+        estoqueAtual[estIdx] = estoqueItem.copy(quantidade = estoqueItem.quantidade + item.quantidade)
+
+        _carrinho.value = carrinhoAtual
+        _estoque.value = estoqueAtual
     }
 
     fun finalizarVenda(
@@ -101,7 +147,7 @@ class VendaViewModel @Inject constructor(
             _uiState.value = VendaUiState.Loading
             
             val itensVenda = _carrinho.value.map { 
-                ItemVendaRequest(it.artesanato.id?.toLong() ?: 0L, it.quantidade, it.precoPraticado)
+                ItemVendaRequest(it.artesanato.id ?: 0L, it.quantidade, it.precoPraticado)
             }
             
             val venda = Venda(

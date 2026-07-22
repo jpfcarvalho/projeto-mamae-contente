@@ -21,6 +21,7 @@ import com.projeto.mamaecontente.domain.model.Genero
 import com.projeto.mamaecontente.domain.model.ItemDoacao
 import com.projeto.mamaecontente.domain.model.Tamanho
 import com.projeto.mamaecontente.ui.components.*
+import com.projeto.mamaecontente.ui.viewmodel.DoacaoEvent
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoUiState
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
 import com.projeto.mamaecontente.util.UriUtils
@@ -70,35 +71,32 @@ fun DoacaoCadastroScreen(
         }
     }
 
-    LaunchedEffect(uiState) {
-        when (uiState) {
-            is DoacaoUiState.SuccessSave -> {
-                snackbarHostState.showSnackbar(if (isEditMode) "Doação atualizada com sucesso!" else "Doação cadastrada com sucesso!")
-                delay(1000)
-                navController.popBackStack()
-                viewModel.resetState()
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is DoacaoEvent.SuccessSave -> {
+                    snackbarHostState.showSnackbar(if (isEditMode) "Doação atualizada com sucesso!" else "Doação cadastrada com sucesso!")
+                    delay(1000)
+                    navController.popBackStack()
+                }
+                is DoacaoEvent.SuccessItem -> {
+                    val item = event.doacao
+                    nome = item.nome
+                    categoria = item.categoria
+                    tamanho = item.tamanho
+                    genero = item.genero
+                    quantidade = item.quantidadeEstoque.toString()
+                    remoteImageUrl = item.urlImagem ?: ""
+                }
+                is DoacaoEvent.SuccessDelete -> {
+                    snackbarHostState.showSnackbar("Doação excluída com sucesso!")
+                    delay(1000)
+                    navController.popBackStack()
+                }
+                is DoacaoEvent.Error -> {
+                    snackbarHostState.showSnackbar(event.message)
+                }
             }
-            is DoacaoUiState.SuccessItem -> {
-                val item = (uiState as DoacaoUiState.SuccessItem).doacao
-                nome = item.nome
-                categoria = item.categoria
-                tamanho = item.tamanho
-                genero = item.genero
-                quantidade = item.quantidadeEstoque.toString()
-                remoteImageUrl = item.urlImagem ?: ""
-                viewModel.resetState()
-            }
-            is DoacaoUiState.SuccessDelete -> {
-                snackbarHostState.showSnackbar("Doação excluída com sucesso!")
-                delay(1000)
-                navController.popBackStack()
-                viewModel.resetState()
-            }
-            is DoacaoUiState.Error -> {
-                snackbarHostState.showSnackbar((uiState as DoacaoUiState.Error).message)
-                viewModel.resetState()
-            }
-            else -> {}
         }
     }
 
@@ -151,7 +149,7 @@ fun DoacaoCadastroScreen(
                                 onExpandedChange = { expandedTamanho = it }
                             ) {
                                 OutlinedTextField(
-                                    value = tamanho?.name ?: "Selecione",
+                                    value = tamanho?.descricao ?: "Selecione",
                                     onValueChange = {},
                                     readOnly = true,
                                     modifier = Modifier.menuAnchor().fillMaxWidth(),
@@ -170,7 +168,7 @@ fun DoacaoCadastroScreen(
                                 ) {
                                     Tamanho.entries.forEach { t ->
                                         DropdownMenuItem(
-                                            text = { Text(t.name) },
+                                            text = { Text(t.descricao) },
                                             onClick = {
                                                 tamanho = t
                                                 expandedTamanho = false

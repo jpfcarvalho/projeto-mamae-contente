@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,7 +60,17 @@ fun VendaListagemScreen(
                     val vendas = (uiState as VendaUiState.SuccessList).vendas
                     if (vendas.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Nenhuma venda realizada neste evento.")
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    Icons.Default.ShoppingCart,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(64.dp),
+                                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.3f)
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text("Nenhuma venda realizada neste evento.",
+                                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f))
+                            }
                         }
                     } else {
                         val totalArrecadado = vendas.filter { it.statusPagamento == StatusPagamento.PAGO }

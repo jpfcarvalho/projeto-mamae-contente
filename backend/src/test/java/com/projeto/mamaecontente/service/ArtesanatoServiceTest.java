@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.service;
 
 import com.projeto.mamaecontente.dto.ArtesanatoDTO;
+import com.projeto.mamaecontente.exception.RecursoNaoEncontradoException;
 import com.projeto.mamaecontente.model.Artesanato;
 import com.projeto.mamaecontente.repository.ArtesanatoRepository;
 
@@ -32,14 +33,14 @@ public class ArtesanatoServiceTest {
     @Mock
     private ArtesanatoMapper artesanatoMapper;
 
-    private ArtesanatoService artesanatoService;
+    private ArtesanatoServiceImpl artesanatoService;
 
     private ArtesanatoDTO artesanatoDTO;
     private Artesanato artesanato;
 
     @BeforeEach
     void setUp() {
-        artesanatoService = new ArtesanatoService(artesanatoRepository, artesanatoMapper);
+        artesanatoService = new ArtesanatoServiceImpl(artesanatoRepository, artesanatoMapper);
         artesanatoDTO = new ArtesanatoDTO(1L, "Produto 1", "Descricao 1",
                 BigDecimal.TEN, 5, "");
 
@@ -57,7 +58,7 @@ public class ArtesanatoServiceTest {
         when(artesanatoRepository.save(any(Artesanato.class))).thenReturn(artesanato);
         when(artesanatoMapper.toDTO(artesanato)).thenReturn(artesanatoDTO);
 
-        ArtesanatoDTO savedArtesanato = artesanatoService.save(artesanatoDTO);
+        ArtesanatoDTO savedArtesanato = artesanatoService.salvar(artesanatoDTO);
 
         assertEquals(artesanatoDTO, savedArtesanato);
     }
@@ -67,7 +68,7 @@ public class ArtesanatoServiceTest {
         when(artesanatoRepository.findAll()).thenReturn(List.of(artesanato));
         when(artesanatoMapper.toDTO(artesanato)).thenReturn(artesanatoDTO);
 
-        List<ArtesanatoDTO> result = artesanatoService.findAll();
+        List<ArtesanatoDTO> result = artesanatoService.listar();
 
         assertEquals(1, result.size());
         assertEquals(artesanatoDTO, result.getFirst());
@@ -78,7 +79,7 @@ public class ArtesanatoServiceTest {
         when(artesanatoRepository.findById(1L)).thenReturn(Optional.of(artesanato));
         when(artesanatoMapper.toDTO(artesanato)).thenReturn(artesanatoDTO);
 
-        ArtesanatoDTO result = artesanatoService.findById(1L);
+        ArtesanatoDTO result = artesanatoService.buscarPorId(1L);
 
         assertEquals(artesanatoDTO, result);
     }
@@ -87,9 +88,9 @@ public class ArtesanatoServiceTest {
     void shouldFindByIdThrowExceptionWhenArtesanatoDoesNotExist() {
         when(artesanatoRepository.findById(1L)).thenReturn(Optional.empty());
 
-        Assertions.assertThatThrownBy(() -> artesanatoService.findById(1L))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessage("Artesanato não encontrado");
+        Assertions.assertThatThrownBy(() -> artesanatoService.buscarPorId(1L))
+                .isInstanceOf(RecursoNaoEncontradoException.class)
+                .hasMessage("Artesanato não encontrado com o ID: 1");
     }
 
     @Test
@@ -98,7 +99,7 @@ public class ArtesanatoServiceTest {
         when(artesanatoRepository.save(any(Artesanato.class))).thenReturn(artesanato);
         when(artesanatoMapper.toDTO(artesanato)).thenReturn(artesanatoDTO);
 
-        ArtesanatoDTO result = artesanatoService.update(1L, artesanatoDTO);
+        ArtesanatoDTO result = artesanatoService.atualizar(1L, artesanatoDTO);
 
         assertEquals(artesanatoDTO, result);
     }
@@ -107,16 +108,16 @@ public class ArtesanatoServiceTest {
     void shouldUpdateThrowExceptionWhenArtesanatoDoesNotExist() {
         when(artesanatoRepository.findById(1L)).thenReturn(Optional.empty());
 
-        Assertions.assertThatThrownBy(() -> artesanatoService.update(1L, artesanatoDTO))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessage("Artesanato não encontrado");
+        Assertions.assertThatThrownBy(() -> artesanatoService.atualizar(1L, artesanatoDTO))
+                .isInstanceOf(RecursoNaoEncontradoException.class)
+                .hasMessage("Artesanato não encontrado com o ID: 1");
     }
 
     @Test
     void shouldDeleteArtesanatoWhenArtesanatoExists() {
         when(artesanatoRepository.findById(1L)).thenReturn(Optional.of(artesanato));
 
-        artesanatoService.delete(1L);
+        artesanatoService.deletar(1L);
 
         verify(artesanatoRepository, times(1)).delete(artesanato);
     }
@@ -125,8 +126,8 @@ public class ArtesanatoServiceTest {
     void shouldThrowExceptionWhenArtesanatoDoesNotExist() {
         when(artesanatoRepository.findById(1L)).thenReturn(Optional.empty());
 
-        Assertions.assertThatThrownBy(() -> artesanatoService.delete(1L))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessage("Artesanato não encontrado");
+        Assertions.assertThatThrownBy(() -> artesanatoService.deletar(1L))
+                .isInstanceOf(RecursoNaoEncontradoException.class)
+                .hasMessage("Artesanato não encontrado com o ID: 1");
     }
 }
