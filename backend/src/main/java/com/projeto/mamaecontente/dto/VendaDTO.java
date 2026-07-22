@@ -13,6 +13,7 @@ public record VendaDTO(
     Long id,
     LocalDateTime dataHora,
     BigDecimal valorTotal,
+    BigDecimal valorPago,
     @NotNull(message = "A forma de pagamento é obrigatória")
     FormaPagamento formaPagamento,
     String nomeCliente,

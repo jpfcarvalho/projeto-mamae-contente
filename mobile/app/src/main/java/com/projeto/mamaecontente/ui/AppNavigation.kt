@@ -10,6 +10,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.projeto.mamaecontente.ui.screens.*
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
+import com.projeto.mamaecontente.ui.viewmodel.CaixaViewModel
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
 
 @Composable
@@ -66,6 +67,14 @@ fun AppNavigation() {
         ) { backStackEntry ->
             val eventoId = backStackEntry.arguments?.getLong("eventoId") ?: 0L
             VendaPDVScreen(navController = navController, eventoId = eventoId)
+        }
+        composable(Screen.Caixa.route) {
+            val viewModel: CaixaViewModel = hiltViewModel()
+            CaixaDashboardScreen(navController = navController, viewModel = viewModel)
+        }
+        composable(Screen.Fiados.route) {
+            val viewModel: CaixaViewModel = hiltViewModel()
+            FiadoListScreen(navController = navController, viewModel = viewModel)
         }
         composable(Screen.DoacaoListagem.route) {
             val viewModel: DoacaoViewModel = hiltViewModel()

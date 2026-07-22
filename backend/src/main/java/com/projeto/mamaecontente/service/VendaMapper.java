@@ -20,6 +20,7 @@ public class VendaMapper {
                 entity.getId(),
                 entity.getDataHora(),
                 entity.getValorTotal(),
+                entity.getValorPago(),
                 entity.getFormaPagamento(),
                 entity.getNomeCliente(),
                 entity.getStatusPagamento(),

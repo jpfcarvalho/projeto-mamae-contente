@@ -14,4 +14,6 @@ sealed class Screen(val route: String) {
     object DoacaoListagem : Screen("doacao_listagem")
     object DoacaoCadastro : Screen("doacao_cadastro")
     object DoacaoEdicao : Screen("doacao_edicao")
+    object Caixa : Screen("caixa")
+    object Fiados : Screen("fiados")
 }

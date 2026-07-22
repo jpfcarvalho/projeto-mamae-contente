@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -31,8 +32,9 @@ public class VendaController {
     public VendaDTO atualizarPagamento(
             @PathVariable Long vendaId,
             @RequestParam StatusPagamento status,
-            @RequestParam(required = false) FormaPagamento formaPagamento
+            @RequestParam(required = false) FormaPagamento formaPagamento,
+            @RequestParam(required = false) BigDecimal valorPago
     ) {
-        return service.atualizarStatusPagamento(vendaId, status, formaPagamento);
+        return service.atualizarStatusPagamento(vendaId, status, formaPagamento, valorPago);
     }
 }

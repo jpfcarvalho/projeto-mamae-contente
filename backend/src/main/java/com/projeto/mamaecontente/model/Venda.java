@@ -44,8 +44,11 @@ public class Venda {
     @Builder.Default
     private StatusPagamento statusPagamento = StatusPagamento.PAGO;
 
+    @Column(name = "valor_pago")
+    private BigDecimal valorPago;
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "evento_id", nullable = false)
+    @JoinColumn(name = "evento_id")
     private EventoBazar evento;
 
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true)

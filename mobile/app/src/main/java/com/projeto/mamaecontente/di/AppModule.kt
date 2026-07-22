@@ -2,7 +2,9 @@ package com.projeto.mamaecontente.di
 
 import com.projeto.mamaecontente.BuildConfig
 import com.projeto.mamaecontente.data.remote.ArtesanatoApiService
+import com.projeto.mamaecontente.data.remote.CaixaApiService
 import com.projeto.mamaecontente.data.remote.DoacaoApiService
+import com.projeto.mamaecontente.data.remote.DoacaoFinanceiraApiService
 import com.projeto.mamaecontente.data.remote.EventoBazarApiService
 import com.projeto.mamaecontente.data.remote.UploadApiService
 import com.projeto.mamaecontente.data.repository.*
@@ -89,6 +91,30 @@ object AppModule {
     @Singleton
     fun provideBazarRepository(apiService: EventoBazarApiService): BazarRepository {
         return BazarRepositoryImpl(apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideCaixaApiService(retrofit: Retrofit): CaixaApiService {
+        return retrofit.create(CaixaApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDoacaoFinanceiraApiService(retrofit: Retrofit): DoacaoFinanceiraApiService {
+        return retrofit.create(DoacaoFinanceiraApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideCaixaRepository(apiService: CaixaApiService): CaixaRepository {
+        return CaixaRepositoryImpl(apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDoacaoFinanceiraRepository(apiService: DoacaoFinanceiraApiService): DoacaoFinanceiraRepository {
+        return DoacaoFinanceiraRepositoryImpl(apiService)
     }
 }
 

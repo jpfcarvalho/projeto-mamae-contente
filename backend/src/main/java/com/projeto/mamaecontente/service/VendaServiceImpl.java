@@ -75,12 +75,54 @@ public class VendaServiceImpl implements VendaService {
 
     @Override
     @Transactional
-    public VendaDTO atualizarStatusPagamento(Long vendaId, StatusPagamento status, FormaPagamento formaPagamento) {
+    public VendaDTO realizarVendaAvulsa(VendaDTO vendaDTO) {
+        Venda venda = Venda.builder()
+                .formaPagamento(vendaDTO.formaPagamento())
+                .nomeCliente(vendaDTO.nomeCliente())
+                .statusPagamento(vendaDTO.statusPagamento() != null ? vendaDTO.statusPagamento() : StatusPagamento.PAGO)
+                .valorTotal(BigDecimal.ZERO)
+                .itens(new ArrayList<>())
+                .build();
+
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (ItemVendaRequestDTO itemDTO : vendaDTO.itens()) {
+            Artesanato artesanato = artesanatoRepository.findById(itemDTO.artesanatoId())
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Produto não encontrado com ID: " + itemDTO.artesanatoId()));
+
+            artesanato.baixarEstoque(itemDTO.quantidade());
+            artesanatoRepository.save(artesanato);
+
+            ItemVenda itemVenda = ItemVenda.builder()
+                    .venda(venda)
+                    .artesanato(artesanato)
+                    .quantidadeVendida(itemDTO.quantidade())
+                    .precoPraticado(itemDTO.precoPraticado())
+                    .build();
+
+            venda.getItens().add(itemVenda);
+            total = total.add(itemVenda.getPrecoPraticado().multiply(BigDecimal.valueOf(itemVenda.getQuantidadeVendida())));
+        }
+
+        venda.setValorTotal(total);
+        Venda salva = vendaRepository.save(venda);
+
+        return vendaMapper.toDTO(salva);
+    }
+
+    @Override
+    @Transactional
+    public VendaDTO atualizarStatusPagamento(Long vendaId, StatusPagamento status, FormaPagamento formaPagamento, BigDecimal valorPago) {
         Venda venda = vendaRepository.findById(vendaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada com ID: " + vendaId));
         venda.setStatusPagamento(status);
         if (formaPagamento != null) {
             venda.setFormaPagamento(formaPagamento);
+        }
+        if (valorPago != null) {
+            venda.setValorPago(valorPago);
+        } else {
+            venda.setValorPago(venda.getValorTotal());
         }
         return vendaMapper.toDTO(vendaRepository.save(venda));
     }
