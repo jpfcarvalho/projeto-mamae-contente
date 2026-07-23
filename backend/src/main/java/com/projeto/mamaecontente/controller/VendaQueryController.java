@@ -5,9 +5,11 @@ import com.projeto.mamaecontente.model.enums.FormaPagamento;
 import com.projeto.mamaecontente.model.enums.StatusPagamento;
 import com.projeto.mamaecontente.service.VendaService;
 import lombok.AllArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/vendas")
@@ -18,6 +20,22 @@ public class VendaQueryController {
     @GetMapping("/{vendaId}")
     public VendaDTO buscarPorId(@PathVariable Long vendaId) {
         return service.buscarPorId(vendaId);
+    }
+
+    @GetMapping("/bazar")
+    public List<VendaDTO> listarBazar() {
+        return service.listarVendasBazar();
+    }
+
+    @GetMapping("/avulsas")
+    public List<VendaDTO> listarAvulsas() {
+        return service.listarVendasAvulsas();
+    }
+
+    @DeleteMapping("/{vendaId}")
+    public ResponseEntity<Void> deletar(@PathVariable Long vendaId) {
+        service.deletarVenda(vendaId);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{vendaId}/pagamento")

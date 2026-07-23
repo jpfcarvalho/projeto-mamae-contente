@@ -4,6 +4,7 @@ import com.projeto.mamaecontente.dto.DoacaoFinanceiraDTO;
 import com.projeto.mamaecontente.service.DoacaoFinanceiraService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,5 +24,11 @@ public class DoacaoFinanceiraController {
     @GetMapping
     public List<DoacaoFinanceiraDTO> listar() {
         return service.listarTodas();
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deletar(@PathVariable Long id) {
+        service.deletar(id);
+        return ResponseEntity.noContent().build();
     }
 }
