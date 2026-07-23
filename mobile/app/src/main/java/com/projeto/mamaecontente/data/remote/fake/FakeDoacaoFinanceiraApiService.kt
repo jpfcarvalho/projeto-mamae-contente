@@ -24,4 +24,9 @@ class FakeDoacaoFinanceiraApiService : DoacaoFinanceiraApiService {
         delay(300)
         return mockDoacoes.toList()
     }
+
+    override suspend fun deletar(id: Long) {
+        delay(300)
+        mockDoacoes.removeAll { it.id == id }
+    }
 }
