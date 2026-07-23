@@ -24,7 +24,7 @@ public class KeycloakRoleConverter implements Converter<Jwt, AbstractAuthenticat
     public AbstractAuthenticationToken convert(Jwt jwt) {
         Collection<GrantedAuthority> authorities = extractRealmRoles(jwt)
             .map(role -> new SimpleGrantedAuthority(ROLE_PREFIX + role))
-            .toList();
+            .collect(java.util.stream.Collectors.toList());
         return new JwtAuthenticationToken(jwt, authorities);
     }
 
