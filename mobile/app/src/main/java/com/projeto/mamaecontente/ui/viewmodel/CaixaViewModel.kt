@@ -92,4 +92,12 @@ class CaixaViewModel @Inject constructor(
             carregarDados()
         }
     }
+
+    fun deletarFiado(vendaId: Long) {
+        viewModelScope.launch {
+            safeApiCall { vendaApiService.deletarVenda(vendaId) }
+                .onSuccess { carregarDados() }
+                .onFailure { _uiState.value = CaixaUiState.Error(it.message ?: "Erro ao deletar fiado") }
+        }
+    }
 }

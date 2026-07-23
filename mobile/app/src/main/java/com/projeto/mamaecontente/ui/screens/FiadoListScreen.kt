@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,6 +28,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -89,6 +91,7 @@ fun FiadoListScreen(
     var quitarFiadoItem by remember { mutableStateOf<FiadoItem?>(null) }
     var quitarForma by remember { mutableStateOf(FormaPagamento.PIX) }
     var quitarValorText by remember { mutableStateOf("") }
+    var deleteFiadoId by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
         topBar = {
@@ -140,7 +143,8 @@ fun FiadoListScreen(
                                     quitarValorText = (fiado.valorOriginal * 100).toLong().toString()
                                     quitarForma = FormaPagamento.PIX
                                     showQuitarDialog = true
-                                }
+                                },
+                                onDeleteClick = { deleteFiadoId = fiado.vendaId }
                             )
                         }
                     }
@@ -172,6 +176,23 @@ fun FiadoListScreen(
         ) {
             VendaDetalheContent(venda = venda)
         }
+    }
+
+    if (deleteFiadoId != null) {
+        AlertDialog(
+            onDismissRequest = { deleteFiadoId = null },
+            title = { Text("Excluir Fiado") },
+            text = { Text("Tem certeza que deseja excluir este fiado? Esta ação não pode ser desfeita.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteFiadoId?.let { viewModel.deletarFiado(it) }
+                    deleteFiadoId = null
+                }) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteFiadoId = null }) { Text("Cancelar") }
+            }
+        )
     }
 
     if (showQuitarDialog && quitarFiadoItem != null) {
@@ -220,7 +241,7 @@ fun FiadoListScreen(
 }
 
 @Composable
-private fun FiadoCard(fiado: FiadoItem, onClick: () -> Unit, onQuitarClick: () -> Unit) {
+private fun FiadoCard(fiado: FiadoItem, onClick: () -> Unit, onQuitarClick: () -> Unit, onDeleteClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -230,13 +251,19 @@ private fun FiadoCard(fiado: FiadoItem, onClick: () -> Unit, onQuitarClick: () -
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     fiado.nomeCliente ?: "Cliente não informado",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
+                    fontSize = 16.sp,
+                    modifier = Modifier.weight(1f)
                 )
+                IconButton(onClick = onDeleteClick) {
+                    Icon(Icons.Default.Delete, contentDescription = "Deletar",
+                        tint = MaterialTheme.colorScheme.error)
+                }
                 Text(
                     FormatUtils.formatarMoeda(fiado.valorOriginal),
                     fontWeight = FontWeight.ExtraBold,
