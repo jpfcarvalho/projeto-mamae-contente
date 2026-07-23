@@ -137,6 +137,22 @@ public class VendaServiceImpl implements VendaService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<VendaDTO> listarVendasBazar() {
+        return vendaRepository.findByEventoIdIsNotNull().stream()
+                .map(vendaMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VendaDTO> listarVendasAvulsas() {
+        return vendaRepository.findByEventoIdIsNull().stream()
+                .map(vendaMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public VendaDTO buscarPorId(Long vendaId) {
         Venda venda = vendaRepository.findById(vendaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada com ID: " + vendaId));

@@ -17,5 +17,9 @@ public interface VendaService {
 
     List<VendaDTO> listarVendasPorEvento(Long eventoId);
 
+    List<VendaDTO> listarVendasBazar();
+
+    List<VendaDTO> listarVendasAvulsas();
+
     VendaDTO buscarPorId(Long vendaId);
 }
