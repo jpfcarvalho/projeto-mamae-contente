@@ -52,9 +52,8 @@ object AuthManager {
     }
 
     fun isLoggedIn(): Boolean {
-        val token = getAccessToken() ?: return false
         val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0)
-        return System.currentTimeMillis() < expiresAt
+        return getAccessToken() != null && System.currentTimeMillis() < expiresAt
     }
 
     fun getRoles(): List<String> = cachedRoles
@@ -67,7 +66,8 @@ object AuthManager {
             if (parts.size < 2) return emptyList()
             val payload = String(android.util.Base64.decode(parts[1], android.util.Base64.URL_SAFE))
             val gson = Gson()
-            val map = gson.fromJson(payload, object : TypeToken<Map<String, Any>>() {}.type)
+            val mapType = object : TypeToken<Map<String, Any>>() {}.type
+            val map: Map<String, Any> = gson.fromJson(payload, mapType)
             val realmAccess = map["realm_access"] as? Map<*, *>
             val roles = realmAccess?.get("roles") as? List<*>
             roles?.filterIsInstance<String>() ?: emptyList()

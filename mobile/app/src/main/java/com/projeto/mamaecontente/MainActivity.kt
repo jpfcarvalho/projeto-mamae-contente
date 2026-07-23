@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent?.data?.scheme == "mamaecontente") {
+        if (intent.data?.scheme == "mamaecontente") {
             AuthService.handleAuthorizationResponse(intent)
         }
     }

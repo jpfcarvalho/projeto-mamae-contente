@@ -30,11 +30,9 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="mamaecontente" android:host="oauth2" android:pathPrefix="/callback" />
+                <data android:scheme="${appAuthRedirectScheme}" android:host="oauth2" android:pathPrefix="/callback" />
             </intent-filter>
         </activity>
     </application>
-
-    <uses-permission android:name="android.permission.INTERNET" />
 
 </manifest>

@@ -47,7 +47,6 @@ object AuthService {
 
     fun handleAuthorizationResponse(intent: Intent): Boolean {
         val response = AuthorizationResponse.fromIntent(intent)
-        val error = net.openid.appauth.AuthorizationException.fromIntent(intent)
         val context = appContext ?: return false
 
         if (response != null) {
@@ -61,7 +60,7 @@ object AuthService {
         val service = AuthorizationService(context)
         service.performTokenRequest(
             authResponse.createTokenExchangeRequest()
-        ) { response, ex ->
+        ) { response, _ ->
             if (response != null) {
                 AuthManager.saveTokens(
                     accessToken = response.accessToken ?: return@performTokenRequest,
