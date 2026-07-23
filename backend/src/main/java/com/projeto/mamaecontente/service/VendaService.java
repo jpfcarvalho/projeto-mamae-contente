@@ -22,4 +22,6 @@ public interface VendaService {
     List<VendaDTO> listarVendasAvulsas();
 
     VendaDTO buscarPorId(Long vendaId);
+
+    void deletarVenda(Long vendaId);
 }

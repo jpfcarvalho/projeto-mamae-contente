@@ -158,4 +158,13 @@ public class VendaServiceImpl implements VendaService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada com ID: " + vendaId));
         return vendaMapper.toDTO(venda);
     }
+
+    @Override
+    @Transactional
+    public void deletarVenda(Long vendaId) {
+        if (!vendaRepository.existsById(vendaId)) {
+            throw new RecursoNaoEncontradoException("Venda não encontrada com ID: " + vendaId);
+        }
+        vendaRepository.deleteById(vendaId);
+    }
 }

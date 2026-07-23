@@ -1,0 +1,57 @@
+﻿ backend/src/main/java/com/projeto/mamaecontente/dto/VendaDTO.java    | 2 ++
+ .../src/main/java/com/projeto/mamaecontente/service/VendaMapper.java | 5 +++++
+ 2 files changed, 7 insertions(+)
+---FULL DIFF---
+diff --git a/backend/src/main/java/com/projeto/mamaecontente/dto/VendaDTO.java b/backend/src/main/java/com/projeto/mamaecontente/dto/VendaDTO.java
+index ff1639b..d0cb7f8 100644
+--- a/backend/src/main/java/com/projeto/mamaecontente/dto/VendaDTO.java
++++ b/backend/src/main/java/com/projeto/mamaecontente/dto/VendaDTO.java
+@@ -11,14 +11,16 @@ import java.util.List;
+ 
+ public record VendaDTO(
+     Long id,
+     LocalDateTime dataHora,
+     BigDecimal valorTotal,
+     BigDecimal valorPago,
+     @NotNull(message = "A forma de pagamento ├® obrigat├│ria")
+     FormaPagamento formaPagamento,
+     String nomeCliente,
+     StatusPagamento statusPagamento,
++    Long eventoId,
++    String eventoNome,
+     @NotEmpty(message = "A venda deve conter pelo menos um item")
+     List<ItemVendaRequestDTO> itens
+ ) {
+ }
+diff --git a/backend/src/main/java/com/projeto/mamaecontente/service/VendaMapper.java b/backend/src/main/java/com/projeto/mamaecontente/service/VendaMapper.java
+index 32380f0..b54a6bd 100644
+--- a/backend/src/main/java/com/projeto/mamaecontente/service/VendaMapper.java
++++ b/backend/src/main/java/com/projeto/mamaecontente/service/VendaMapper.java
+@@ -9,22 +9,27 @@ import java.util.List;
+ import java.util.stream.Collectors;
+ 
+ @Component
+ public class VendaMapper {
+ 
+     public VendaDTO toDTO(Venda entity) {
+         List<ItemVendaRequestDTO> itensDTO = entity.getItens().stream()
+                 .map(i -> new ItemVendaRequestDTO(i.getArtesanato().getId(), i.getArtesanato().getNome(), i.getQuantidadeVendida(), i.getPrecoPraticado()))
+                 .collect(Collectors.toList());
+ 
++        Long eventoId = entity.getEvento() != null ? entity.getEvento().getId() : null;
++        String eventoNome = entity.getEvento() != null ? entity.getEvento().getNome() : null;
++
+         return new VendaDTO(
+                 entity.getId(),
+                 entity.getDataHora(),
+                 entity.getValorTotal(),
+                 entity.getValorPago(),
+                 entity.getFormaPagamento(),
+                 entity.getNomeCliente(),
+                 entity.getStatusPagamento(),
++                eventoId,
++                eventoNome,
+                 itensDTO
+         );
+     }
+ }
