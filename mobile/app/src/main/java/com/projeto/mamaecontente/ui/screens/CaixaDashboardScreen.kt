@@ -122,21 +122,66 @@ fun CaixaDashboardScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        StatCard(
-                            title = "Bazar",
-                            value = consolidado.totalBazar,
-                            modifier = Modifier.weight(1f)
-                        )
-                        StatCard(
-                            title = "Vendas Avulsas",
-                            value = consolidado.totalVendaAvulsa,
-                            modifier = Modifier.weight(1f)
-                        )
-                        StatCard(
-                            title = "Doações",
-                            value = consolidado.totalDoacao,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Card(
+                            modifier = Modifier.weight(1f).clickable {
+                                navController.navigate(Screen.BazarVendas.route)
+                            },
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("Bazar", fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    FormatUtils.formatarMoeda(consolidado.totalBazar),
+                                    fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                        Card(
+                            modifier = Modifier.weight(1f).clickable {
+                                navController.navigate(Screen.AvulsaVendas.route)
+                            },
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("Vendas Avulsas", fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    FormatUtils.formatarMoeda(consolidado.totalVendaAvulsa),
+                                    fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                        Card(
+                            modifier = Modifier.weight(1f).clickable {
+                                navController.navigate(Screen.DoacaoFinanceiraLista.route)
+                            },
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("Doações", fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    FormatUtils.formatarMoeda(consolidado.totalDoacao),
+                                    fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
                     }
 
                     Card(
@@ -250,34 +295,6 @@ private fun TotalGeralCard(total: Double) {
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 36.sp,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatCard(title: String, value: Double, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                title,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                FormatUtils.formatarMoeda(value),
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
