@@ -11,7 +11,9 @@ import androidx.navigation.navArgument
 import com.projeto.mamaecontente.ui.screens.*
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
 import com.projeto.mamaecontente.ui.viewmodel.CaixaViewModel
+import com.projeto.mamaecontente.ui.viewmodel.DoacaoFinanceiraListViewModel
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
+import com.projeto.mamaecontente.ui.viewmodel.VendaListaViewModel
 
 @Composable
 fun AppNavigation() {
@@ -78,6 +80,18 @@ fun AppNavigation() {
         composable(Screen.Fiados.route) {
             val viewModel: CaixaViewModel = hiltViewModel()
             FiadoListScreen(navController = navController, viewModel = viewModel)
+        }
+        composable(Screen.BazarVendas.route) {
+            val viewModel: VendaListaViewModel = hiltViewModel()
+            VendaListaScreen(navController = navController, tipo = "bazar", viewModel = viewModel)
+        }
+        composable(Screen.AvulsaVendas.route) {
+            val viewModel: VendaListaViewModel = hiltViewModel()
+            VendaListaScreen(navController = navController, tipo = "avulsa", viewModel = viewModel)
+        }
+        composable(Screen.DoacaoFinanceiraLista.route) {
+            val viewModel: DoacaoFinanceiraListViewModel = hiltViewModel()
+            DoacaoFinanceiraListScreen(navController = navController, viewModel = viewModel)
         }
         composable(Screen.DoacaoListagem.route) {
             val viewModel: DoacaoViewModel = hiltViewModel()
