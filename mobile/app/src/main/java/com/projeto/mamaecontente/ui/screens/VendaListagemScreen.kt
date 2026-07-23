@@ -1,14 +1,44 @@
 package com.projeto.mamaecontente.ui.screens
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,8 +50,8 @@ import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
-import com.projeto.mamaecontente.ui.components.AppLogo
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.util.FormatUtils
 import com.projeto.mamaecontente.ui.viewmodel.VendaUiState
 import com.projeto.mamaecontente.ui.viewmodel.VendaViewModel
 
@@ -48,8 +78,6 @@ fun VendaListagemScreen(
         }
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-            AppLogo(modifier = Modifier.height(60.dp).padding(16.dp).align(Alignment.CenterHorizontally))
-
             when (uiState) {
                 is VendaUiState.Loading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -83,8 +111,8 @@ fun VendaListagemScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text("Arrecadado: R$ ${String.format("%.2f", totalArrecadado)}", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
-                                Text("Pendente (Fiado): R$ ${String.format("%.2f", totalPendente)}", color = Color.Red, fontSize = 12.sp)
+                                Text("Arrecadado: ${FormatUtils.formatarMoeda(totalArrecadado)}", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
+                                Text("Pendente (Fiado): ${FormatUtils.formatarMoeda(totalPendente)}", color = Color.Red, fontSize = 12.sp)
                             }
                         }
 
@@ -120,7 +148,7 @@ fun VendaListagemScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Confirmar recebimento de:", fontSize = 14.sp)
-                    Text("R$ ${String.format("%.2f", selectedVenda?.valorTotal ?: 0.0)}", 
+                    Text(FormatUtils.formatarMoeda(selectedVenda?.valorTotal ?: 0.0), 
                         fontWeight = FontWeight.ExtraBold, 
                         fontSize = 20.sp,
                         color = Color(0xFF4CAF50)
@@ -171,7 +199,7 @@ fun VendaCard(venda: Venda, onQuitarClick: () -> Unit) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = "Cliente: ${venda.nomeCliente ?: "Consumidor Final"}", fontSize = 14.sp)
             Text(text = "Pagamento: ${venda.formaPagamento}", fontSize = 14.sp)
-            Text(text = "Total: R$ ${String.format("%.2f", venda.valorTotal ?: 0.0)}", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+            Text(text = "Total: ${FormatUtils.formatarMoeda(venda.valorTotal ?: 0.0)}", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
             
             if (venda.statusPagamento == StatusPagamento.PENDENTE) {
                 Spacer(modifier = Modifier.height(12.dp))

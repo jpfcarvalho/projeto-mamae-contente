@@ -36,6 +36,9 @@ interface EventoBazarApiService {
         @Body venda: Venda
     ): Venda
 
+    @POST("api/vendas/avulsas")
+    suspend fun realizarVendaAvulsa(@Body venda: Venda): Venda
+
     @PATCH("api/eventos/{eventoId}/vendas/{vendaId}/pagamento")
     suspend fun updateStatusPagamento(
         @Path("eventoId") eventoId: Long,

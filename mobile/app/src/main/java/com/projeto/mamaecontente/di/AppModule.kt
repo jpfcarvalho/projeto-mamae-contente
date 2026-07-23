@@ -3,6 +3,7 @@ package com.projeto.mamaecontente.di
 import com.projeto.mamaecontente.BuildConfig
 import com.projeto.mamaecontente.data.remote.ArtesanatoApiService
 import com.projeto.mamaecontente.data.remote.CaixaApiService
+import com.projeto.mamaecontente.data.remote.VendaApiService
 import com.projeto.mamaecontente.data.remote.DoacaoApiService
 import com.projeto.mamaecontente.data.remote.DoacaoFinanceiraApiService
 import com.projeto.mamaecontente.data.remote.EventoBazarApiService
@@ -96,13 +97,31 @@ object AppModule {
     @Provides
     @Singleton
     fun provideCaixaApiService(retrofit: Retrofit): CaixaApiService {
-        return retrofit.create(CaixaApiService::class.java)
+        return if (BuildConfig.USE_MOCK) {
+            com.projeto.mamaecontente.data.remote.fake.FakeCaixaApiService()
+        } else {
+            retrofit.create(CaixaApiService::class.java)
+        }
     }
 
     @Provides
     @Singleton
     fun provideDoacaoFinanceiraApiService(retrofit: Retrofit): DoacaoFinanceiraApiService {
-        return retrofit.create(DoacaoFinanceiraApiService::class.java)
+        return if (BuildConfig.USE_MOCK) {
+            com.projeto.mamaecontente.data.remote.fake.FakeDoacaoFinanceiraApiService()
+        } else {
+            retrofit.create(DoacaoFinanceiraApiService::class.java)
+        }
+    }
+
+    @Provides
+    @Singleton
+    fun provideVendaApiService(retrofit: Retrofit): VendaApiService {
+        return if (BuildConfig.USE_MOCK) {
+            com.projeto.mamaecontente.data.remote.fake.FakeVendaApiService()
+        } else {
+            retrofit.create(VendaApiService::class.java)
+        }
     }
 
     @Provides

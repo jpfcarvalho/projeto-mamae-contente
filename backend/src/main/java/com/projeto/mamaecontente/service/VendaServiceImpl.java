@@ -134,4 +134,12 @@ public class VendaServiceImpl implements VendaService {
                 .map(vendaMapper::toDTO)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public VendaDTO buscarPorId(Long vendaId) {
+        Venda venda = vendaRepository.findById(vendaId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada com ID: " + vendaId));
+        return vendaMapper.toDTO(venda);
+    }
 }

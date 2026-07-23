@@ -88,6 +88,25 @@ class FakeEventoBazarApiService : EventoBazarApiService {
         return novaVenda
     }
 
+    override suspend fun realizarVendaAvulsa(venda: Venda): Venda {
+        delay(1000)
+        venda.itens.forEach { itemVenda ->
+            val indexArt = mockArtesanatos.indexOfFirst { it.id == itemVenda.artesanatoId }
+            if (indexArt != -1) {
+                val art = mockArtesanatos[indexArt]
+                mockArtesanatos[indexArt] = art.copy(quantidade = art.quantidade - itemVenda.quantidade)
+            }
+        }
+        val total = venda.itens.sumOf { it.precoPraticado * it.quantidade }
+        val novaVenda = venda.copy(
+            id = (mockVendas.size + 1).toLong(),
+            dataHora = "2026-07-22T12:00:00",
+            valorTotal = total
+        )
+        mockVendas.add(novaVenda)
+        return novaVenda
+    }
+
     override suspend fun updateStatusPagamento(eventoId: Long, vendaId: Long, status: StatusPagamento, formaPagamento: FormaPagamento?): Venda {
         delay(500)
         val index = mockVendas.indexOfFirst { it.id == vendaId }

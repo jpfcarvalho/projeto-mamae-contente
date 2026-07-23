@@ -43,6 +43,10 @@ class BazarRepositoryImpl @Inject constructor(
         return safeApiCall { apiService.realizarVenda(eventoId, venda) }
     }
 
+    override suspend fun realizarVendaAvulsa(venda: Venda): Result<Venda> {
+        return safeApiCall { apiService.realizarVendaAvulsa(venda) }
+    }
+
     override suspend fun updateStatusPagamento(eventoId: Long, vendaId: Long, status: StatusPagamento, formaPagamento: FormaPagamento?): Result<Venda> {
         return safeApiCall { apiService.updateStatusPagamento(eventoId, vendaId, status, formaPagamento) }
     }

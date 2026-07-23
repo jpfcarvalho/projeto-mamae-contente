@@ -14,6 +14,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.projeto.mamaecontente.util.CurrencyUtils
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -135,6 +136,36 @@ class VendaViewModel @Inject constructor(
         _estoque.value = estoqueAtual
     }
 
+    fun finalizarVendaAvulsa(
+        formaPagamento: FormaPagamento,
+        nomeCliente: String?,
+        statusPagamento: StatusPagamento
+    ) {
+        if (_carrinho.value.isEmpty()) return
+
+        viewModelScope.launch {
+            _uiState.value = VendaUiState.Loading
+
+            val itensVenda = _carrinho.value.map {
+                ItemVendaRequest(it.artesanato.id ?: 0L, it.quantidade, it.precoPraticado)
+            }
+
+            val venda = Venda(
+                formaPagamento = formaPagamento,
+                nomeCliente = nomeCliente,
+                statusPagamento = statusPagamento,
+                itens = itensVenda
+            )
+
+            repository.realizarVendaAvulsa(venda)
+                .onSuccess {
+                    _carrinho.value = emptyList()
+                    _uiState.value = VendaUiState.Success
+                }
+                .onFailure { _uiState.value = VendaUiState.Error(it.message ?: "Erro ao realizar venda avulsa") }
+        }
+    }
+
     fun finalizarVenda(
         eventoId: Long, 
         formaPagamento: FormaPagamento, 
@@ -176,6 +207,6 @@ class VendaViewModel @Inject constructor(
     }
     
     fun calcularTotal(): Double {
-        return _carrinho.value.sumOf { it.precoPraticado * it.quantidade }
+        return CurrencyUtils.calcularTotal(_carrinho.value)
     }
 }

@@ -15,8 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AttachMoney
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,9 +47,10 @@ import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.viewmodel.CaixaUiState
 import com.projeto.mamaecontente.ui.viewmodel.CaixaViewModel
+import com.projeto.mamaecontente.util.CurrencyUtils
 import com.projeto.mamaecontente.util.FormatUtils
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,15 +58,15 @@ fun CaixaDashboardScreen(
     navController: NavController,
     viewModel: CaixaViewModel = hiltViewModel()
 ) {
-    val consolidado by viewModel.consolidado.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val error by viewModel.error.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var showDoacaoDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(error) {
-        error?.let { snackbarHostState.showSnackbar(it) }
+    LaunchedEffect(uiState) {
+        if (uiState is CaixaUiState.Error) {
+            snackbarHostState.showSnackbar((uiState as CaixaUiState.Error).message)
+        }
     }
 
     Scaffold(
@@ -81,104 +80,124 @@ fun CaixaDashboardScreen(
             }
         }
     ) { padding ->
-        if (isLoading) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                TotalGeralCard(total = consolidado.totalGeral)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    StatCard(
-                        title = "Bazar",
-                        value = consolidado.totalBazar,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatCard(
-                        title = "Vendas Avulsas",
-                        value = consolidado.totalVendaAvulsa,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatCard(
-                        title = "Doações",
-                        value = consolidado.totalDoacao,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            "Por Forma de Pagamento",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        PaymentRow(label = "PIX", value = consolidado.totalPix)
-                        PaymentRow(label = "Dinheiro", value = consolidado.totalDinheiro)
-                        PaymentRow(label = "Cartão", value = consolidado.totalCartao)
-                    }
-                }
-
-                Card(
+        when (val state = uiState) {
+            is CaixaUiState.Loading -> {
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            navController.navigate(Screen.Fiados.route)
-                        },
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                    )
+                        .fillMaxSize()
+                        .padding(padding),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
+                    CircularProgressIndicator()
+                }
+            }
+            is CaixaUiState.Success -> {
+                val consolidado = state.consolidado
+                Column(
+                    modifier = Modifier
+                        .padding(padding)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    TotalGeralCard(total = consolidado.totalGeral)
+
                     Row(
-                        modifier = Modifier
-                            .padding(16.dp)
-                            .fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column {
+                        StatCard(
+                            title = "Bazar",
+                            value = consolidado.totalBazar,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatCard(
+                            title = "Vendas Avulsas",
+                            value = consolidado.totalVendaAvulsa,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatCard(
+                            title = "Doações",
+                            value = consolidado.totalDoacao,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                "Fiado",
+                                "Por Forma de Pagamento",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                                fontSize = 18.sp
                             )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            PaymentRow(label = "PIX", value = consolidado.totalPix)
+                            PaymentRow(label = "Dinheiro", value = consolidado.totalDinheiro)
+                            PaymentRow(label = "Cartão", value = consolidado.totalCartao)
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                navController.navigate(Screen.Fiados.route)
+                            },
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .padding(16.dp)
+                                .fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(
+                                    "Fiado",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                                Text(
+                                    "${consolidado.quantidadeFiados} pendente(s)",
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                            }
                             Text(
-                                "${consolidado.quantidadeFiados} pendente(s)",
-                                fontSize = 14.sp,
+                                FormatUtils.formatarMoeda(consolidado.totalFiado),
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 22.sp,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer
                             )
                         }
-                        Text(
-                            FormatUtils.formatarMoeda(consolidado.totalFiado),
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 22.sp,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
                     }
                 }
             }
+            is CaixaUiState.Error -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        "Erro ao carregar dados",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            else -> {}
         }
     }
 
@@ -314,7 +333,7 @@ private fun DoacaoDialog(
         confirmButton = {
             androidx.compose.material3.Button(
                 onClick = {
-                    val valor = valorText.replace(',', '.').toDoubleOrNull()
+                    val valor = CurrencyUtils.parseMoeda(valorText)
                     if (valor != null && valor > 0) {
                         onConfirm(valor, selectedForma, nomeDoador.ifBlank { null })
                     }

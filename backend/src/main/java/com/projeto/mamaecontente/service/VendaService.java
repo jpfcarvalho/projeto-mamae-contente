@@ -16,4 +16,6 @@ public interface VendaService {
     VendaDTO atualizarStatusPagamento(Long vendaId, StatusPagamento status, FormaPagamento formaPagamento, BigDecimal valorPago);
 
     List<VendaDTO> listarVendasPorEvento(Long eventoId);
+
+    VendaDTO buscarPorId(Long vendaId);
 }

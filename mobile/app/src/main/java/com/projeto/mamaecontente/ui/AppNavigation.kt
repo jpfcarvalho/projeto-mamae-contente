@@ -58,15 +58,18 @@ fun AppNavigation() {
             route = Screen.VendaListagem.route + "/{eventoId}",
             arguments = listOf(navArgument("eventoId") { type = NavType.LongType })
         ) { backStackEntry ->
-            val eventoId = backStackEntry.arguments?.getLong("eventoId") ?: 0L
+            val eventoId = backStackEntry.arguments?.getLong("eventoId") ?: return@composable
             VendaListagemScreen(navController = navController, eventoId = eventoId)
         }
         composable(
             route = Screen.VendaPDV.route + "/{eventoId}",
             arguments = listOf(navArgument("eventoId") { type = NavType.LongType })
         ) { backStackEntry ->
-            val eventoId = backStackEntry.arguments?.getLong("eventoId") ?: 0L
+            val eventoId = backStackEntry.arguments?.getLong("eventoId") ?: return@composable
             VendaPDVScreen(navController = navController, eventoId = eventoId)
+        }
+        composable(Screen.VendaAvulsa.route) {
+            VendaAvulsaScreen(navController = navController)
         }
         composable(Screen.Caixa.route) {
             val viewModel: CaixaViewModel = hiltViewModel()

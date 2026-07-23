@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -71,6 +72,12 @@ fun HomeScreen(navController: NavController) {
                 text = "Caixa",
                 icon = Icons.Default.AccountBalance,
                 onClick = { navController.navigate(Screen.Caixa.route) }
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            MenuButton(
+                text = "Venda Avulsa",
+                icon = Icons.Default.ShoppingCart,
+                onClick = { navController.navigate(Screen.VendaAvulsa.route) }
             )
         }
     }
