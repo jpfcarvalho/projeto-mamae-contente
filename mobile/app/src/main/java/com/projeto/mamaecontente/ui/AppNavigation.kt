@@ -11,6 +11,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.projeto.mamaecontente.auth.AuthManager
 import com.projeto.mamaecontente.ui.components.BottomNavBar
 import com.projeto.mamaecontente.ui.screens.*
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
@@ -23,12 +24,26 @@ import com.projeto.mamaecontente.ui.viewmodel.VendaListaViewModel
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+    val startDestination = if (AuthManager.isLoggedIn()) Screen.Home.route else Screen.Login.route
 
     Scaffold(
-        bottomBar = { BottomNavBar(navController = navController) }
+        bottomBar = {
+            if (AuthManager.isLoggedIn()) {
+                BottomNavBar(navController = navController)
+            }
+        }
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
-            NavHost(navController = navController, startDestination = Screen.Home.route) {
+            NavHost(navController = navController, startDestination = startDestination) {
+                composable(Screen.Login.route) {
+                    LoginScreen(
+                        onLoginSuccess = {
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                        }
+                    )
+                }
                 composable(Screen.Home.route) {
                     val viewModel: HomeViewModel = hiltViewModel()
                     HomeScreen(navController = navController, viewModel = viewModel)
