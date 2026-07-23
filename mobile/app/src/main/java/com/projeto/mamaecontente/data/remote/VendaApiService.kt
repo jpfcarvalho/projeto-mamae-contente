@@ -3,6 +3,7 @@ package com.projeto.mamaecontente.data.remote
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.Path
@@ -19,4 +20,13 @@ interface VendaApiService {
         @Query("formaPagamento") formaPagamento: FormaPagamento? = null,
         @Query("valorPago") valorPago: Double? = null
     ): Venda
+
+    @GET("api/vendas/bazar")
+    suspend fun listarVendasBazar(): List<Venda>
+
+    @GET("api/vendas/avulsas")
+    suspend fun listarVendasAvulsas(): List<Venda>
+
+    @DELETE("api/vendas/{vendaId}")
+    suspend fun deletarVenda(@Path("vendaId") vendaId: Long)
 }

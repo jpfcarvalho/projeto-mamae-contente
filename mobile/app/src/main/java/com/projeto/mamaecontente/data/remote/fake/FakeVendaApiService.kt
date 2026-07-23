@@ -21,6 +21,20 @@ class FakeVendaApiService : VendaApiService {
         )
     }
 
+    override suspend fun listarVendasBazar(): List<Venda> {
+        delay(500)
+        return emptyList()
+    }
+
+    override suspend fun listarVendasAvulsas(): List<Venda> {
+        delay(500)
+        return emptyList()
+    }
+
+    override suspend fun deletarVenda(vendaId: Long) {
+        delay(500)
+    }
+
     override suspend fun quitarVenda(vendaId: Long, status: StatusPagamento, formaPagamento: FormaPagamento?, valorPago: Double?): Venda {
         delay(500)
         return Venda(
