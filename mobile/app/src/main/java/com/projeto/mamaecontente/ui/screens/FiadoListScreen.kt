@@ -36,11 +36,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,6 +51,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.FiadoItem
 import com.projeto.mamaecontente.domain.model.FormaPagamento
@@ -57,7 +61,6 @@ import com.projeto.mamaecontente.domain.model.Venda
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.viewmodel.CaixaUiState
 import com.projeto.mamaecontente.ui.viewmodel.CaixaViewModel
-import com.projeto.mamaecontente.util.CurrencyUtils
 import com.projeto.mamaecontente.util.FormatUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +72,17 @@ fun FiadoListScreen(
     val uiState by viewModel.uiState.collectAsState()
     val vendaDetalhe by viewModel.vendaDetalhe.collectAsState()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.carregarDados()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     var showQuitarDialog by remember { mutableStateOf(false) }
     var quitarFiadoItem by remember { mutableStateOf<FiadoItem?>(null) }
@@ -122,7 +136,7 @@ fun FiadoListScreen(
                                 onClick = { viewModel.carregarVenda(fiado.vendaId) },
                                 onQuitarClick = {
                                     quitarFiadoItem = fiado
-                                    quitarValorText = FormatUtils.formatarMoeda(fiado.valorOriginal)
+                                    quitarValorText = (fiado.valorOriginal * 100).toLong().toString()
                                     quitarForma = FormaPagamento.PIX
                                     showQuitarDialog = true
                                 }
@@ -169,10 +183,10 @@ fun FiadoListScreen(
                     Text("Cliente: ${fiado.nomeCliente ?: "Não informado"}", fontWeight = FontWeight.Bold)
                     OutlinedTextField(
                         value = quitarValorText,
-                        onValueChange = { quitarValorText = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
+                        onValueChange = { quitarValorText = it.filter { c -> c.isDigit() } },
                         label = { Text("Valor (juros/desconto)") },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         visualTransformation = com.projeto.mamaecontente.ui.components.CurrencyVisualTransformation()
                     )
                     Divider()
@@ -190,7 +204,7 @@ fun FiadoListScreen(
             },
             confirmButton = {
                 Button(onClick = {
-                    val valorPago = CurrencyUtils.parseMoeda(quitarValorText)
+                    val valorPago = (quitarValorText.toDoubleOrNull() ?: 0.0) / 100.0
                     viewModel.quitarFiado(fiado.vendaId, quitarForma, valorPago)
                     showQuitarDialog = false
                 }) {
@@ -295,7 +309,7 @@ private fun VendaDetalheContent(venda: Venda) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Produto #${item.artesanatoId} - Qtd: ${item.quantidade}",
+                        text = "${item.nomeArtesanato ?: "Produto #${item.artesanatoId}"} - Qtd: ${item.quantidade}",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(

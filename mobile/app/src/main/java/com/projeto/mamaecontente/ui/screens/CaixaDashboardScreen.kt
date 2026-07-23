@@ -30,6 +30,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,18 +39,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.viewmodel.CaixaUiState
 import com.projeto.mamaecontente.ui.viewmodel.CaixaViewModel
-import com.projeto.mamaecontente.util.CurrencyUtils
 import com.projeto.mamaecontente.util.FormatUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,6 +65,17 @@ fun CaixaDashboardScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     var showDoacaoDialog by remember { mutableStateOf(false) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.carregarDados()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(uiState) {
         if (uiState is CaixaUiState.Error) {
@@ -302,10 +316,10 @@ private fun DoacaoDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = valorText,
-                    onValueChange = { valorText = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
+                    onValueChange = { valorText = it.filter { c -> c.isDigit() } },
                     label = { Text("Valor") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     visualTransformation = com.projeto.mamaecontente.ui.components.CurrencyVisualTransformation()
                 )
                 OutlinedTextField(
@@ -335,8 +349,8 @@ private fun DoacaoDialog(
         confirmButton = {
             androidx.compose.material3.Button(
                 onClick = {
-                    val valor = CurrencyUtils.parseMoeda(valorText)
-                    if (valor != null && valor > 0) {
+                    val valor = (valorText.toDoubleOrNull() ?: 0.0) / 100.0
+                    if (valor > 0) {
                         onConfirm(valor, selectedForma, nomeDoador.ifBlank { null })
                     }
                 }

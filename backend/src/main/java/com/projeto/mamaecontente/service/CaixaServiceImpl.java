@@ -33,14 +33,17 @@ public class CaixaServiceImpl implements CaixaService {
         List<DoacaoFinanceira> todasDoacoes = doacaoRepository.findAll();
 
         BigDecimal totalVendas = todasVendas.stream()
+                .filter(v -> v.getStatusPagamento() == StatusPagamento.PAGO)
                 .map(v -> v.getValorPago() != null ? v.getValorPago() : v.getValorTotal())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalBazar = vendaRepository.findByEventoIdIsNotNull().stream()
+                .filter(v -> v.getStatusPagamento() == StatusPagamento.PAGO)
                 .map(v -> v.getValorPago() != null ? v.getValorPago() : v.getValorTotal())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalVendaAvulsa = vendaRepository.findByEventoIdIsNull().stream()
+                .filter(v -> v.getStatusPagamento() == StatusPagamento.PAGO)
                 .map(v -> v.getValorPago() != null ? v.getValorPago() : v.getValorTotal())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 

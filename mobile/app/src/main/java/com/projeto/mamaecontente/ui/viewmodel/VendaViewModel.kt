@@ -147,7 +147,7 @@ class VendaViewModel @Inject constructor(
             _uiState.value = VendaUiState.Loading
 
             val itensVenda = _carrinho.value.map {
-                ItemVendaRequest(it.artesanato.id ?: 0L, it.quantidade, it.precoPraticado)
+                ItemVendaRequest(it.artesanato.id ?: 0L, it.artesanato.nome, it.quantidade, it.precoPraticado)
             }
 
             val venda = Venda(
@@ -178,7 +178,7 @@ class VendaViewModel @Inject constructor(
             _uiState.value = VendaUiState.Loading
             
             val itensVenda = _carrinho.value.map { 
-                ItemVendaRequest(it.artesanato.id ?: 0L, it.quantidade, it.precoPraticado)
+                ItemVendaRequest(it.artesanato.id ?: 0L, it.artesanato.nome, it.quantidade, it.precoPraticado)
             }
             
             val venda = Venda(

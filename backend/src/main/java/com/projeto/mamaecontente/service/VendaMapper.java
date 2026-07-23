@@ -13,7 +13,7 @@ public class VendaMapper {
 
     public VendaDTO toDTO(Venda entity) {
         List<ItemVendaRequestDTO> itensDTO = entity.getItens().stream()
-                .map(i -> new ItemVendaRequestDTO(i.getArtesanato().getId(), i.getQuantidadeVendida(), i.getPrecoPraticado()))
+                .map(i -> new ItemVendaRequestDTO(i.getArtesanato().getId(), i.getArtesanato().getNome(), i.getQuantidadeVendida(), i.getPrecoPraticado()))
                 .collect(Collectors.toList());
 
         return new VendaDTO(
