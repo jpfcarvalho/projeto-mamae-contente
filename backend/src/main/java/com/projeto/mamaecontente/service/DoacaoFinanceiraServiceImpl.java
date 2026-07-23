@@ -39,6 +39,15 @@ public class DoacaoFinanceiraServiceImpl implements DoacaoFinanceiraService {
     }
 
     @Override
+    @Transactional
+    public void deletar(Long id) {
+        if (!repository.existsById(id)) {
+            throw new RecursoNaoEncontradoException("Doação financeira não encontrada com ID: " + id);
+        }
+        repository.deleteById(id);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<DoacaoFinanceiraDTO> listarTodas() {
         return repository.findAllByOrderByDataHoraDesc().stream()
