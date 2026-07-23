@@ -5,49 +5,79 @@ import com.projeto.mamaecontente.domain.model.*
 import kotlinx.coroutines.delay
 
 class FakeVendaApiService : VendaApiService {
-    override suspend fun getVendaById(vendaId: Long): Venda {
-        delay(500)
-        return Venda(
-            id = vendaId,
+
+    private val mockVendas = mutableListOf(
+        Venda(
+            id = 1L,
             dataHora = "2026-07-20T14:30:00",
             valorTotal = 100.0,
             formaPagamento = FormaPagamento.PIX,
             nomeCliente = "Maria",
             statusPagamento = StatusPagamento.PENDENTE,
+            eventoId = 1L,
+            eventoNome = "Bazar Julho 2026",
             itens = listOf(
-                ItemVendaRequest(artesanatoId = 1, quantidade = 2, precoPraticado = 30.0),
-                ItemVendaRequest(artesanatoId = 2, quantidade = 1, precoPraticado = 40.0)
+                ItemVendaRequest(artesanatoId = 1, nomeArtesanato = "Vaso Decorado", quantidade = 2, precoPraticado = 30.0),
+                ItemVendaRequest(artesanatoId = 2, nomeArtesanato = "Quadro Pequeno", quantidade = 1, precoPraticado = 40.0)
+            )
+        ),
+        Venda(
+            id = 2L,
+            dataHora = "2026-07-21T10:00:00",
+            valorTotal = 75.0,
+            formaPagamento = FormaPagamento.DINHEIRO,
+            nomeCliente = "João",
+            statusPagamento = StatusPagamento.PAGO,
+            eventoId = 1L,
+            eventoNome = "Bazar Julho 2026",
+            itens = listOf(
+                ItemVendaRequest(artesanatoId = 3, nomeArtesanato = "Porta Copos", quantidade = 5, precoPraticado = 15.0)
+            )
+        ),
+        Venda(
+            id = 3L,
+            dataHora = "2026-07-22T16:00:00",
+            valorTotal = 50.0,
+            formaPagamento = FormaPagamento.CREDITO,
+            nomeCliente = "Ana",
+            statusPagamento = StatusPagamento.PAGO,
+            eventoId = null,
+            eventoNome = null,
+            itens = listOf(
+                ItemVendaRequest(artesanatoId = 1, nomeArtesanato = "Vaso Decorado", quantidade = 1, precoPraticado = 50.0)
             )
         )
+    )
+
+    override suspend fun getVendaById(vendaId: Long): Venda {
+        delay(500)
+        return mockVendas.first { it.id == vendaId }
     }
 
     override suspend fun listarVendasBazar(): List<Venda> {
         delay(500)
-        return emptyList()
+        return mockVendas.filter { it.eventoId != null }
     }
 
     override suspend fun listarVendasAvulsas(): List<Venda> {
         delay(500)
-        return emptyList()
+        return mockVendas.filter { it.eventoId == null }
     }
 
     override suspend fun deletarVenda(vendaId: Long) {
         delay(500)
+        mockVendas.removeAll { it.id == vendaId }
     }
 
     override suspend fun quitarVenda(vendaId: Long, status: StatusPagamento, formaPagamento: FormaPagamento?, valorPago: Double?): Venda {
         delay(500)
-        return Venda(
-            id = vendaId,
-            dataHora = "2026-07-20T14:30:00",
-            valorTotal = 100.0,
-            formaPagamento = formaPagamento ?: FormaPagamento.PIX,
-            nomeCliente = "Maria",
+        val index = mockVendas.indexOfFirst { it.id == vendaId }
+        val updated = mockVendas[index].copy(
             statusPagamento = status,
-            itens = listOf(
-                ItemVendaRequest(artesanatoId = 1, quantidade = 2, precoPraticado = 30.0),
-                ItemVendaRequest(artesanatoId = 2, quantidade = 1, precoPraticado = 40.0)
-            )
+            formaPagamento = formaPagamento ?: mockVendas[index].formaPagamento,
+            valorTotal = valorPago ?: mockVendas[index].valorTotal
         )
+        mockVendas[index] = updated
+        return updated
     }
 }
