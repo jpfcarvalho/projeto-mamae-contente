@@ -4,6 +4,7 @@ import com.projeto.mamaecontente.data.remote.DoacaoFinanceiraApiService
 import com.projeto.mamaecontente.domain.model.DoacaoFinanceira
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import kotlinx.coroutines.delay
+import retrofit2.Response
 
 class FakeDoacaoFinanceiraApiService : DoacaoFinanceiraApiService {
 
@@ -25,8 +26,9 @@ class FakeDoacaoFinanceiraApiService : DoacaoFinanceiraApiService {
         return mockDoacoes.toList()
     }
 
-    override suspend fun deletar(id: Long) {
+    override suspend fun deletar(id: Long): Response<Unit> {
         delay(300)
         mockDoacoes.removeAll { it.id == id }
+        return Response.success(null)
     }
 }

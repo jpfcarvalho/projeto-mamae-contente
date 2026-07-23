@@ -3,6 +3,7 @@ package com.projeto.mamaecontente.data.remote.fake
 import com.projeto.mamaecontente.data.remote.VendaApiService
 import com.projeto.mamaecontente.domain.model.*
 import kotlinx.coroutines.delay
+import retrofit2.Response
 
 class FakeVendaApiService : VendaApiService {
 
@@ -11,6 +12,7 @@ class FakeVendaApiService : VendaApiService {
             id = 1L,
             dataHora = "2026-07-20T14:30:00",
             valorTotal = 100.0,
+            valorPago = null,
             formaPagamento = FormaPagamento.PIX,
             nomeCliente = "Maria",
             statusPagamento = StatusPagamento.PENDENTE,
@@ -25,6 +27,7 @@ class FakeVendaApiService : VendaApiService {
             id = 2L,
             dataHora = "2026-07-21T10:00:00",
             valorTotal = 75.0,
+            valorPago = 75.0,
             formaPagamento = FormaPagamento.DINHEIRO,
             nomeCliente = "João",
             statusPagamento = StatusPagamento.PAGO,
@@ -38,9 +41,10 @@ class FakeVendaApiService : VendaApiService {
             id = 3L,
             dataHora = "2026-07-22T16:00:00",
             valorTotal = 50.0,
+            valorPago = null,
             formaPagamento = FormaPagamento.CREDITO,
             nomeCliente = "Ana",
-            statusPagamento = StatusPagamento.PAGO,
+            statusPagamento = StatusPagamento.PENDENTE,
             eventoId = null,
             eventoNome = null,
             itens = listOf(
@@ -64,18 +68,20 @@ class FakeVendaApiService : VendaApiService {
         return mockVendas.filter { it.eventoId == null }
     }
 
-    override suspend fun deletarVenda(vendaId: Long) {
+    override suspend fun deletarVenda(vendaId: Long): Response<Unit> {
         delay(500)
         mockVendas.removeAll { it.id == vendaId }
+        return Response.success(null)
     }
 
     override suspend fun quitarVenda(vendaId: Long, status: StatusPagamento, formaPagamento: FormaPagamento?, valorPago: Double?): Venda {
         delay(500)
         val index = mockVendas.indexOfFirst { it.id == vendaId }
-        val updated = mockVendas[index].copy(
+        val mock = mockVendas[index]
+        val updated = mock.copy(
             statusPagamento = status,
-            formaPagamento = formaPagamento ?: mockVendas[index].formaPagamento,
-            valorTotal = valorPago ?: mockVendas[index].valorTotal
+            formaPagamento = formaPagamento ?: mock.formaPagamento,
+            valorPago = valorPago ?: mock.valorPago ?: mock.valorTotal
         )
         mockVendas[index] = updated
         return updated

@@ -4,6 +4,7 @@ data class Venda(
     val id: Long? = null,
     val dataHora: String? = null,
     val valorTotal: Double? = null,
+    val valorPago: Double? = null,
     val formaPagamento: FormaPagamento,
     val nomeCliente: String? = null,
     val statusPagamento: StatusPagamento = StatusPagamento.PAGO,

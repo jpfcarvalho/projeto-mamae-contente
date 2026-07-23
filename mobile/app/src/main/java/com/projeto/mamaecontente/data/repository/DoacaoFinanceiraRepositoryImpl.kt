@@ -15,5 +15,5 @@ class DoacaoFinanceiraRepositoryImpl @Inject constructor(
 
     override suspend fun listar(): Result<List<DoacaoFinanceira>> = safeApiCall { api.listar() }
 
-    override suspend fun deletar(id: Long): Result<Unit> = safeApiCall { api.deletar(id) }
+    override suspend fun deletar(id: Long): Result<Unit> = safeApiCall { api.deletar(id) }.map { }
 }

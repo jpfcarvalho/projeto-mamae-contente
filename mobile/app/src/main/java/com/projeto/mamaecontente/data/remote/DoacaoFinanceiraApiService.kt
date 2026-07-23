@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.data.remote
 
 import com.projeto.mamaecontente.domain.model.DoacaoFinanceira
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -16,5 +17,5 @@ interface DoacaoFinanceiraApiService {
     suspend fun listar(): List<DoacaoFinanceira>
 
     @DELETE("api/doacoes-financeiras/{id}")
-    suspend fun deletar(@Path("id") id: Long)
+    suspend fun deletar(@Path("id") id: Long): Response<Unit>
 }

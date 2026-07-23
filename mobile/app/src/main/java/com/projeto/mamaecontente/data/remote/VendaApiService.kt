@@ -3,6 +3,7 @@ package com.projeto.mamaecontente.data.remote
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
+import retrofit2.Response
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
@@ -28,5 +29,5 @@ interface VendaApiService {
     suspend fun listarVendasAvulsas(): List<Venda>
 
     @DELETE("api/vendas/{vendaId}")
-    suspend fun deletarVenda(@Path("vendaId") vendaId: Long)
+    suspend fun deletarVenda(@Path("vendaId") vendaId: Long): Response<Unit>
 }

@@ -114,7 +114,9 @@ fun VendaListaScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        VendaTitulo(venda = venda, onClick = { viewModel.carregarVendaDetalhe(venda.id!!) })
+                                        Box(Modifier.weight(1f)) {
+                                            VendaTitulo(venda = venda, onClick = { viewModel.carregarVendaDetalhe(venda.id!!) })
+                                        }
                                         IconButton(onClick = { deleteVendaId = venda.id }) {
                                             Icon(Icons.Default.Delete, contentDescription = "Deletar",
                                                 tint = MaterialTheme.colorScheme.error)
@@ -168,7 +170,6 @@ fun VendaListaScreen(
 private fun VendaTitulo(venda: Venda, onClick: () -> Unit) {
     Column(
         modifier = Modifier
-            .fillMaxWidth()
             .let { if (venda.id != null) it.clickable(onClick = onClick) else it }
     ) {
         Text(
@@ -198,7 +199,7 @@ private fun VendaInfo(venda: Venda) {
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                FormatUtils.formatarMoeda(venda.valorTotal ?: 0.0),
+                FormatUtils.formatarMoeda(venda.valorPago ?: venda.valorTotal ?: 0.0),
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 18.sp,
                 color = MaterialTheme.colorScheme.primary
