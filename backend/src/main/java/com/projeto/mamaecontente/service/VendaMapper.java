@@ -16,6 +16,9 @@ public class VendaMapper {
                 .map(i -> new ItemVendaRequestDTO(i.getArtesanato().getId(), i.getArtesanato().getNome(), i.getQuantidadeVendida(), i.getPrecoPraticado()))
                 .collect(Collectors.toList());
 
+        Long eventoId = entity.getEvento() != null ? entity.getEvento().getId() : null;
+        String eventoNome = entity.getEvento() != null ? entity.getEvento().getNome() : null;
+
         return new VendaDTO(
                 entity.getId(),
                 entity.getDataHora(),
@@ -24,6 +27,8 @@ public class VendaMapper {
                 entity.getFormaPagamento(),
                 entity.getNomeCliente(),
                 entity.getStatusPagamento(),
+                eventoId,
+                eventoNome,
                 itensDTO
         );
     }

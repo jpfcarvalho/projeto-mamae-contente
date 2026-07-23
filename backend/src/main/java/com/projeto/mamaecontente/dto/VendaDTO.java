@@ -18,6 +18,8 @@ public record VendaDTO(
     FormaPagamento formaPagamento,
     String nomeCliente,
     StatusPagamento statusPagamento,
+    Long eventoId,
+    String eventoNome,
     @NotEmpty(message = "A venda deve conter pelo menos um item")
     List<ItemVendaRequestDTO> itens
 ) {
