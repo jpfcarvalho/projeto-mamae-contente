@@ -10,6 +10,7 @@ import com.projeto.mamaecontente.domain.model.DoacaoFinanceira
 import com.projeto.mamaecontente.domain.model.ExtratoItem
 import com.projeto.mamaecontente.domain.model.FiadoItem
 import com.projeto.mamaecontente.domain.model.FormaPagamento
+import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
 import com.projeto.mamaecontente.util.safeApiCall
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -75,6 +76,14 @@ class CaixaViewModel @Inject constructor(
 
     fun limparVendaDetalhe() {
         _vendaDetalhe.value = null
+    }
+
+    fun quitarFiado(vendaId: Long, formaPagamento: FormaPagamento, valorPago: Double?) {
+        viewModelScope.launch {
+            safeApiCall { vendaApiService.quitarVenda(vendaId, StatusPagamento.PAGO, formaPagamento, valorPago) }
+                .onSuccess { carregarDados() }
+                .onFailure { _uiState.value = CaixaUiState.Error(it.message ?: "Erro ao quitar fiado") }
+        }
     }
 
     fun registrarDoacao(valor: Double, forma: FormaPagamento, nome: String?) {

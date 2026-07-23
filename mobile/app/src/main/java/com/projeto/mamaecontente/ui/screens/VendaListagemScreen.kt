@@ -162,7 +162,7 @@ fun VendaListagemScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(selected = selectedPayment == forma, onClick = { selectedPayment = forma })
-                            Text(forma.name, modifier = Modifier.padding(start = 8.dp))
+                            Text(forma.displayName, modifier = Modifier.padding(start = 8.dp))
                         }
                     }
                 }
@@ -198,7 +198,7 @@ fun VendaCard(venda: Venda, onQuitarClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = "Cliente: ${venda.nomeCliente ?: "Consumidor Final"}", fontSize = 14.sp)
-            Text(text = "Pagamento: ${venda.formaPagamento}", fontSize = 14.sp)
+            Text(text = "Pagamento: ${venda.formaPagamento.displayName}", fontSize = 14.sp)
             Text(text = "Total: ${FormatUtils.formatarMoeda(venda.valorTotal ?: 0.0)}", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
             
             if (venda.statusPagamento == StatusPagamento.PENDENTE) {

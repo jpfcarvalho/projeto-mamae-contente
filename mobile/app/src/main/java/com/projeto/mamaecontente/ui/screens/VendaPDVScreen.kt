@@ -113,7 +113,7 @@ fun VendaPDVScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-            // ESTOQUE (ocupa todo o espaço disponível)
+
             Column(modifier = Modifier.weight(1f).padding(horizontal = 16.dp)) {
                 Text("Estoque Disponível", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Spacer(modifier = Modifier.height(8.dp))
@@ -234,7 +234,7 @@ fun VendaPDVScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 RadioButton(selected = selectedPayment == forma, onClick = { selectedPayment = forma })
-                                Text(forma.name, modifier = Modifier.padding(start = 8.dp))
+                                Text(forma.displayName, modifier = Modifier.padding(start = 8.dp))
                             }
                         }
                     }
@@ -355,8 +355,8 @@ internal fun CartItemCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -366,7 +366,6 @@ internal fun CartItemCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // QUANTIDADE +/-
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalIconButton(
                         onClick = onDecrement,
@@ -391,50 +390,54 @@ internal fun CartItemCard(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // PREÇO
-                OutlinedTextField(
-                    value = priceText,
-                    onValueChange = { raw ->
-                        val filtered = buildString {
-                            var commaSeen = false
-                            var decimals = 0
-                            for (c in raw) {
-                                when {
-                                    c.isDigit() -> { append(c); if (commaSeen) decimals++ }
-                                    (c == ',' || c == '.') && !commaSeen -> { append(','); commaSeen = true }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = priceText,
+                        onValueChange = { raw ->
+                            val filtered = buildString {
+                                var commaSeen = false
+                                var decimals = 0
+                                for (c in raw) {
+                                    when {
+                                        c.isDigit() -> { append(c); if (commaSeen) decimals++ }
+                                        (c == ',' || c == '.') && !commaSeen -> { append(','); commaSeen = true }
+                                    }
+                                    if (decimals == 2) break
                                 }
-                                if (decimals == 2) break
                             }
-                        }
-                        priceText = filtered
-                        CurrencyUtils.parseMoeda(filtered)?.let { onUpdatePrice(it) }
-                    },
-                    modifier = Modifier.width(140.dp),
-                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    label = { Text("Preço unit.", fontSize = 11.sp) },
-                    prefix = { Text("R$ ", fontSize = 14.sp) }
-                )
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Column(modifier = Modifier.width(85.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    FormatUtils.formatarMoeda(cartItem.precoPraticado * cartItem.quantidade),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                IconButton(onClick = onRemove) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = "Remover item",
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp)
+                            priceText = filtered
+                            CurrencyUtils.parseMoeda(filtered)?.let { onUpdatePrice(it) }
+                        },
+                        modifier = Modifier.width(140.dp),
+                        textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        label = { Text("Preço unit.", fontSize = 11.sp) },
+                        prefix = { Text("R$ ", fontSize = 14.sp) }
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        FormatUtils.formatarMoeda(cartItem.precoPraticado * cartItem.quantidade),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
+            }
+
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "Remover item",
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }

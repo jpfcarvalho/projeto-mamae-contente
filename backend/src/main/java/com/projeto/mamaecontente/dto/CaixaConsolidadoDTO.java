@@ -9,7 +9,8 @@ public record CaixaConsolidadoDTO(
     BigDecimal totalDoacao,
     BigDecimal totalPix,
     BigDecimal totalDinheiro,
-    BigDecimal totalCartao,
+    BigDecimal totalDebito,
+    BigDecimal totalCredito,
     BigDecimal totalFiado,
     Long quantidadeFiados
 ) {

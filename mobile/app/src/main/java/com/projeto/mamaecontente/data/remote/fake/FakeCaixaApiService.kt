@@ -17,7 +17,8 @@ class FakeCaixaApiService : CaixaApiService {
             totalDoacao = 200.0,
             totalPix = 600.0,
             totalDinheiro = 350.0,
-            totalCartao = 300.0,
+            totalDebito = 200.0,
+            totalCredito = 100.0,
             totalFiado = 150.0,
             quantidadeFiados = 2
         )
@@ -36,7 +37,7 @@ class FakeCaixaApiService : CaixaApiService {
         return listOf(
             ExtratoItem("2026-07-21T15:00:00", "VENDA_BAZAR", "Venda Maria - Bazar de Natal", 100.0, "PIX", "PAGO"),
             ExtratoItem("2026-07-21T14:00:00", "DOACAO", "Doação - João", 200.0, "DINHEIRO", "PAGO"),
-            ExtratoItem("2026-07-20T10:00:00", "VENDA_AVULSA", "Venda avulsa", 200.0, "CARTAO", "PAGO")
+            ExtratoItem("2026-07-20T10:00:00", "VENDA_AVULSA", "Venda avulsa", 200.0, "CREDITO", "PAGO")
         )
     }
 }

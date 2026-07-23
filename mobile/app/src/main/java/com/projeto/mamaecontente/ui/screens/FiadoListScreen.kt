@@ -11,32 +11,53 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.FiadoItem
+import com.projeto.mamaecontente.domain.model.FormaPagamento
+import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.viewmodel.CaixaUiState
 import com.projeto.mamaecontente.ui.viewmodel.CaixaViewModel
+import com.projeto.mamaecontente.util.CurrencyUtils
 import com.projeto.mamaecontente.util.FormatUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,6 +69,11 @@ fun FiadoListScreen(
     val uiState by viewModel.uiState.collectAsState()
     val vendaDetalhe by viewModel.vendaDetalhe.collectAsState()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var showQuitarDialog by remember { mutableStateOf(false) }
+    var quitarFiadoItem by remember { mutableStateOf<FiadoItem?>(null) }
+    var quitarForma by remember { mutableStateOf(FormaPagamento.PIX) }
+    var quitarValorText by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -79,7 +105,7 @@ fun FiadoListScreen(
                         Text(
                             "Nenhum fiado pendente",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 } else {
@@ -93,10 +119,31 @@ fun FiadoListScreen(
                         items(fiados, key = { it.vendaId }) { fiado ->
                             FiadoCard(
                                 fiado = fiado,
-                                onClick = { viewModel.carregarVenda(fiado.vendaId) }
+                                onClick = { viewModel.carregarVenda(fiado.vendaId) },
+                                onQuitarClick = {
+                                    quitarFiadoItem = fiado
+                                    quitarValorText = FormatUtils.formatarMoeda(fiado.valorOriginal)
+                                    quitarForma = FormaPagamento.PIX
+                                    showQuitarDialog = true
+                                }
                             )
                         }
                     }
+                }
+            }
+            is CaixaUiState.Error -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = (state).message,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(16.dp)
+                    )
                 }
             }
             else -> {}
@@ -111,15 +158,59 @@ fun FiadoListScreen(
             VendaDetalheContent(venda = venda)
         }
     }
+
+    if (showQuitarDialog && quitarFiadoItem != null) {
+        val fiado = quitarFiadoItem!!
+        AlertDialog(
+            onDismissRequest = { showQuitarDialog = false },
+            title = { Text("Quitar Fiado") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Cliente: ${fiado.nomeCliente ?: "Não informado"}", fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = quitarValorText,
+                        onValueChange = { quitarValorText = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
+                        label = { Text("Valor (juros/desconto)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        visualTransformation = com.projeto.mamaecontente.ui.components.CurrencyVisualTransformation()
+                    )
+                    Divider()
+                    Text("Forma de Pagamento", fontWeight = FontWeight.Bold)
+                    FormaPagamento.entries.forEach { forma ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(40.dp).clickable { quitarForma = forma },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = quitarForma == forma, onClick = { quitarForma = forma })
+                                Text(forma.displayName, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val valorPago = CurrencyUtils.parseMoeda(quitarValorText)
+                    viewModel.quitarFiado(fiado.vendaId, quitarForma, valorPago)
+                    showQuitarDialog = false
+                }) {
+                    Text("Confirmar Quitação")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showQuitarDialog = false }) { Text("Cancelar") }
+            }
+        )
+    }
 }
 
 @Composable
-private fun FiadoCard(fiado: FiadoItem, onClick: () -> Unit) {
+private fun FiadoCard(fiado: FiadoItem, onClick: () -> Unit, onQuitarClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -135,7 +226,7 @@ private fun FiadoCard(fiado: FiadoItem, onClick: () -> Unit) {
                     FormatUtils.formatarMoeda(fiado.valorOriginal),
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.tertiary
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
@@ -143,15 +234,25 @@ private fun FiadoCard(fiado: FiadoItem, onClick: () -> Unit) {
                 Text(
                     "Evento: $nome",
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             fiado.data?.let { data ->
                 Text(
                     "Data: ${FormatUtils.formatarDataISO(data)}",
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onQuitarClick,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+            ) {
+                Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Confirmar Pagamento (Quitar)")
             }
         }
     }
@@ -174,114 +275,116 @@ private fun VendaDetalheContent(venda: Venda) {
             Text(
                 text = "Data: ${FormatUtils.formatarDataISO(data)}",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-        Text(
-            text = "Itens",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Itens",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
 
-        venda.itens.forEachIndexed { index, item ->
-            val subtotal = item.quantidade * item.precoPraticado
-            Row(
+            venda.itens.forEachIndexed { index, item ->
+                val subtotal = item.quantidade * item.precoPraticado
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Produto #${item.artesanatoId} - Qtd: ${item.quantidade}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = FormatUtils.formatarMoeda(subtotal),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Text(
+                        text = "${FormatUtils.formatarMoeda(item.precoPraticado)} cada",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp),
+                    .height(1.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Produto #${item.artesanatoId} - Qtd: ${item.quantidade}",
-                    style = MaterialTheme.typography.bodyMedium
+                    text = "Total",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = FormatUtils.formatarMoeda(subtotal),
+                    text = venda.valorTotal?.let { FormatUtils.formatarMoeda(it) } ?: "R$ 0,00",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            if (venda.statusPagamento != StatusPagamento.PENDENTE) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Pagamento",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                Text(
+                    text = venda.formaPagamento.displayName,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Status",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val statusColor = if (venda.statusPagamento.name == "PENDENTE") {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
+                    Text(
+                        text = venda.statusPagamento.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = statusColor
+                    )
+                }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                Text(
-                    text = "${FormatUtils.formatarMoeda(item.precoPraticado)} cada",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                )
-            }
+
+            Spacer(modifier = Modifier.height(32.dp))
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Total",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = venda.valorTotal?.let { FormatUtils.formatarMoeda(it) } ?: "R$ 0,00",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.tertiary
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Pagamento",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-            )
-            Text(
-                text = venda.formaPagamento.name,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Status",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-            )
-            val statusColor = if (venda.statusPagamento.name == "PENDENTE") {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.primary
-            }
-            Text(
-                text = venda.statusPagamento.name,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = statusColor
-            )
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
     }
 }

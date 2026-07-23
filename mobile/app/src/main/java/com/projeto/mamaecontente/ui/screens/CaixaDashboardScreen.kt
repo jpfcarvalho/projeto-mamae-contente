@@ -138,7 +138,8 @@ fun CaixaDashboardScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                             PaymentRow(label = "PIX", value = consolidado.totalPix)
                             PaymentRow(label = "Dinheiro", value = consolidado.totalDinheiro)
-                            PaymentRow(label = "Cartão", value = consolidado.totalCartao)
+                            PaymentRow(label = "Débito", value = consolidado.totalDebito)
+                            PaymentRow(label = "Crédito", value = consolidado.totalCredito)
                         }
                     }
 
@@ -304,7 +305,8 @@ private fun DoacaoDialog(
                     onValueChange = { valorText = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
                     label = { Text("Valor") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    visualTransformation = com.projeto.mamaecontente.ui.components.CurrencyVisualTransformation()
                 )
                 OutlinedTextField(
                     value = nomeDoador,
@@ -325,7 +327,7 @@ private fun DoacaoDialog(
                             selected = selectedForma == forma,
                             onClick = { selectedForma = forma }
                         )
-                        Text(forma.name, modifier = Modifier.padding(start = 8.dp))
+                        Text(forma.displayName, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }
@@ -349,3 +351,4 @@ private fun DoacaoDialog(
         }
     )
 }
+

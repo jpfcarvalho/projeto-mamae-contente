@@ -233,7 +233,7 @@ fun VendaAvulsaScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 RadioButton(selected = selectedPayment == forma, onClick = { selectedPayment = forma })
-                                Text(forma.name, modifier = Modifier.padding(start = 8.dp))
+                                Text(forma.displayName, modifier = Modifier.padding(start = 8.dp))
                             }
                         }
                     }

@@ -50,7 +50,8 @@ public class CaixaServiceImpl implements CaixaService {
 
         BigDecimal totalPix = somarPorFormaPagamento(todasVendas, FormaPagamento.PIX);
         BigDecimal totalDinheiro = somarPorFormaPagamento(todasVendas, FormaPagamento.DINHEIRO);
-        BigDecimal totalCartao = somarPorFormaPagamento(todasVendas, FormaPagamento.CARTAO);
+        BigDecimal totalDebito = somarPorFormaPagamento(todasVendas, FormaPagamento.DEBITO);
+        BigDecimal totalCredito = somarPorFormaPagamento(todasVendas, FormaPagamento.CREDITO);
 
         List<Venda> fiados = vendaRepository.findByStatusPagamentoOrderByDataHoraDesc(StatusPagamento.PENDENTE);
         BigDecimal totalFiado = fiados.stream()
@@ -62,7 +63,7 @@ public class CaixaServiceImpl implements CaixaService {
 
         return new CaixaConsolidadoDTO(
                 totalGeral, totalBazar, totalVendaAvulsa, totalDoacao,
-                totalPix, totalDinheiro, totalCartao,
+                totalPix, totalDinheiro, totalDebito, totalCredito,
                 totalFiado, quantidadeFiados
         );
     }
