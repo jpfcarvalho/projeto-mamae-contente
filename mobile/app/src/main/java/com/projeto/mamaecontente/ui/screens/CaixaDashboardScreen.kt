@@ -59,12 +59,13 @@ import com.projeto.mamaecontente.util.FormatUtils
 @Composable
 fun CaixaDashboardScreen(
     navController: NavController,
-    viewModel: CaixaViewModel = hiltViewModel()
+    viewModel: CaixaViewModel = hiltViewModel(),
+    openDoacaoAutomatically: Boolean = false
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
-    var showDoacaoDialog by remember { mutableStateOf(false) }
+    var showDoacaoDialog by remember { mutableStateOf(openDoacaoAutomatically) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {

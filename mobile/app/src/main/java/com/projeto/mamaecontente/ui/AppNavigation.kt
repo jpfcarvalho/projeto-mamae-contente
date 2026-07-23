@@ -83,9 +83,20 @@ fun AppNavigation() {
                 composable(Screen.VendaAvulsa.route) {
                     VendaAvulsaScreen(navController = navController)
                 }
-                composable(Screen.Caixa.route) {
+                composable(
+                    route = "${Screen.Caixa.route}?openDoacao={openDoacao}",
+                    arguments = listOf(navArgument("openDoacao") {
+                        type = NavType.BoolType
+                        defaultValue = false
+                    })
+                ) { backStackEntry ->
+                    val openDoacao = backStackEntry.arguments?.getBoolean("openDoacao") ?: false
                     val viewModel: CaixaViewModel = hiltViewModel()
-                    CaixaDashboardScreen(navController = navController, viewModel = viewModel)
+                    CaixaDashboardScreen(
+                        navController = navController,
+                        viewModel = viewModel,
+                        openDoacaoAutomatically = openDoacao
+                    )
                 }
                 composable(Screen.Fiados.route) {
                     val viewModel: CaixaViewModel = hiltViewModel()

@@ -89,22 +89,11 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Header
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AppLogo(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(max = 60.dp)
-                        )
-                        Text(
-                            "Bom dia!",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
+                    AppLogo(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 60.dp)
+                    )
 
                     // Section: Quick Actions
                     Text(
@@ -127,7 +116,7 @@ fun HomeScreen(
                             icon = Icons.Default.VolunteerActivism,
                             label = "Nova Doação",
                             modifier = Modifier.weight(1f),
-                            onClick = { navController.navigate(Screen.Caixa.route) }
+                            onClick = { navController.navigate("${Screen.Caixa.route}?openDoacao=true") }
                         )
                     }
                     Row(
