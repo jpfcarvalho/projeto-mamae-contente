@@ -3,6 +3,7 @@ package com.projeto.mamaecontente.auth
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import net.openid.appauth.AuthorizationException
 import net.openid.appauth.AuthorizationRequest
 import net.openid.appauth.AuthorizationResponse
 import net.openid.appauth.AuthorizationService
@@ -60,7 +61,7 @@ object AuthService {
         val service = AuthorizationService(context)
         service.performTokenRequest(
             authResponse.createTokenExchangeRequest()
-        ) { response, _ ->
+        ) { response, ex ->
             if (response != null) {
                 AuthManager.saveTokens(
                     accessToken = response.accessToken ?: return@performTokenRequest,
@@ -70,6 +71,18 @@ object AuthService {
                     } ?: 3600
                 )
                 AuthManager.loginSuccessFlow.value = true
+                AuthManager.loginErrorFlow.value = null
+            } else if (ex != null) {
+                val raw = ex.errorDescription ?: ex.message ?: "Erro desconhecido"
+                val msg = when {
+                    raw.contains("Account is not fully set up", ignoreCase = true) ->
+                        "Conta não configurada completamente. Verifique se o email foi confirmado ou contate o administrador."
+                    raw.contains("Invalid user or credentials", ignoreCase = true) ||
+                    raw.contains("Invalid user or password", ignoreCase = true) ->
+                        "Usuário ou senha inválidos."
+                    else -> raw
+                }
+                AuthManager.loginErrorFlow.value = msg
             }
         }
     }

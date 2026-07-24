@@ -16,6 +16,7 @@ fun LoginScreen(
 ) {
     val context = LocalContext.current
     val loginSuccess by AuthManager.loginSuccessFlow.collectAsState()
+    val loginError by AuthManager.loginErrorFlow.collectAsState()
 
     LaunchedEffect(loginSuccess) {
         if (loginSuccess) {
@@ -40,9 +41,22 @@ fun LoginScreen(
             text = "Faça login para continuar",
             style = MaterialTheme.typography.bodyLarge
         )
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        loginError?.let { error ->
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
         Button(
-            onClick = { AuthService.performAuthorization(context) },
+            onClick = {
+                AuthManager.loginErrorFlow.value = null
+                AuthService.performAuthorization(context)
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Entrar com Keycloak")

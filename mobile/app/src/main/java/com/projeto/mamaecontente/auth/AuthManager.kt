@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.SharedFlow
 object AuthManager {
     val loginSuccessFlow = MutableStateFlow(false)
 
+    val loginErrorFlow = MutableStateFlow<String?>(null)
+
     val logoutFlow: SharedFlow<Unit> get() = _logoutFlow
     private val _logoutFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
