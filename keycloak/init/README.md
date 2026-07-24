@@ -5,16 +5,23 @@ Após iniciar os containers com `docker-compose up -d`:
 1. Acesse http://localhost:8081
 2. Login com admin / admin123
 3. Crie o realm **mamae-contente**
-4. Crie o client **mamae-contente-backend**:
+
+4. Crie o client **mamae-contente-backend** (admin API):
    - Client ID: mamae-contente-backend
    - Client authentication: ON
    - Service accounts roles: ON
-   - Após criar, vá em "Service Account Roles" → "Assign Role" → adicione "manage-users" do realm-management
-5. Crie o client **mamae-contente-mobile**:
+   - Standard flow: ON (default)
+   - Vá em "Service Account Roles" → "Assign Role"
+   - Selecione o realm **mamae-contente** (não master)
+   - Atribua a role **manage-users** do realm-management
+   - Anote o Client Secret gerado para usar como `KEYCLOAK_CLIENT_SECRET`
+
+5. Crie o client **mamae-contente-mobile** (app):
    - Client ID: mamae-contente-mobile
    - Client authentication: OFF (public)
-   - Standard flow: ON
-   - Valid redirect URIs: mamaecontente://oauth2/callback
+   - Standard flow: OFF (desabilitado)
+   - **Direct Access Grants: ON** (necessário para login com senha)
+
 6. Na aba "Realm Roles", crie as seguintes roles:
 
    **Módulo Comercial:**
@@ -50,4 +57,5 @@ Após iniciar os containers com `docker-compose up -d`:
    - Username: admin
    - Email: admin@mamaecontente.org
    - Password: defina uma senha
+   - **Required User Actions: deixe vazio** (remova UPDATE_PASSWORD se presente)
    - Na aba "Role Mappings", atribua a role `ADMIN`
