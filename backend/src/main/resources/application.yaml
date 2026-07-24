@@ -20,6 +20,13 @@ spring:
         jwt:
           issuer-uri: http://localhost:8081/realms/mamae-contente
 
+keycloak:
+  admin:
+    server-url: http://localhost:8081
+    realm: mamae-contente
+    client-id: mamae-contente-backend
+    client-secret: ${KEYCLOAK_CLIENT_SECRET}
+
 cloudinary:
   cloud-name: ${CLOUDINARY_CLOUD_NAME}
   api-key: ${CLOUDINARY_API_KEY}
