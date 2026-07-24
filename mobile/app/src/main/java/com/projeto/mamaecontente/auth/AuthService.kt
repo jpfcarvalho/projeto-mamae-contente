@@ -1,89 +1,81 @@
 package com.projeto.mamaecontente.auth
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import net.openid.appauth.AuthorizationException
-import net.openid.appauth.AuthorizationRequest
-import net.openid.appauth.AuthorizationResponse
-import net.openid.appauth.AuthorizationService
-import net.openid.appauth.AuthorizationServiceConfiguration
-import net.openid.appauth.ResponseTypeValues
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 
 object AuthService {
     private var appContext: Context? = null
 
-    private const val REDIRECT_URI = "mamaecontente://oauth2/callback"
+    private const val TOKEN_URL = "http://10.0.2.2:8081/realms/mamae-contente/protocol/openid-connect/token"
     private const val CLIENT_ID = "mamae-contente-mobile"
-    private const val AUTH_URL = "http://10.0.2.2:8081"
-    private const val REALM = "mamae-contente"
-    private const val SCOPE = "openid profile email roles"
-
-    private val authConfig by lazy {
-        AuthorizationServiceConfiguration(
-            Uri.parse("$AUTH_URL/realms/$REALM/protocol/openid-connect/auth"),
-            Uri.parse("$AUTH_URL/realms/$REALM/protocol/openid-connect/token")
-        )
-    }
 
     fun init(context: Context) {
         appContext = context.applicationContext
     }
 
-    fun performAuthorization(context: Context) {
-        appContext = context.applicationContext
-        val request = AuthorizationRequest.Builder(
-            authConfig,
-            CLIENT_ID,
-            ResponseTypeValues.CODE,
-            Uri.parse(REDIRECT_URI)
-        )
-            .setScopes(SCOPE)
-            .build()
+    suspend fun login(username: String, password: String) {
+        withContext(Dispatchers.IO) {
+            try {
+                val url = URL(TOKEN_URL)
+                val connection = url.openConnection() as HttpURLConnection
+                connection.requestMethod = "POST"
+                connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                connection.doOutput = true
 
-        val authService = AuthorizationService(context)
-        val intent = authService.getAuthorizationRequestIntent(request)
-        context.startActivity(intent)
-    }
+                val body = "grant_type=password" +
+                        "&client_id=$CLIENT_ID" +
+                        "&username=${URLEncoder.encode(username, "UTF-8")}" +
+                        "&password=${URLEncoder.encode(password, "UTF-8")}"
 
-    fun handleAuthorizationResponse(intent: Intent): Boolean {
-        val response = AuthorizationResponse.fromIntent(intent)
-        val context = appContext ?: return false
+                OutputStreamWriter(connection.outputStream).use { it.write(body) }
 
-        if (response != null) {
-            exchangeCodeForTokens(response, context)
-            return true
-        }
-        return false
-    }
+                val responseCode = connection.responseCode
+                if (responseCode == 200) {
+                    val response = connection.inputStream.bufferedReader().readText()
+                    val gson = Gson()
+                    val mapType = object : TypeToken<Map<String, Any>>() {}.type
+                    val map: Map<String, Any> = gson.fromJson(response, mapType)
 
-    private fun exchangeCodeForTokens(authResponse: AuthorizationResponse, context: Context) {
-        val service = AuthorizationService(context)
-        service.performTokenRequest(
-            authResponse.createTokenExchangeRequest()
-        ) { response, ex ->
-            if (response != null) {
-                AuthManager.saveTokens(
-                    accessToken = response.accessToken ?: return@performTokenRequest,
-                    refreshToken = response.refreshToken,
-                    expiresIn = response.accessTokenExpirationTime?.let {
-                        (it - System.currentTimeMillis()) / 1000
-                    } ?: 3600
-                )
-                AuthManager.loginSuccessFlow.value = true
-                AuthManager.loginErrorFlow.value = null
-            } else if (ex != null) {
-                val raw = ex.errorDescription ?: ex.message ?: "Erro desconhecido"
-                val msg = when {
-                    raw.contains("Account is not fully set up", ignoreCase = true) ->
-                        "Conta não configurada completamente. Verifique se o email foi confirmado ou contate o administrador."
-                    raw.contains("Invalid user or credentials", ignoreCase = true) ||
-                    raw.contains("Invalid user or password", ignoreCase = true) ->
-                        "Usuário ou senha inválidos."
-                    else -> raw
+                    val accessToken = map["access_token"] as? String ?: ""
+                    val refreshToken = map["refresh_token"] as? String
+                    val expiresIn = (map["expires_in"] as? Number)?.toLong() ?: 3600L
+
+                    AuthManager.saveTokens(accessToken, refreshToken, expiresIn)
+                    AuthManager.loginSuccessFlow.value = true
+                    AuthManager.loginErrorFlow.value = null
+                } else {
+                    val errorBody = connection.errorStream?.bufferedReader()?.readText() ?: ""
+                    AuthManager.loginErrorFlow.value = parseError(errorBody)
                 }
-                AuthManager.loginErrorFlow.value = msg
+            } catch (e: Exception) {
+                AuthManager.loginErrorFlow.value = "Erro de conexão: ${e.localizedMessage ?: "verifique sua rede"}"
             }
+        }
+    }
+
+    private fun parseError(errorBody: String): String {
+        return try {
+            val gson = Gson()
+            val mapType = object : TypeToken<Map<String, Any>>() {}.type
+            val map: Map<String, Any> = gson.fromJson(errorBody, mapType)
+            val errorDescription = map["error_description"] as? String ?: ""
+            when {
+                errorDescription.contains("Invalid user or credentials", ignoreCase = true) ||
+                errorDescription.contains("Invalid user or password", ignoreCase = true) ->
+                    "Usuário ou senha inválidos."
+                errorDescription.contains("Account is not fully set up", ignoreCase = true) ->
+                    "Conta não configurada completamente. Verifique se o email foi confirmado ou contate o administrador."
+                else -> errorDescription.ifBlank { "Erro desconhecido ao fazer login" }
+            }
+        } catch (e: Exception) {
+            "Erro desconhecido ao fazer login"
         }
     }
 }

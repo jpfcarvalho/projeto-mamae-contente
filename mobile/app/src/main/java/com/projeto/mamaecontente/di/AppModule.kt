@@ -1,12 +1,15 @@
 package com.projeto.mamaecontente.di
 
 import com.projeto.mamaecontente.BuildConfig
+import com.projeto.mamaecontente.data.remote.AdminApiService
 import com.projeto.mamaecontente.data.remote.ArtesanatoApiService
 import com.projeto.mamaecontente.data.remote.CaixaApiService
 import com.projeto.mamaecontente.data.remote.VendaApiService
 import com.projeto.mamaecontente.data.remote.DoacaoApiService
 import com.projeto.mamaecontente.data.remote.DoacaoFinanceiraApiService
 import com.projeto.mamaecontente.data.remote.EventoBazarApiService
+import com.projeto.mamaecontente.data.remote.GestanteApiService
+import com.projeto.mamaecontente.data.remote.KitApiService
 import com.projeto.mamaecontente.data.remote.UploadApiService
 import com.projeto.mamaecontente.data.repository.*
 import dagger.Module
@@ -137,6 +140,36 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideAdminApiService(retrofit: Retrofit): AdminApiService {
+        return if (BuildConfig.USE_MOCK) {
+            com.projeto.mamaecontente.data.remote.fake.FakeAdminApiService()
+        } else {
+            retrofit.create(AdminApiService::class.java)
+        }
+    }
+
+    @Provides
+    @Singleton
+    fun provideGestanteApiService(retrofit: Retrofit): GestanteApiService {
+        return if (BuildConfig.USE_MOCK) {
+            com.projeto.mamaecontente.data.remote.fake.FakeGestanteApiService()
+        } else {
+            retrofit.create(GestanteApiService::class.java)
+        }
+    }
+
+    @Provides
+    @Singleton
+    fun provideKitApiService(retrofit: Retrofit): KitApiService {
+        return if (BuildConfig.USE_MOCK) {
+            com.projeto.mamaecontente.data.remote.fake.FakeKitApiService()
+        } else {
+            retrofit.create(KitApiService::class.java)
+        }
+    }
+
+    @Provides
+    @Singleton
     fun provideCaixaRepository(apiService: CaixaApiService): CaixaRepository {
         return CaixaRepositoryImpl(apiService)
     }
@@ -145,6 +178,24 @@ object AppModule {
     @Singleton
     fun provideDoacaoFinanceiraRepository(apiService: DoacaoFinanceiraApiService): DoacaoFinanceiraRepository {
         return DoacaoFinanceiraRepositoryImpl(apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAdminRepository(apiService: AdminApiService): AdminRepository {
+        return AdminRepositoryImpl(apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGestanteRepository(apiService: GestanteApiService): GestanteRepository {
+        return GestanteRepositoryImpl(apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideKitRepository(apiService: KitApiService): KitRepository {
+        return KitRepositoryImpl(apiService)
     }
 }
 
