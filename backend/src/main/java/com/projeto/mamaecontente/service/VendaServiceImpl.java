@@ -47,36 +47,15 @@ public class VendaServiceImpl implements VendaService {
                 .itens(new ArrayList<>())
                 .build();
 
-        BigDecimal total = BigDecimal.ZERO;
-
-        for (ItemVendaRequestDTO itemDTO : vendaDTO.itens()) {
-            Artesanato artesanato = artesanatoRepository.findById(itemDTO.artesanatoId())
-                    .orElseThrow(() -> new RecursoNaoEncontradoException("Produto não encontrado com ID: " + itemDTO.artesanatoId()));
-
-            artesanato.baixarEstoque(itemDTO.quantidade());
-            artesanatoRepository.save(artesanato);
-
-            ItemVenda itemVenda = ItemVenda.builder()
-                    .venda(venda)
-                    .artesanato(artesanato)
-                    .quantidadeVendida(itemDTO.quantidade())
-                    .precoPraticado(itemDTO.precoPraticado())
-                    .build();
-
-            venda.getItens().add(itemVenda);
-            total = total.add(itemVenda.getPrecoPraticado().multiply(BigDecimal.valueOf(itemVenda.getQuantidadeVendida())));
-        }
-
-        venda.setValorTotal(total);
-        Venda salva = vendaRepository.save(venda);
-
-        return vendaMapper.toDTO(salva);
+        processarItens(venda, vendaDTO.itens());
+        return vendaMapper.toDTO(vendaRepository.save(venda));
     }
 
     @Override
     @Transactional
     public VendaDTO realizarVendaAvulsa(VendaDTO vendaDTO) {
         Venda venda = Venda.builder()
+                .evento(null)
                 .formaPagamento(vendaDTO.formaPagamento())
                 .nomeCliente(vendaDTO.nomeCliente())
                 .statusPagamento(vendaDTO.statusPagamento() != null ? vendaDTO.statusPagamento() : StatusPagamento.PAGO)
@@ -84,30 +63,29 @@ public class VendaServiceImpl implements VendaService {
                 .itens(new ArrayList<>())
                 .build();
 
-        BigDecimal total = BigDecimal.ZERO;
+        processarItens(venda, vendaDTO.itens());
+        Venda salva = vendaRepository.save(venda);
 
-        for (ItemVendaRequestDTO itemDTO : vendaDTO.itens()) {
+        return vendaMapper.toDTO(salva);
+    }
+
+    private void processarItens(Venda venda, List<ItemVendaRequestDTO> itens) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (ItemVendaRequestDTO itemDTO : itens) {
             Artesanato artesanato = artesanatoRepository.findById(itemDTO.artesanatoId())
                     .orElseThrow(() -> new RecursoNaoEncontradoException("Produto não encontrado com ID: " + itemDTO.artesanatoId()));
-
             artesanato.baixarEstoque(itemDTO.quantidade());
             artesanatoRepository.save(artesanato);
-
             ItemVenda itemVenda = ItemVenda.builder()
                     .venda(venda)
                     .artesanato(artesanato)
                     .quantidadeVendida(itemDTO.quantidade())
                     .precoPraticado(itemDTO.precoPraticado())
                     .build();
-
             venda.getItens().add(itemVenda);
             total = total.add(itemVenda.getPrecoPraticado().multiply(BigDecimal.valueOf(itemVenda.getQuantidadeVendida())));
         }
-
         venda.setValorTotal(total);
-        Venda salva = vendaRepository.save(venda);
-
-        return vendaMapper.toDTO(salva);
     }
 
     @Override

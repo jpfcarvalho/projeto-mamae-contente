@@ -34,18 +34,16 @@ public class ItemDoacaoServiceImpl implements ItemDoacaoService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ItemDoacaoDTO> listarTodos(String categoria, Tamanho tamanho) {
-        return repository.findAll(ItemDoacaoSpecification.comFiltros(categoria, tamanho))
-                .stream()
-                .map(mapper::toDTO)
-                .collect(Collectors.toList());
+    public Page<ItemDoacaoDTO> listarTodos(String categoria, Tamanho tamanho, Pageable pageable) {
+        return repository.findAll(ItemDoacaoSpecification.comFiltros(categoria, tamanho), pageable)
+                .map(mapper::toDTO);
     }
 
     @Override
     @Transactional(readOnly = true)
     public ItemDoacaoDTO buscarPorId(Long id) {
         ItemDoacao entity = repository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Item de doação não encontrado com o ID: " + id));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Item de doação não encontrado com ID: " + id));
         return mapper.toDTO(entity);
     }
 
@@ -53,7 +51,7 @@ public class ItemDoacaoServiceImpl implements ItemDoacaoService {
     @Transactional
     public ItemDoacaoDTO atualizar(Long id, ItemDoacaoDTO dto) {
         ItemDoacao entity = repository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Item de doação não encontrado com o ID: " + id));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Item de doação não encontrado com ID: " + id));
 
         validarRegrasNegocio(dto);
 
@@ -72,7 +70,7 @@ public class ItemDoacaoServiceImpl implements ItemDoacaoService {
     @Transactional
     public void deletar(Long id) {
         if (!repository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Item de doação não encontrado com o ID: " + id);
+            throw new RecursoNaoEncontradoException("Item de doação não encontrado com ID: " + id);
         }
         repository.deleteById(id);
     }

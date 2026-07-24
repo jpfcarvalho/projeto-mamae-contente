@@ -37,13 +37,13 @@ public class CaixaServiceImpl implements CaixaService {
                 .map(v -> v.getValorPago() != null ? v.getValorPago() : v.getValorTotal())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal totalBazar = vendaRepository.findByEventoIdIsNotNull().stream()
-                .filter(v -> v.getStatusPagamento() == StatusPagamento.PAGO)
+        BigDecimal totalBazar = todasVendas.stream()
+                .filter(v -> v.getEvento() != null && v.getStatusPagamento() == StatusPagamento.PAGO)
                 .map(v -> v.getValorPago() != null ? v.getValorPago() : v.getValorTotal())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal totalVendaAvulsa = vendaRepository.findByEventoIdIsNull().stream()
-                .filter(v -> v.getStatusPagamento() == StatusPagamento.PAGO)
+        BigDecimal totalVendaAvulsa = todasVendas.stream()
+                .filter(v -> v.getEvento() == null && v.getStatusPagamento() == StatusPagamento.PAGO)
                 .map(v -> v.getValorPago() != null ? v.getValorPago() : v.getValorTotal())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -56,7 +56,10 @@ public class CaixaServiceImpl implements CaixaService {
         BigDecimal totalDebito = somarPorFormaPagamento(todasVendas, FormaPagamento.DEBITO);
         BigDecimal totalCredito = somarPorFormaPagamento(todasVendas, FormaPagamento.CREDITO);
 
-        List<Venda> fiados = vendaRepository.findByStatusPagamentoOrderByDataHoraDesc(StatusPagamento.PENDENTE);
+        List<Venda> fiados = todasVendas.stream()
+                .filter(v -> v.getStatusPagamento() == StatusPagamento.PENDENTE)
+                .sorted(Comparator.comparing(Venda::getDataHora).reversed())
+                .toList();
         BigDecimal totalFiado = fiados.stream()
                 .map(Venda::getValorTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);

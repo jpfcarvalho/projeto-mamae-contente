@@ -2,11 +2,12 @@ package com.projeto.mamaecontente.service;
 
 import com.projeto.mamaecontente.dto.ArtesanatoDTO;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface ArtesanatoService {
 
-    List<ArtesanatoDTO> listar();
+    Page<ArtesanatoDTO> listar(Pageable pageable);
 
     ArtesanatoDTO buscarPorId(Long id);
 

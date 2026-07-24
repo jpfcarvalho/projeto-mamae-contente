@@ -3,13 +3,14 @@ package com.projeto.mamaecontente.service;
 import com.projeto.mamaecontente.dto.ItemDoacaoDTO;
 import com.projeto.mamaecontente.model.enums.Tamanho;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface ItemDoacaoService {
 
     ItemDoacaoDTO salvar(ItemDoacaoDTO dto);
 
-    List<ItemDoacaoDTO> listarTodos(String categoria, Tamanho tamanho);
+    Page<ItemDoacaoDTO> listarTodos(String categoria, Tamanho tamanho, Pageable pageable);
 
     ItemDoacaoDTO buscarPorId(Long id);
 

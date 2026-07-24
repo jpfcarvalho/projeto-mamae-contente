@@ -6,14 +6,11 @@ import com.projeto.mamaecontente.service.ItemDoacaoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/doacoes")
@@ -34,11 +31,7 @@ public class ItemDoacaoController {
             @RequestParam(required = false) Tamanho tamanho,
             @PageableDefault(size = 20) Pageable pageable
     ) {
-        List<ItemDoacaoDTO> todos = service.listarTodos(categoria, tamanho);
-        int start = (int) pageable.getOffset();
-        int end = Math.min(start + pageable.getPageSize(), todos.size());
-        Page<ItemDoacaoDTO> page = new PageImpl<>(todos.subList(start, end), pageable, todos.size());
-        return ResponseEntity.ok(page);
+        return ResponseEntity.ok(service.listarTodos(categoria, tamanho, pageable));
     }
 
     @GetMapping("/{id}")

@@ -6,12 +6,12 @@ import com.projeto.mamaecontente.model.EventoBazar;
 import com.projeto.mamaecontente.model.enums.StatusEventoBazar;
 import com.projeto.mamaecontente.repository.EventoBazarRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
@@ -22,10 +22,9 @@ public class EventoBazarServiceImpl implements EventoBazarService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<EventoBazarDTO> listarTodos() {
-        return repository.findAll().stream()
-                .map(mapper::toDTO)
-                .collect(Collectors.toList());
+    public Page<EventoBazarDTO> listarTodos(Pageable pageable) {
+        return repository.findAll(pageable)
+                .map(mapper::toDTO);
     }
 
     @Override

@@ -2,15 +2,12 @@ package com.projeto.mamaecontente.controller;
 
 import com.projeto.mamaecontente.dto.ArtesanatoDTO;
 import com.projeto.mamaecontente.service.ArtesanatoService;
-
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 import lombok.AllArgsConstructor;
 
@@ -23,10 +20,7 @@ public class ArtesanatoController {
 
     @GetMapping
     public Page<ArtesanatoDTO> listar(@PageableDefault(size = 20) Pageable pageable) {
-        List<ArtesanatoDTO> todos = artesanatoService.listar();
-        int start = (int) pageable.getOffset();
-        int end = Math.min(start + pageable.getPageSize(), todos.size());
-        return new PageImpl<>(todos.subList(start, end), pageable, todos.size());
+        return artesanatoService.listar(pageable);
     }
 
     @GetMapping("/{id}")
@@ -35,7 +29,7 @@ public class ArtesanatoController {
     }
 
     @PostMapping
-    public ArtesanatoDTO salvar(@RequestBody ArtesanatoDTO artesanatoDTO) {
+    public ArtesanatoDTO salvar(@RequestBody @Valid ArtesanatoDTO artesanatoDTO) {
         return artesanatoService.salvar(artesanatoDTO);
     }
 

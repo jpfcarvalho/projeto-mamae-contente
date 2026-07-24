@@ -6,13 +6,10 @@ import com.projeto.mamaecontente.service.EventoBazarService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/eventos")
@@ -23,10 +20,7 @@ public class EventoBazarController {
 
     @GetMapping
     public Page<EventoBazarDTO> listar(@PageableDefault(size = 20) Pageable pageable) {
-        List<EventoBazarDTO> todos = service.listarTodos();
-        int start = (int) pageable.getOffset();
-        int end = Math.min(start + pageable.getPageSize(), todos.size());
-        return new PageImpl<>(todos.subList(start, end), pageable, todos.size());
+        return service.listarTodos(pageable);
     }
 
     @GetMapping("/{id}")

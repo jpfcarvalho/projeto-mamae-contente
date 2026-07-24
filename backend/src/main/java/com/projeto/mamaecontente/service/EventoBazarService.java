@@ -3,11 +3,12 @@ package com.projeto.mamaecontente.service;
 import com.projeto.mamaecontente.dto.EventoBazarDTO;
 import com.projeto.mamaecontente.model.enums.StatusEventoBazar;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface EventoBazarService {
 
-    List<EventoBazarDTO> listarTodos();
+    Page<EventoBazarDTO> listarTodos(Pageable pageable);
 
     EventoBazarDTO buscarPorId(Long id);
 
