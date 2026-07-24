@@ -6,10 +6,15 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 
 object AuthManager {
     val loginSuccessFlow = MutableStateFlow(false)
+
+    val logoutFlow: SharedFlow<Unit> get() = _logoutFlow
+    private val _logoutFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private const val PREFS_NAME = "auth_prefs"
     private const val KEY_ACCESS_TOKEN = "access_token"
@@ -49,6 +54,11 @@ object AuthManager {
     fun clearTokens() {
         prefs.edit().clear().apply()
         cachedRoles = emptyList()
+        _logoutFlow.tryEmit(Unit)
+    }
+
+    fun emitLogout() {
+        _logoutFlow.tryEmit(Unit)
     }
 
     fun isLoggedIn(): Boolean {
