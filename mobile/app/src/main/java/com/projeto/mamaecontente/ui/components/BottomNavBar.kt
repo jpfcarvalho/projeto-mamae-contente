@@ -26,22 +26,22 @@ val bottomNavItems = listOf(
 )
 
 @Composable
-fun BottomNavBar(navController: NavController) {
+fun BottomNavBar(navController: NavController, items: List<BottomNavItem> = bottomNavItems, startRoute: String = Screen.Home.route) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
     NavigationBar {
-        bottomNavItems.forEach { item ->
+        items.forEach { item ->
             NavigationBarItem(
                 icon = { Icon(item.icon, contentDescription = item.label) },
                 label = { Text(item.label) },
                 selected = currentRoute == item.route,
                 onClick = {
-                    if (item.route == Screen.Home.route) {
-                        navController.popBackStack(Screen.Home.route, inclusive = false, saveState = true)
+                    if (item.route == startRoute) {
+                        navController.popBackStack(startRoute, inclusive = false, saveState = true)
                     } else {
                         navController.navigate(item.route) {
-                            popUpTo(Screen.Home.route) { saveState = true }
+                            popUpTo(startRoute) { saveState = true }
                             launchSingleTop = true
                             restoreState = true
                         }

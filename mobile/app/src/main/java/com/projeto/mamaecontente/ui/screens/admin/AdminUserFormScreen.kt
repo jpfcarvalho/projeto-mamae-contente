@@ -67,11 +67,6 @@ fun AdminUserFormScreen(
             sobrenome = state.sobrenome
             email = state.email
         }
-        if (uiState is AdminUserFormUiState.Success) {
-            snackbarHostState.showSnackbar("Voluntário salvo com sucesso!")
-            delay(1000)
-            navController.popBackStack()
-        }
         if (uiState is AdminUserFormUiState.Error) {
             snackbarHostState.showSnackbar((uiState as AdminUserFormUiState.Error).message)
         }
@@ -139,7 +134,7 @@ fun AdminUserFormScreen(
 
             PrimaryButton(
                 text = if (isEditing) "Salvar" else "Criar Voluntário",
-                onClick = { viewModel.saveUser(nome, sobrenome, email, username, password) },
+                onClick = { viewModel.saveUser(nome, sobrenome, email, username, password) { navController.popBackStack() } },
                 enabled = nome.isNotBlank()
                         && email.isNotBlank()
                         && email.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"))
