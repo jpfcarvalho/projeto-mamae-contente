@@ -12,7 +12,7 @@ class KitRepositoryImpl @Inject constructor(
     private val apiService: KitApiService
 ) : KitRepository {
 
-    override suspend fun listarTodos(): Result<List<Kit>> = safeApiCall { apiService.listarTodos() }
+    override suspend fun listarTodos(): Result<List<Kit>> = safeApiCall { apiService.listarTodos().content }
 
     override suspend fun buscarPorId(id: Long): Result<Kit> = safeApiCall { apiService.buscarPorId(id) }
 

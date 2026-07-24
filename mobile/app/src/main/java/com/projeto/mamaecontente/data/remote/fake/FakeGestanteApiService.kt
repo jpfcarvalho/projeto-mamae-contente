@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.data.remote.fake
 
 import com.projeto.mamaecontente.data.remote.GestanteApiService
+import com.projeto.mamaecontente.data.remote.PageResponse
 import com.projeto.mamaecontente.domain.model.Gestante
 import kotlinx.coroutines.delay
 
@@ -11,9 +12,9 @@ class FakeGestanteApiService : GestanteApiService {
         Gestante(2L, "Ana Oliveira", "Rua B, 456", "(11) 99999-0002", "2026-11-20", "2026-07-01", null)
     )
 
-    override suspend fun listarTodas(): List<Gestante> {
+    override suspend fun listarTodas(): PageResponse<Gestante> {
         delay(500)
-        return mockGestantes.toList()
+        return PageResponse(mockGestantes.toList())
     }
 
     override suspend fun buscarPorId(id: Long): Gestante {

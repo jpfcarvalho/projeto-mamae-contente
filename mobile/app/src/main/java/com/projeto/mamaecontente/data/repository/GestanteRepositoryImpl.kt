@@ -11,7 +11,7 @@ class GestanteRepositoryImpl @Inject constructor(
     private val apiService: GestanteApiService
 ) : GestanteRepository {
 
-    override suspend fun listarTodas(): Result<List<Gestante>> = safeApiCall { apiService.listarTodas() }
+    override suspend fun listarTodas(): Result<List<Gestante>> = safeApiCall { apiService.listarTodas().content }
 
     override suspend fun buscarPorId(id: Long): Result<Gestante> = safeApiCall { apiService.buscarPorId(id) }
 
