@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.ong.kit;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface KitService {
     KitDTO criar(Long gestanteId);
@@ -8,6 +9,6 @@ public interface KitService {
     KitDTO removerItem(Long kitId, Long kitItemId);
     KitDTO entregar(Long kitId);
     KitDTO buscarPorId(Long id);
-    List<KitDTO> listarTodos();
+    Page<KitDTO> listarTodos(Pageable pageable);
     void deletar(Long id);
 }

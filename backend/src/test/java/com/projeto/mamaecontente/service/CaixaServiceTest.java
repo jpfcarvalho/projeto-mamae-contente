@@ -47,6 +47,7 @@ class CaixaServiceTest {
         CaixaConsolidadoDTO result = service.consolidado();
 
         assertEquals(BigDecimal.valueOf(100), result.totalBazar());
+        assertEquals(BigDecimal.valueOf(0), result.totalVendaAvulsa());
         assertEquals(BigDecimal.valueOf(200), result.totalDoacao());
         assertEquals(BigDecimal.valueOf(300), result.totalGeral());
         assertEquals(BigDecimal.valueOf(50), result.totalFiado());

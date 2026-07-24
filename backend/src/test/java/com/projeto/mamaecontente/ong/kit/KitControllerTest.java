@@ -10,6 +10,8 @@ import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfi
 import org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,7 +36,7 @@ class KitControllerTest {
     @Test
     @WithMockUser(roles = "ONG")
     void listarTodos_shouldReturn200() throws Exception {
-        when(service.listarTodos()).thenReturn(List.of());
+        when(service.listarTodos(any(Pageable.class))).thenReturn(Page.empty());
         mockMvc.perform(get("/api/ong/kits"))
                 .andExpect(status().isOk());
     }

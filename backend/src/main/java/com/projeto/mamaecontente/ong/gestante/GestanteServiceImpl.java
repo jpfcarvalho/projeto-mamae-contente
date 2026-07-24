@@ -2,10 +2,11 @@ package com.projeto.mamaecontente.ong.gestante;
 
 import com.projeto.mamaecontente.exception.RecursoNaoEncontradoException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -23,22 +24,22 @@ public class GestanteServiceImpl implements GestanteService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<GestanteDTO> listarTodas() {
-        return repository.findAll().stream().map(this::toDTO).toList();
+    public Page<GestanteDTO> listarTodas(Pageable pageable) {
+        return repository.findAll(pageable).map(this::toDTO);
     }
 
     @Override
     @Transactional(readOnly = true)
     public GestanteDTO buscarPorId(Long id) {
         return toDTO(repository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Gestante não encontrada")));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Gestante não encontrada com ID: " + id)));
     }
 
     @Override
     @Transactional
     public GestanteDTO atualizar(Long id, GestanteDTO dto) {
         Gestante gestante = repository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Gestante não encontrada"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Gestante não encontrada com ID: " + id));
         gestante.setNome(dto.nome());
         gestante.setEndereco(dto.endereco());
         gestante.setContato(dto.contato());
@@ -51,7 +52,7 @@ public class GestanteServiceImpl implements GestanteService {
     @Transactional
     public void deletar(Long id) {
         if (!repository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Gestante não encontrada");
+            throw new RecursoNaoEncontradoException("Gestante não encontrada com ID: " + id);
         }
         repository.deleteById(id);
     }

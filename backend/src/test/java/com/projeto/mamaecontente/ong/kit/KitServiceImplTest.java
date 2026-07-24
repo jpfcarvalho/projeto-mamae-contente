@@ -12,6 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -193,14 +197,14 @@ class KitServiceImplTest {
     }
 
     @Test
-    void listarTodos_shouldReturnList() {
-        when(kitRepository.findAll()).thenReturn(List.of(kit));
+    void listarTodos_shouldReturnPage() {
+        when(kitRepository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(kit)));
         when(kitItemRepository.findAllByKitIdIn(any())).thenReturn(List.of());
 
-        List<KitDTO> result = service.listarTodos();
+        Page<KitDTO> result = service.listarTodos(PageRequest.of(0, 10));
 
-        assertEquals(1, result.size());
-        assertEquals(10L, result.getFirst().id());
+        assertEquals(1, result.getContent().size());
+        assertEquals(10L, result.getContent().getFirst().id());
     }
 
     @Test

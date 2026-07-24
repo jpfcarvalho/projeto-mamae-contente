@@ -8,6 +8,8 @@ import com.projeto.mamaecontente.ong.gestante.Gestante;
 import com.projeto.mamaecontente.ong.gestante.GestanteRepository;
 import com.projeto.mamaecontente.repository.ItemDoacaoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
@@ -28,7 +30,7 @@ public class KitServiceImpl implements KitService {
     @Transactional
     public KitDTO criar(Long gestanteId) {
         Gestante gestante = gestanteRepository.findById(gestanteId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Gestante não encontrada"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Gestante não encontrada com ID: " + gestanteId));
         Kit kit = Kit.builder()
                 .gestante(gestante)
                 .status(StatusKit.MONTAGEM)
@@ -41,12 +43,12 @@ public class KitServiceImpl implements KitService {
     @Transactional
     public KitDTO adicionarItem(Long kitId, KitItemDTO dto) {
         Kit kit = kitRepository.findById(kitId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Kit não encontrado"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Kit não encontrado com ID: " + kitId));
         if (kit.getStatus() != StatusKit.MONTAGEM) {
             throw new RegraNegocioException("Não é possível adicionar itens a um kit já entregue");
         }
         ItemDoacao itemDoacao = itemDoacaoRepository.findById(dto.itemDoacaoId())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Item de doação não encontrado"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Item de doação não encontrado com ID: " + dto.itemDoacaoId()));
         if (itemDoacao.getQuantidadeEstoque() < dto.quantidade()) {
             throw new RegraNegocioException("Estoque insuficiente para o item: " + itemDoacao.getNome());
         }
@@ -65,12 +67,12 @@ public class KitServiceImpl implements KitService {
     @Transactional
     public KitDTO removerItem(Long kitId, Long kitItemId) {
         Kit kit = kitRepository.findById(kitId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Kit não encontrado"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Kit não encontrado com ID: " + kitId));
         if (kit.getStatus() != StatusKit.MONTAGEM) {
             throw new RegraNegocioException("Não é possível remover itens de um kit já entregue");
         }
         KitItem kitItem = kitItemRepository.findById(kitItemId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Item do kit não encontrado"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Item do kit não encontrado com ID: " + kitItemId));
         if (!kitItem.getKit().getId().equals(kitId)) {
             throw new RegraNegocioException("Item não pertence a este kit");
         }
@@ -85,7 +87,7 @@ public class KitServiceImpl implements KitService {
     @Transactional
     public KitDTO entregar(Long kitId) {
         Kit kit = kitRepository.findById(kitId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Kit não encontrado"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Kit não encontrado com ID: " + kitId));
         if (kit.getStatus() == StatusKit.ENTREGUE) {
             throw new RegraNegocioException("Kit já foi entregue");
         }
@@ -98,27 +100,25 @@ public class KitServiceImpl implements KitService {
     @Transactional(readOnly = true)
     public KitDTO buscarPorId(Long id) {
         Kit kit = kitRepository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Kit não encontrado"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Kit não encontrado com ID: " + id));
         return toDTO(kit);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<KitDTO> listarTodos() {
-        List<Kit> kits = kitRepository.findAll();
+    public Page<KitDTO> listarTodos(Pageable pageable) {
+        Page<Kit> kitsPage = kitRepository.findAll(pageable);
         Map<Long, List<KitItem>> itensPorKit = kitItemRepository.findAllByKitIdIn(
-                kits.stream().map(Kit::getId).toList()
+                kitsPage.getContent().stream().map(Kit::getId).toList()
         ).stream().collect(Collectors.groupingBy(item -> item.getKit().getId()));
-        return kits.stream()
-                .map(kit -> toDTO(kit, itensPorKit.getOrDefault(kit.getId(), List.of())))
-                .toList();
+        return kitsPage.map(kit -> toDTO(kit, itensPorKit.getOrDefault(kit.getId(), List.of())));
     }
 
     @Override
     @Transactional
     public void deletar(Long id) {
         if (!kitRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Kit não encontrado");
+            throw new RecursoNaoEncontradoException("Kit não encontrado com ID: " + id);
         }
         kitItemRepository.deleteByKitId(id);
         kitRepository.deleteById(id);

@@ -2,11 +2,12 @@ package com.projeto.mamaecontente.ong.gestante;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/ong/gestantes")
@@ -17,8 +18,8 @@ public class GestanteController {
 
     @GetMapping
     @PreAuthorize("hasRole('ONG')")
-    public ResponseEntity<List<GestanteDTO>> listarTodas() {
-        return ResponseEntity.ok(service.listarTodas());
+    public ResponseEntity<Page<GestanteDTO>> listarTodas(Pageable pageable) {
+        return ResponseEntity.ok(service.listarTodas(pageable));
     }
 
     @GetMapping("/{id}")

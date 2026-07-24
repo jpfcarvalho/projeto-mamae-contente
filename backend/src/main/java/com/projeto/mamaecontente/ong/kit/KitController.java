@@ -2,11 +2,12 @@ package com.projeto.mamaecontente.ong.kit;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/ong/kits")
@@ -17,8 +18,8 @@ public class KitController {
 
     @GetMapping
     @PreAuthorize("hasRole('ONG')")
-    public ResponseEntity<List<KitDTO>> listarTodos() {
-        return ResponseEntity.ok(service.listarTodos());
+    public ResponseEntity<Page<KitDTO>> listarTodos(Pageable pageable) {
+        return ResponseEntity.ok(service.listarTodos(pageable));
     }
 
     @GetMapping("/{id}")
