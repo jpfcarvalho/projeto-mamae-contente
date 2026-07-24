@@ -20,4 +20,24 @@ sealed class Screen(val route: String) {
     object BazarVendas : Screen("bazar_vendas")
     object AvulsaVendas : Screen("avulsa_vendas")
     object DoacaoFinanceiraLista : Screen("doacao_financeira_lista")
+
+    // Module routes
+    object Comercial : Screen("comercial")
+    object Admin : Screen("admin")
+    object Ong : Screen("ong")
+    object ModuleSelection : Screen("module_selection")
+
+    // ONG routes
+    object GestanteList : Screen("gestante_list")
+    object GestanteForm : Screen("gestante_form")
+    object GestanteEdicao : Screen("gestante_edicao")
+    object KitList : Screen("kit_list")
+    object KitForm : Screen("kit_form")
+    object KitDetail : Screen("kit_detail")
+
+    // Admin routes
+    object AdminUserList : Screen("admin_user_list")
+    object AdminUserForm : Screen("admin_user_form")
+    object AdminPermissions : Screen("admin_permissions")
+    object AdminPermissionsList : Screen("admin_permissions_list")
 }

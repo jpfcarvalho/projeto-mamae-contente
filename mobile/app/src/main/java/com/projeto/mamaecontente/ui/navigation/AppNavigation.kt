@@ -45,17 +45,17 @@ fun AppNavigation() {
                 }
             )
         }
-        composable("comercial") {
+        composable(Screen.Comercial.route) {
             ComercialNavigation(
                 onExit = { rootNavController.popBackStack() }
             )
         }
-        composable("admin") {
+        composable(Screen.Admin.route) {
             AdminNavigation(
                 onExit = { rootNavController.popBackStack() }
             )
         }
-        composable("ong") {
+        composable(Screen.Ong.route) {
             OngNavigation(
                 onExit = { rootNavController.popBackStack() }
             )
