@@ -19,8 +19,9 @@ class AuthInterceptor : Interceptor {
 
         val response = chain.proceed(authenticatedRequest)
 
-        if (response.code == 401) {
+        if (response.code == 401 || response.code == 403) {
             AuthManager.clearTokens()
+            AuthManager.emitLogout()
         }
 
         return response
