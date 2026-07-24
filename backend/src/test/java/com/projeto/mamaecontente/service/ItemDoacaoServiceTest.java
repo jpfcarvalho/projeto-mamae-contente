@@ -13,9 +13,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -79,13 +81,14 @@ public class ItemDoacaoServiceTest {
 
     @Test
     void shouldReturnListOfItemDoacaoDTOWhenListarTodosIsCalled() {
-        when(repository.findAll(any(Specification.class))).thenReturn(List.of(entity));
+        Page<ItemDoacao> page = new PageImpl<>(java.util.List.of(entity));
+        when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
         when(mapper.toDTO(entity)).thenReturn(dto);
 
-        List<ItemDoacaoDTO> result = service.listarTodos(null, null);
+        Page<ItemDoacaoDTO> result = service.listarTodos(null, null, Pageable.unpaged());
 
-        assertEquals(1, result.size());
-        assertEquals(dto, result.getFirst());
+        assertEquals(1, result.getTotalElements());
+        assertEquals(dto, result.getContent().getFirst());
     }
 
     @Test

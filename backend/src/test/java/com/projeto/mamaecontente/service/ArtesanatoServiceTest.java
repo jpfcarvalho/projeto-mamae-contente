@@ -13,16 +13,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.only;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 @ExtendWith(MockitoExtension.class)
 public class ArtesanatoServiceTest {
@@ -65,13 +66,14 @@ public class ArtesanatoServiceTest {
 
     @Test
     void shouldReturnListOfArtesanatoDTO() {
-        when(artesanatoRepository.findAll()).thenReturn(List.of(artesanato));
+        Page<Artesanato> page = new PageImpl<>(java.util.List.of(artesanato));
+        when(artesanatoRepository.findAll(any(Pageable.class))).thenReturn(page);
         when(artesanatoMapper.toDTO(artesanato)).thenReturn(artesanatoDTO);
 
-        List<ArtesanatoDTO> result = artesanatoService.listar();
+        Page<ArtesanatoDTO> result = artesanatoService.listar(Pageable.unpaged());
 
-        assertEquals(1, result.size());
-        assertEquals(artesanatoDTO, result.getFirst());
+        assertEquals(1, result.getTotalElements());
+        assertEquals(artesanatoDTO, result.getContent().getFirst());
     }
 
     @Test
@@ -90,7 +92,7 @@ public class ArtesanatoServiceTest {
 
         Assertions.assertThatThrownBy(() -> artesanatoService.buscarPorId(1L))
                 .isInstanceOf(RecursoNaoEncontradoException.class)
-                .hasMessage("Artesanato não encontrado com o ID: 1");
+                .hasMessage("Artesanato não encontrado com ID: 1");
     }
 
     @Test
@@ -110,7 +112,7 @@ public class ArtesanatoServiceTest {
 
         Assertions.assertThatThrownBy(() -> artesanatoService.atualizar(1L, artesanatoDTO))
                 .isInstanceOf(RecursoNaoEncontradoException.class)
-                .hasMessage("Artesanato não encontrado com o ID: 1");
+                .hasMessage("Artesanato não encontrado com ID: 1");
     }
 
     @Test
@@ -128,6 +130,6 @@ public class ArtesanatoServiceTest {
 
         Assertions.assertThatThrownBy(() -> artesanatoService.deletar(1L))
                 .isInstanceOf(RecursoNaoEncontradoException.class)
-                .hasMessage("Artesanato não encontrado com o ID: 1");
+                .hasMessage("Artesanato não encontrado com ID: 1");
     }
 }

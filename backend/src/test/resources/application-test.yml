@@ -21,6 +21,13 @@ spring:
   cache:
     type: none
 
+keycloak:
+  admin:
+    server-url: http://localhost:8081
+    realm: mamae-contente
+    client-id: mamae-contente-backend
+    client-secret: placeholder-secret
+
 cloudinary:
   cloud-name: cloud-name
   api-key: api-key

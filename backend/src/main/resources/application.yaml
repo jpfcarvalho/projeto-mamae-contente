@@ -12,8 +12,6 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
-
-spring:
   security:
     oauth2:
       resourceserver:
@@ -25,9 +23,9 @@ keycloak:
     server-url: http://localhost:8081
     realm: mamae-contente
     client-id: mamae-contente-backend
-    client-secret: ${KEYCLOAK_CLIENT_SECRET}
+    client-secret: ${KEYCLOAK_CLIENT_SECRET:placeholder}
 
 cloudinary:
-  cloud-name: ${CLOUDINARY_CLOUD_NAME}
-  api-key: ${CLOUDINARY_API_KEY}
-  api-secret: ${CLOUDINARY_API_SECRET}
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:placeholder}
+  api-key: ${CLOUDINARY_API_KEY:placeholder}
+  api-secret: ${CLOUDINARY_API_SECRET:placeholder}

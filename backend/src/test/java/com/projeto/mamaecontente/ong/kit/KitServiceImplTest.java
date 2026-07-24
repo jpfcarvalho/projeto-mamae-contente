@@ -195,7 +195,7 @@ class KitServiceImplTest {
     @Test
     void listarTodos_shouldReturnList() {
         when(kitRepository.findAll()).thenReturn(List.of(kit));
-        when(kitItemRepository.findByKitId(10L)).thenReturn(List.of());
+        when(kitItemRepository.findAllByKitIdIn(any())).thenReturn(List.of());
 
         List<KitDTO> result = service.listarTodos();
 
