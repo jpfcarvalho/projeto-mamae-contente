@@ -31,7 +31,7 @@ public class AdminUserService {
         this.clientSecret = clientSecret;
     }
 
-    private Keycloak getKeycloak() {
+    protected Keycloak getKeycloak() {
         return KeycloakBuilder.builder()
                 .serverUrl(serverUrl)
                 .realm(realm)
