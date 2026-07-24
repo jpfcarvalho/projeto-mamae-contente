@@ -9,10 +9,13 @@ services:
       - SPRING_PROFILES_ACTIVE=prod
       - SPRING_DATASOURCE_URL=jdbc:oracle:thin:@oracle-db:1521/FREEPDB1
       - SPRING_DATASOURCE_USERNAME=system
-      - SPRING_DATASOURCE_PASSWORD=oracle
+      - SPRING_DATASOURCE_PASSWORD=${ORACLE_PASSWORD}
       - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
       - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
       - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET}
+      - KEYCLOAK_ISSUER_URI=${KEYCLOAK_ISSUER_URI}
+      - KEYCLOAK_ADMIN_URL=${KEYCLOAK_ADMIN_URL}
     depends_on:
       oracle-db:
         condition: service_healthy
@@ -25,7 +28,7 @@ services:
     ports:
       - "1521:1521"
     environment:
-      - ORACLE_PASSWORD=oracle
+      - ORACLE_PASSWORD=${ORACLE_PASSWORD}
     healthcheck:
       test: ["CMD-SHELL", "echo 'exit' | sqlplus -s system/oracle@localhost:1521/FREEPDB1"]
       interval: 30s
@@ -43,12 +46,12 @@ services:
       KC_DB: oracle
       KC_DB_URL: jdbc:oracle:thin:@oracle-db:1521/FREEPDB1
       KC_DB_USERNAME: system
-      KC_DB_PASSWORD: oracle
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
       KC_HOSTNAME: localhost
       KC_HOSTNAME_STRICT: "false"
       KC_HTTP_ENABLED: "true"
       KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin123
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
     depends_on:
       oracle-db:
         condition: service_healthy
