@@ -16,11 +16,11 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8081/realms/mamae-contente
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/mamae-contente}
 
 keycloak:
   admin:
-    server-url: http://localhost:8081
+    server-url: ${KEYCLOAK_ADMIN_URL:http://localhost:8081}
     realm: mamae-contente
     client-id: mamae-contente-backend
     client-secret: ${KEYCLOAK_CLIENT_SECRET:placeholder}
