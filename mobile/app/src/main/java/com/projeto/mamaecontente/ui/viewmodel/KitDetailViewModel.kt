@@ -83,4 +83,16 @@ class KitDetailViewModel @Inject constructor(
                 .onFailure { onOperationError(it.message ?: "Erro ao entregar kit") }
         }
     }
+
+    fun deletarKit(kitId: Long, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            val current = _uiState.value
+            if (current is KitDetailUiState.Loaded) {
+                _uiState.value = current.copy(saving = true, error = null)
+            }
+            repository.deletar(kitId)
+                .onSuccess { onSuccess() }
+                .onFailure { onOperationError(it.message ?: "Erro ao excluir kit") }
+        }
+    }
 }

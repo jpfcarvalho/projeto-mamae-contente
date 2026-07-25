@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -76,6 +75,7 @@ fun KitDetailScreen(
     }
 
     var showItemDialog by remember { mutableStateOf(false) }
+    var showDeleteKitDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -183,6 +183,14 @@ fun KitDetailScreen(
                             )
                         }
                     }
+
+                    Spacer(Modifier.height(16.dp))
+                    OutlinedButton(
+                        onClick = { showDeleteKitDialog = true },
+                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                    ) {
+                        Text("Excluir Kit", color = MaterialTheme.colorScheme.error)
+                    }
                 }
 
                 if (showItemDialog) {
@@ -197,6 +205,23 @@ fun KitDetailScreen(
                 }
             }
         }
+    }
+
+    if (showDeleteKitDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteKitDialog = false },
+            title = { Text("Excluir Kit") },
+            text = { Text("Tem certeza que deseja excluir este kit? Esta ação não pode ser desfeita.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deletarKit(kitId) { navController.popBackStack() }
+                    showDeleteKitDialog = false
+                }) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteKitDialog = false }) { Text("Cancelar") }
+            }
+        )
     }
 }
 

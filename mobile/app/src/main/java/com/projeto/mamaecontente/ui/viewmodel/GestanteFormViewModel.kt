@@ -44,4 +44,13 @@ class GestanteFormViewModel @Inject constructor(
                 .onFailure { _uiState.value = GestanteFormUiState.Error(it.message ?: "Erro ao salvar") }
         }
     }
+
+    fun deletar(id: Long, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.value = GestanteFormUiState.Saving
+            repository.deletar(id)
+                .onSuccess { onSuccess() }
+                .onFailure { _uiState.value = GestanteFormUiState.Error(it.message ?: "Erro ao excluir") }
+        }
+    }
 }

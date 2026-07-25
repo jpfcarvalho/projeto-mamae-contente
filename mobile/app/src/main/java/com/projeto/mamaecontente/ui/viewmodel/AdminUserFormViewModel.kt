@@ -64,4 +64,14 @@ class AdminUserFormViewModel @Inject constructor(
             }
         }
     }
+
+    fun deleteUser(onSuccess: () -> Unit) {
+        val userId = currentUserId ?: return
+        viewModelScope.launch {
+            _uiState.value = AdminUserFormUiState.Saving
+            repository.deleteUser(userId)
+                .onSuccess { onSuccess() }
+                .onFailure { e -> _uiState.value = AdminUserFormUiState.Error(e.message ?: "Erro ao excluir") }
+        }
+    }
 }
