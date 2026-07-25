@@ -19,6 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -48,6 +49,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
+import com.projeto.mamaecontente.domain.model.ExtratoItem
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
@@ -109,6 +111,7 @@ fun CaixaDashboardScreen(
             }
             is CaixaUiState.Success -> {
                 val consolidado = state.consolidado
+                val extrato = state.extrato
                 Column(
                     modifier = Modifier
                         .padding(padding)
@@ -241,6 +244,34 @@ fun CaixaDashboardScreen(
                             )
                         }
                     }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                "Extrato",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            if (extrato.isEmpty()) {
+                                Text(
+                                    "Nenhuma movimentação encontrada.",
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                )
+                            } else {
+                                extrato.forEachIndexed { index, item ->
+                                    ExtratoRow(item)
+                                    if (index < extrato.lastIndex) {
+                                        Divider(modifier = Modifier.padding(vertical = 4.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
             is CaixaUiState.Error -> {
@@ -314,6 +345,38 @@ private fun PaymentRow(label: String, value: Double) {
             FormatUtils.formatarMoeda(value),
             fontWeight = FontWeight.SemiBold,
             fontSize = 16.sp
+        )
+    }
+}
+
+@Composable
+private fun ExtratoRow(item: ExtratoItem) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.descricao,
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item.data?.let {
+                    Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                }
+                item.formaPagamento?.let {
+                    Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                }
+            }
+        }
+        Text(
+            text = FormatUtils.formatarMoeda(item.valor),
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            color = if (item.tipo == "RECEITA") MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.error
         )
     }
 }
