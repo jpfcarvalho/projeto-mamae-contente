@@ -75,6 +75,7 @@ fun VendaListaScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = { DefaultTopAppBar(title = titulo, navController = navController) }
     ) { padding ->
         when (val state = uiState) {

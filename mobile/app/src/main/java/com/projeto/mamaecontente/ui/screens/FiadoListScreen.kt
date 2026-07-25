@@ -94,6 +94,7 @@ fun FiadoListScreen(
     var deleteFiadoId by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             DefaultTopAppBar(title = "Fiados", navController = navController)
         }
@@ -290,7 +291,7 @@ private fun FiadoCard(fiado: FiadoItem, onClick: () -> Unit, onQuitarClick: () -
             Button(
                 onClick = onQuitarClick,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))

@@ -111,7 +111,7 @@ fun VendaListagemScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text("Arrecadado: ${FormatUtils.formatarMoeda(totalArrecadado)}", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
+                                Text("Arrecadado: ${FormatUtils.formatarMoeda(totalArrecadado)}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                 Text("Pendente (Fiado): ${FormatUtils.formatarMoeda(totalPendente)}", color = Color.Red, fontSize = 12.sp)
                             }
                         }
@@ -151,7 +151,7 @@ fun VendaListagemScreen(
                     Text(FormatUtils.formatarMoeda(selectedVenda?.valorTotal ?: 0.0), 
                         fontWeight = FontWeight.ExtraBold, 
                         fontSize = 20.sp,
-                        color = Color(0xFF4CAF50)
+                        color = MaterialTheme.colorScheme.primary
                     )
                     
                     Divider()
@@ -206,7 +206,7 @@ fun VendaCard(venda: Venda, onQuitarClick: () -> Unit) {
                 Button(
                     onClick = onQuitarClick,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -219,7 +219,7 @@ fun VendaCard(venda: Venda, onQuitarClick: () -> Unit) {
 
 @Composable
 fun StatusPagamentoChip(status: StatusPagamento) {
-    val color = if (status == StatusPagamento.PAGO) Color(0xFF4CAF50) else Color.Red
+    val color = if (status == StatusPagamento.PAGO) MaterialTheme.colorScheme.primary else Color.Red
     Surface(
         color = color.copy(alpha = 0.1f),
         shape = MaterialTheme.shapes.small,

@@ -252,7 +252,7 @@ fun EventoCard(
                         StatusEventoBazar.OCORRENDO -> {
                             Button(
                                 onClick = onVendaClick,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) {
                                 Icon(Icons.Default.ShoppingCart, contentDescription = null)
                                 Spacer(Modifier.width(4.dp))
@@ -282,7 +282,7 @@ fun EventoCard(
 fun StatusChip(status: StatusEventoBazar) {
     val color = when (status) {
         StatusEventoBazar.AGENDADO -> Color.Blue
-        StatusEventoBazar.OCORRENDO -> Color(0xFF4CAF50)
+        StatusEventoBazar.OCORRENDO -> MaterialTheme.colorScheme.primary
         StatusEventoBazar.FINALIZADO -> Color.Gray
     }
     Surface(
