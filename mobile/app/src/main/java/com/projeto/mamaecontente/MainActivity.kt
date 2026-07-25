@@ -3,7 +3,7 @@ package com.projeto.mamaecontente
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.projeto.mamaecontente.ui.AppNavigation
+import com.projeto.mamaecontente.ui.navigation.AppNavigation
 import com.projeto.mamaecontente.ui.theme.MamaeContenteTheme
 import dagger.hilt.android.AndroidEntryPoint
 
