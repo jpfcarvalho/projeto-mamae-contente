@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.ui.Screen
+import com.projeto.mamaecontente.ui.components.AppLogo
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
 import com.projeto.mamaecontente.ui.viewmodel.GestanteListUiState
@@ -109,6 +110,8 @@ fun KitFormScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
         ) {
+            AppLogo(modifier = Modifier.height(100.dp).padding(bottom = 24.dp))
+
             SearchBar(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
