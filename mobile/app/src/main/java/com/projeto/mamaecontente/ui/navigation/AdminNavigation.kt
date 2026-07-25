@@ -38,7 +38,19 @@ fun AdminNavigation(onExit: () -> Unit) {
             NavHost(navController = navController, startDestination = adminBottomNavItems.first().route) {
                 composable(Screen.AdminUserList.route) {
                     val viewModel: AdminUserListViewModel = hiltViewModel()
-                    AdminUserListScreen(navController = navController, viewModel = viewModel)
+                    AdminUserListScreen(
+                        navController = navController,
+                        viewModel = viewModel,
+                        onUserClick = { userId -> navController.navigate("${Screen.AdminUserForm.route}/$userId") }
+                    )
+                }
+                composable(Screen.AdminPermissionsList.route) {
+                    val viewModel: AdminUserListViewModel = hiltViewModel()
+                    AdminUserListScreen(
+                        navController = navController,
+                        viewModel = viewModel,
+                        onUserClick = { userId -> navController.navigate("${Screen.AdminPermissions.route}/$userId") }
+                    )
                 }
                 composable(
                     route = "${Screen.AdminUserForm.route}/{userId}",

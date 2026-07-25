@@ -53,7 +53,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun AdminUserListScreen(
     navController: NavController,
-    viewModel: AdminUserListViewModel = hiltViewModel()
+    viewModel: AdminUserListViewModel = hiltViewModel(),
+    onUserClick: (String) -> Unit = { userId -> navController.navigate("${Screen.AdminUserForm.route}/$userId") }
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -152,7 +153,7 @@ fun AdminUserListScreen(
                                     Card(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clickable { navController.navigate("${Screen.AdminUserForm.route}/${user.id}") },
+                                            .clickable { onUserClick(user.id) },
                                         shape = MaterialTheme.shapes.large,
                                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
