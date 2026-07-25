@@ -20,21 +20,26 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,10 +47,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.DoacaoFinanceira
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.components.SearchBar
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoFinanceiraListUiState
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoFinanceiraListViewModel
 import com.projeto.mamaecontente.util.FormatUtils
+import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DoacaoFinanceiraListScreen(
     navController: NavController,
@@ -57,48 +65,101 @@ fun DoacaoFinanceiraListScreen(
     LaunchedEffect(Unit) { viewModel.carregarDoacoes() }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = { DefaultTopAppBar(title = "Doações Financeiras", navController = navController) }
     ) { padding ->
-        when (val state = uiState) {
-            is DoacaoFinanceiraListUiState.Loading -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            var searchQuery by remember { mutableStateOf("") }
+            var debouncedQuery by remember { mutableStateOf("") }
+
+            LaunchedEffect(searchQuery) {
+                delay(300)
+                debouncedQuery = searchQuery
             }
-            is DoacaoFinanceiraListUiState.Success -> {
-                val doacoes = state.doacoes
-                if (doacoes.isEmpty()) {
-                    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.VolunteerActivism, contentDescription = null,
-                                modifier = Modifier.size(64.dp),
-                                tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.3f))
-                            Spacer(Modifier.height(16.dp))
-                            Text("Nenhuma doação financeira encontrada.",
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f))
+
+            SearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = "Buscar doação..."
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            when (val state = uiState) {
+                is DoacaoFinanceiraListUiState.Loading -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+                is DoacaoFinanceiraListUiState.Success -> {
+                    val doacoes = state.doacoes
+
+                    val filteredDoacoes by remember {
+                        derivedStateOf {
+                            if (debouncedQuery.isBlank()) doacoes
+                            else doacoes.filter { d ->
+                                d.nomeDoador?.contains(debouncedQuery, ignoreCase = true) == true ||
+                                d.formaPagamento.displayName.contains(debouncedQuery, ignoreCase = true)
+                            }
                         }
                     }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize().padding(padding),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+
+                    val pullToRefreshState = rememberPullToRefreshState()
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .nestedScroll(pullToRefreshState.nestedScrollConnection)
                     ) {
-                        items(doacoes, key = { it.id ?: 0 }) { doacao ->
-                            DoacaoFinanceiraCard(
-                                doacao = doacao,
-                                onDeleteClick = { deleteId = doacao.id }
-                            )
+                        if (filteredDoacoes.isEmpty()) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.VolunteerActivism, contentDescription = null,
+                                        modifier = Modifier.size(64.dp),
+                                        tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.3f))
+                                    Spacer(Modifier.height(16.dp))
+                                    Text("Nenhuma doação financeira encontrada.",
+                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f))
+                                }
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(filteredDoacoes, key = { it.id ?: 0 }) { doacao ->
+                                    DoacaoFinanceiraCard(
+                                        doacao = doacao,
+                                        onDeleteClick = { deleteId = doacao.id }
+                                    )
+                                }
+                            }
                         }
+
+                        if (pullToRefreshState.isRefreshing) {
+                            LaunchedEffect(true) {
+                                viewModel.carregarDoacoes()
+                                if (pullToRefreshState.isRefreshing) {
+                                    pullToRefreshState.endRefresh()
+                                }
+                            }
+                        }
+
+                        PullToRefreshContainer(
+                            state = pullToRefreshState,
+                            modifier = Modifier.align(Alignment.TopCenter)
+                        )
                     }
                 }
-            }
-            is DoacaoFinanceiraListUiState.Error -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    Text(state.message, color = MaterialTheme.colorScheme.error)
+                is DoacaoFinanceiraListUiState.Error -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(state.message, color = MaterialTheme.colorScheme.error)
+                    }
                 }
+                else -> {}
             }
-            else -> {}
         }
     }
 
