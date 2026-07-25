@@ -7,6 +7,7 @@ import com.projeto.mamaecontente.domain.model.Gestante
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -24,7 +25,7 @@ class GestanteFormViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<GestanteFormUiState>(GestanteFormUiState.Idle)
-    val uiState: StateFlow<GestanteFormUiState> = _uiState
+    val uiState: StateFlow<GestanteFormUiState> = _uiState.asStateFlow()
 
     fun load(id: Long) {
         viewModelScope.launch {

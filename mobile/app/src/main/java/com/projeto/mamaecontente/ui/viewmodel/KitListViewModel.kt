@@ -7,10 +7,12 @@ import com.projeto.mamaecontente.domain.model.Kit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed class KitListUiState {
+    object Idle : KitListUiState()
     object Loading : KitListUiState()
     data class Success(val list: List<Kit>) : KitListUiState()
     data class Error(val message: String) : KitListUiState()
@@ -21,8 +23,8 @@ class KitListViewModel @Inject constructor(
     private val repository: KitRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<KitListUiState>(KitListUiState.Loading)
-    val uiState: StateFlow<KitListUiState> = _uiState
+    private val _uiState = MutableStateFlow<KitListUiState>(KitListUiState.Idle)
+    val uiState: StateFlow<KitListUiState> = _uiState.asStateFlow()
 
     fun load() {
         viewModelScope.launch {

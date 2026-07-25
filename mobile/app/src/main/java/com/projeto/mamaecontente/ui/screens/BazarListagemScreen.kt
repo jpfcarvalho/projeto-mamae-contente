@@ -113,8 +113,8 @@ fun BazarListagemScreen(
                         CircularProgressIndicator()
                     }
                 }
-                is BazarUiState.SuccessList -> {
-                    val eventos = (uiState as BazarUiState.SuccessList).eventos
+                is BazarUiState.Success -> {
+                    val eventos = (uiState as BazarUiState.Success).eventos
 
                     val filteredEventos by remember {
                         derivedStateOf {

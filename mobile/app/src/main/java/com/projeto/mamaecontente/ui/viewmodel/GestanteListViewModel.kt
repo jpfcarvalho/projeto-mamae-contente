@@ -7,10 +7,12 @@ import com.projeto.mamaecontente.domain.model.Gestante
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed class GestanteListUiState {
+    object Idle : GestanteListUiState()
     object Loading : GestanteListUiState()
     data class Success(val list: List<Gestante>) : GestanteListUiState()
     data class Error(val message: String) : GestanteListUiState()
@@ -21,8 +23,8 @@ class GestanteListViewModel @Inject constructor(
     private val repository: GestanteRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<GestanteListUiState>(GestanteListUiState.Loading)
-    val uiState: StateFlow<GestanteListUiState> = _uiState
+    private val _uiState = MutableStateFlow<GestanteListUiState>(GestanteListUiState.Idle)
+    val uiState: StateFlow<GestanteListUiState> = _uiState.asStateFlow()
 
     fun load() {
         viewModelScope.launch {

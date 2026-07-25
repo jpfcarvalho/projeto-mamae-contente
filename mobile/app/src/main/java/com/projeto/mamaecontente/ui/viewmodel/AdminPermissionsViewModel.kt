@@ -6,10 +6,12 @@ import com.projeto.mamaecontente.data.repository.AdminRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed class AdminPermissionsUiState {
+    object Idle : AdminPermissionsUiState()
     object Loading : AdminPermissionsUiState()
     data class Loaded(val selectedRoles: List<String>) : AdminPermissionsUiState()
     object Saving : AdminPermissionsUiState()
@@ -21,8 +23,8 @@ class AdminPermissionsViewModel @Inject constructor(
     private val repository: AdminRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<AdminPermissionsUiState>(AdminPermissionsUiState.Loading)
-    val uiState: StateFlow<AdminPermissionsUiState> = _uiState
+    private val _uiState = MutableStateFlow<AdminPermissionsUiState>(AdminPermissionsUiState.Idle)
+    val uiState: StateFlow<AdminPermissionsUiState> = _uiState.asStateFlow()
 
     private var currentUserId: String? = null
 

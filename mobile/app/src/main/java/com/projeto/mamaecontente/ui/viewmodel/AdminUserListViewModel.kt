@@ -7,10 +7,12 @@ import com.projeto.mamaecontente.domain.model.AdminUser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed class AdminUserListUiState {
+    object Idle : AdminUserListUiState()
     object Loading : AdminUserListUiState()
     data class Success(val users: List<AdminUser>) : AdminUserListUiState()
     data class Error(val message: String) : AdminUserListUiState()
@@ -21,8 +23,8 @@ class AdminUserListViewModel @Inject constructor(
     private val repository: AdminRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<AdminUserListUiState>(AdminUserListUiState.Loading)
-    val uiState: StateFlow<AdminUserListUiState> = _uiState
+    private val _uiState = MutableStateFlow<AdminUserListUiState>(AdminUserListUiState.Idle)
+    val uiState: StateFlow<AdminUserListUiState> = _uiState.asStateFlow()
 
     fun loadUsers() {
         viewModelScope.launch {

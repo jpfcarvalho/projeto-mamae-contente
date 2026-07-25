@@ -6,6 +6,7 @@ import com.projeto.mamaecontente.data.repository.KitRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,7 +23,7 @@ class KitCriarViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<KitCriarUiState>(KitCriarUiState.Idle)
-    val uiState: StateFlow<KitCriarUiState> = _uiState
+    val uiState: StateFlow<KitCriarUiState> = _uiState.asStateFlow()
 
     fun criar(gestanteId: Long) {
         viewModelScope.launch {

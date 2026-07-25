@@ -9,6 +9,7 @@ import com.projeto.mamaecontente.domain.model.UpdateUserRequest
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -26,7 +27,7 @@ class AdminUserFormViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<AdminUserFormUiState>(AdminUserFormUiState.Idle)
-    val uiState: StateFlow<AdminUserFormUiState> = _uiState
+    val uiState: StateFlow<AdminUserFormUiState> = _uiState.asStateFlow()
 
     private var currentUserId: String? = null
 

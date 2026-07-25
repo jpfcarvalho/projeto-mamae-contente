@@ -88,6 +88,7 @@ fun KitDetailScreen(
         }
     ) { paddingValues ->
         when (val state = uiState) {
+            is KitDetailUiState.Idle -> {}
             is KitDetailUiState.Loading -> {
                 Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()

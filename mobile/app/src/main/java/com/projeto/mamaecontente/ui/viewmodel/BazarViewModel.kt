@@ -18,7 +18,7 @@ import javax.inject.Inject
 sealed class BazarUiState {
     object Idle : BazarUiState()
     object Loading : BazarUiState()
-    data class SuccessList(val eventos: List<EventoBazar>) : BazarUiState()
+    data class Success(val eventos: List<EventoBazar>) : BazarUiState()
     data class Error(val message: String) : BazarUiState()
 }
 
@@ -47,7 +47,7 @@ class BazarViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = BazarUiState.Loading
             repository.getEventos()
-                .onSuccess { _uiState.value = BazarUiState.SuccessList(it) }
+                .onSuccess { _uiState.value = BazarUiState.Success(it) }
                 .onFailure { _uiState.value = BazarUiState.Error(it.message ?: "Erro ao carregar eventos") }
         }
     }
