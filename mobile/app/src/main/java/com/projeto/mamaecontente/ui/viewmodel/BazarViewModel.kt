@@ -39,10 +39,6 @@ class BazarViewModel @Inject constructor(
     private val _events = MutableSharedFlow<BazarEvent>()
     val events: SharedFlow<BazarEvent> = _events.asSharedFlow()
 
-    fun resetState() {
-        _uiState.value = BazarUiState.Idle
-    }
-
     fun getEventos() {
         viewModelScope.launch {
             _uiState.value = BazarUiState.Loading

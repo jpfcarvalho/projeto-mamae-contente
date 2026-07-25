@@ -65,7 +65,6 @@ import com.projeto.mamaecontente.ui.components.CustomTextField
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.viewmodel.VendaUiState
 import com.projeto.mamaecontente.ui.viewmodel.VendaViewModel
-import com.projeto.mamaecontente.util.CurrencyUtils
 import com.projeto.mamaecontente.util.FormatUtils
 
 @OptIn(ExperimentalMaterial3Api::class)

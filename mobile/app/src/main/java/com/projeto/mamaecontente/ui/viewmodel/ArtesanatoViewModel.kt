@@ -46,10 +46,6 @@ class ArtesanatoViewModel @Inject constructor(
     private val _events = MutableSharedFlow<ArtesanatoEvent>()
     val events: SharedFlow<ArtesanatoEvent> = _events.asSharedFlow()
 
-    fun resetState() {
-        _uiState.value = ArtesanatoUiState.Idle
-    }
-
     fun getArtesanatos() {
         viewModelScope.launch {
             _uiState.value = ArtesanatoUiState.Loading

@@ -46,10 +46,6 @@ class DoacaoViewModel @Inject constructor(
     private val _events = MutableSharedFlow<DoacaoEvent>()
     val events: SharedFlow<DoacaoEvent> = _events.asSharedFlow()
 
-    fun resetState() {
-        _uiState.value = DoacaoUiState.Idle
-    }
-
     fun getDoacoes(categoria: String? = null, tamanho: Tamanho? = null) {
         viewModelScope.launch {
             _uiState.value = DoacaoUiState.Loading
