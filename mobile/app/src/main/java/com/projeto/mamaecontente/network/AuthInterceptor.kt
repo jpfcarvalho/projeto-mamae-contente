@@ -9,6 +9,7 @@ import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.nio.charset.Charset
 
 class AuthInterceptor : Interceptor {
 
@@ -29,11 +30,10 @@ class AuthInterceptor : Interceptor {
         val response = chain.proceed(authenticatedRequest)
 
         if (response.code == 401 && AuthManager.getRefreshToken() != null) {
-            response.close()
-
             synchronized(lock) {
                 val currentToken = AuthManager.getAccessToken()
                 if (currentToken != token) {
+                    response.close()
                     return chain.proceed(
                         originalRequest.newBuilder()
                             .header("Authorization", "Bearer $currentToken")
@@ -43,6 +43,7 @@ class AuthInterceptor : Interceptor {
 
                 val success = doRefresh()
                 if (success) {
+                    response.close()
                     val newToken = AuthManager.getAccessToken()
                     return chain.proceed(
                         originalRequest.newBuilder()
@@ -58,7 +59,6 @@ class AuthInterceptor : Interceptor {
         }
 
         if (response.code == 403) {
-            response.close()
             AuthManager.clearTokens()
             AuthManager.emitLogout()
         }
@@ -79,7 +79,7 @@ class AuthInterceptor : Interceptor {
                     "&client_id=mamae-contente-mobile" +
                     "&refresh_token=${URLEncoder.encode(refreshToken, "UTF-8")}"
 
-            OutputStreamWriter(connection.outputStream).use { it.write(body) }
+            OutputStreamWriter(connection.outputStream, Charset.forName("UTF-8")).use { it.write(body) }
 
             if (connection.responseCode == 200) {
                 val response = connection.inputStream.bufferedReader().readText()
