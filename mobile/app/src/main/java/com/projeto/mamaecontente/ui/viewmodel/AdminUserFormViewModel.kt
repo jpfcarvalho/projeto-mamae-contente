@@ -75,4 +75,16 @@ class AdminUserFormViewModel @Inject constructor(
                 .onFailure { e -> _uiState.value = AdminUserFormUiState.Error(e.message ?: "Erro ao excluir") }
         }
     }
+
+    fun resetPassword(newPassword: String, onSuccess: () -> Unit) {
+        val userId = currentUserId ?: return
+        viewModelScope.launch {
+            _uiState.value = AdminUserFormUiState.Saving
+            repository.resetPassword(userId, newPassword)
+                .onSuccess { onSuccess() }
+                .onFailure { e ->
+                    _uiState.value = AdminUserFormUiState.Error(e.message ?: "Erro ao redefinir senha")
+                }
+        }
+    }
 }
