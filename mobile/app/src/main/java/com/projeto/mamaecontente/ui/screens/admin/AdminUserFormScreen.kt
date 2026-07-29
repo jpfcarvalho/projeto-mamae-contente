@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.ui.screens.admin
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +54,10 @@ fun AdminUserFormScreen(
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var emailError by remember { mutableStateOf(false) }
+    var passwordError by remember { mutableStateOf(false) }
+    var confirmPasswordError by remember { mutableStateOf(false) }
+    var showResetPasswordDialog by remember { mutableStateOf(false) }
 
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -104,15 +109,46 @@ fun AdminUserFormScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     CustomTextField(value = sobrenome, onValueChange = { sobrenome = it }, label = "Sobrenome")
                     Spacer(modifier = Modifier.height(16.dp))
-                    CustomTextField(value = email, onValueChange = { email = it }, label = "E-mail")
+                    CustomTextField(
+                        value = email,
+                        onValueChange = {
+                            email = it
+                            emailError = it.isNotBlank() && !it.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"))
+                        },
+                        label = "E-mail",
+                        isError = emailError,
+                        errorMessage = if (emailError) "Email inválido" else null
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
 
                     if (!isEditing) {
                         CustomTextField(value = username, onValueChange = { username = it }, label = "Usuário")
                         Spacer(modifier = Modifier.height(16.dp))
-                        CustomTextField(value = password, onValueChange = { password = it }, label = "Senha")
+                        CustomTextField(
+                            value = password,
+                            onValueChange = {
+                                password = it
+                                passwordError = it.isNotBlank() && confirmPassword.isNotBlank() && it != confirmPassword
+                                confirmPasswordError = confirmPassword.isNotBlank() && it != confirmPassword
+                            },
+                            label = "Senha",
+                            visualTransformation = PasswordVisualTransformation(),
+                            isError = passwordError,
+                            errorMessage = if (passwordError) "Senhas não conferem" else null
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
-                        CustomTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, label = "Confirmar Senha")
+                        CustomTextField(
+                            value = confirmPassword,
+                            onValueChange = {
+                                confirmPassword = it
+                                confirmPasswordError = it.isNotBlank() && password != it
+                                passwordError = password.isNotBlank() && password != it
+                            },
+                            label = "Confirmar Senha",
+                            visualTransformation = PasswordVisualTransformation(),
+                            isError = confirmPasswordError,
+                            errorMessage = if (confirmPasswordError) "Senhas não conferem" else null
+                        )
                     }
                 }
             }
@@ -137,6 +173,13 @@ fun AdminUserFormScreen(
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
                     Text("Excluir Voluntário", color = MaterialTheme.colorScheme.error)
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedButton(
+                    onClick = { showResetPasswordDialog = true },
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Text("Redefinir Senha")
                 }
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -165,6 +208,56 @@ fun AdminUserFormScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (showResetPasswordDialog) {
+        var newPassword by remember { mutableStateOf("") }
+        var newConfirm by remember { mutableStateOf("") }
+        var mismatchError by remember { mutableStateOf(false) }
+
+        AlertDialog(
+            onDismissRequest = { showResetPasswordDialog = false },
+            title = { Text("Redefinir Senha") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CustomTextField(
+                        value = newPassword,
+                        onValueChange = {
+                            newPassword = it
+                            mismatchError = newConfirm.isNotBlank() && it != newConfirm
+                        },
+                        label = "Nova Senha",
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = mismatchError,
+                        errorMessage = if (mismatchError) "Senhas não conferem" else null
+                    )
+                    CustomTextField(
+                        value = newConfirm,
+                        onValueChange = {
+                            newConfirm = it
+                            mismatchError = newPassword.isNotBlank() && it != newPassword
+                        },
+                        label = "Confirmar Senha",
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = mismatchError,
+                        errorMessage = if (mismatchError) "Senhas não conferem" else null
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.resetPassword(newPassword) {
+                            showResetPasswordDialog = false
+                        }
+                    },
+                    enabled = newPassword.isNotBlank() && newPassword == newConfirm
+                ) { Text("Redefinir") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetPasswordDialog = false }) { Text("Cancelar") }
             }
         )
     }
