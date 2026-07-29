@@ -23,7 +23,7 @@ interface AdminApiService {
     suspend fun deleteUser(@Path("id") id: String): Response<Void>
 
     @PUT("api/admin/users/{id}/roles")
-    suspend fun assignRoles(@Path("id") id: String, @Body body: Map<String, List<String>>): Response<Void>
+    suspend fun assignRoles(@Path("id") id: String, @Body body: Map<String, @JvmSuppressWildcards List<String>>): Response<Void>
 
     @PUT("api/admin/users/{id}/reset-password")
     suspend fun resetPassword(@Path("id") id: String, @Body body: Map<String, String>): Response<Void>
