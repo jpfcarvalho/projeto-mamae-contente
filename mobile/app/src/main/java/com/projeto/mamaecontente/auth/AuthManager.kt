@@ -40,6 +40,14 @@ object AuthManager {
         )
     }
 
+    fun updateTokens(accessToken: String, refreshToken: String?) {
+        prefs.edit()
+            .putString(KEY_ACCESS_TOKEN, accessToken)
+            .putString(KEY_REFRESH_TOKEN, refreshToken)
+            .apply()
+        cachedRoles = extractRoles(accessToken)
+    }
+
     fun saveTokens(accessToken: String, refreshToken: String?, expiresIn: Long) {
         prefs.edit()
             .putString(KEY_ACCESS_TOKEN, accessToken)
