@@ -45,11 +45,25 @@ object AuthManager {
         }
     }
 
-    fun updateTokens(accessToken: String, refreshToken: String?) {
-        prefs.edit()
+    internal fun initForTest(testPrefs: SharedPreferences) {
+        prefs = testPrefs
+        cachedRoles = if (isLoggedIn()) {
+            getAccessToken()?.let { extractRoles(it) } ?: emptyList()
+        } else {
+            emptyList()
+        }
+    }
+
+    fun updateTokens(accessToken: String, refreshToken: String?, expiresIn: Long? = null) {
+        val editor = prefs.edit()
             .putString(KEY_ACCESS_TOKEN, accessToken)
-            .putString(KEY_REFRESH_TOKEN, refreshToken)
-            .apply()
+        if (!refreshToken.isNullOrEmpty()) {
+            editor.putString(KEY_REFRESH_TOKEN, refreshToken)
+        }
+        if (expiresIn != null && expiresIn > 0) {
+            editor.putLong(KEY_EXPIRES_AT, System.currentTimeMillis() + (expiresIn * 1000))
+        }
+        editor.apply()
         cachedRoles = extractRoles(accessToken)
     }
 

@@ -8,7 +8,7 @@ on:
 
 jobs:
   backend:
-    name: Backend (Java 21 / Maven)
+    name: Backend (Java 21 / Maven + JaCoCo)
     runs-on: ubuntu-latest
 
     steps:
@@ -21,12 +21,19 @@ jobs:
         distribution: 'temurin'
         cache: maven
 
-    - name: Build and Test with Maven
+    - name: Build, Test and Coverage Gate (Maven + JaCoCo)
       working-directory: backend
       run: mvn verify -DskipTests=false
 
+    - name: Upload Backend JaCoCo Report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: backend-jacoco-report
+        path: backend/target/site/jacoco/
+
   mobile:
-    name: Mobile (Android / Gradle)
+    name: Mobile (Android / Gradle + JaCoCo)
     runs-on: ubuntu-latest
 
     steps:
@@ -43,8 +50,15 @@ jobs:
       with:
         gradle-home-cache-cleanup: true
 
-    - name: Unit Tests & DevDebug Build
+    - name: Unit Tests, Coverage Report & DevDebug Build
       working-directory: mobile
       run: |
         chmod +x ./gradlew
-        ./gradlew testDevDebugUnitTest assembleDevDebug --no-daemon
+        ./gradlew testDevDebugUnitTest jacocoTestDevDebugUnitTestReport assembleDevDebug --no-daemon
+
+    - name: Upload Mobile JaCoCo Report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: mobile-jacoco-report
+        path: mobile/app/build/reports/jacoco/jacocoTestDevDebugUnitTestReport/

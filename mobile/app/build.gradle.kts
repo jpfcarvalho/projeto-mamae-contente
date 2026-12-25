@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.jetbrains.kotlin.android)
     alias(libs.plugins.kotlin.kapt)
     alias(libs.plugins.hilt.android)
+    jacoco
+}
+
+jacoco {
+    toolVersion = "0.8.12"
 }
 
 android {
@@ -113,4 +118,45 @@ dependencies {
 
     // Auth
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+}
+
+tasks.register<JacocoReport>("jacocoTestDevDebugUnitTestReport") {
+    dependsOn("testDevDebugUnitTest")
+
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+
+    val fileFilter = listOf(
+        "**/R.class",
+        "**/R$*.class",
+        "**/BuildConfig.*",
+        "**/Manifest*.*",
+        "**/*Test*.*",
+        "android/**/*.*",
+        "**/*_Factory.*",
+        "**/*_MembersInjector.*",
+        "**/*Hilt*.*",
+        "**/Dagger*.*",
+        "**/hilt_aggregated_deps/**",
+        "**/*ComposableSingletons*.*",
+        "**/ui/screens/**",
+        "**/ui/components/**",
+        "**/ui/navigation/**",
+        "**/ui/theme/**"
+    )
+
+    val kotlinClasses = fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/devDebug")) {
+        exclude(fileFilter)
+    }
+    val javaClasses = fileTree(layout.buildDirectory.dir("intermediates/javac/devDebug/classes")) {
+        exclude(fileFilter)
+    }
+
+    classDirectories.setFrom(files(kotlinClasses, javaClasses))
+    sourceDirectories.setFrom(files("$projectDir/src/main/java"))
+    executionData.setFrom(fileTree(layout.buildDirectory) {
+        include("outputs/unit_test_code_coverage/devDebugUnitTest/testDevDebugUnitTest.exec", "jacoco/testDevDebugUnitTest.exec")
+    })
 }

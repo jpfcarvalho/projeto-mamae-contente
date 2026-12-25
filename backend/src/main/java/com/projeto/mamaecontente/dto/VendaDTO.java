@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.dto;
 
 import com.projeto.mamaecontente.model.enums.FormaPagamento;
 import com.projeto.mamaecontente.model.enums.StatusPagamento;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
@@ -21,6 +22,6 @@ public record VendaDTO(
     Long eventoId,
     String eventoNome,
     @NotEmpty(message = "A venda deve conter pelo menos um item")
-    List<ItemVendaRequestDTO> itens
+    List<@NotNull(message = "Item da venda não pode ser nulo") @Valid ItemVendaRequestDTO> itens
 ) {
 }

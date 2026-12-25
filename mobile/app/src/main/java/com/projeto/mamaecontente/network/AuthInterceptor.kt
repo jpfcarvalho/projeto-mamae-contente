@@ -89,9 +89,10 @@ class AuthInterceptor : Interceptor {
 
                 val newAccessToken = map["access_token"] as? String ?: ""
                 val newRefreshToken = map["refresh_token"] as? String
+                val expiresIn = (map["expires_in"] as? Number)?.toLong() ?: 300L
 
                 if (newAccessToken.isNotEmpty()) {
-                    AuthManager.updateTokens(newAccessToken, newRefreshToken)
+                    AuthManager.updateTokens(newAccessToken, newRefreshToken, expiresIn)
                     true
                 } else {
                     false

@@ -1,40 +1,47 @@
-# Lista de Requisitos - Projeto Mamãe Contente
-**Versão:** 1.0  
-**Status:** Em Aprovação  
-**Última Atualização:** 27/12/2025  
+# Lista de Requisitos — Projeto Mamãe Contente
+
+**Versão:** 2.0  
+**Status:** Ativo (Documento Vivo)  
+**Última Atualização:** 25/12/2026
 
 ## 1. Visão Geral
-O sistema tem como objetivo gerenciar o estoque de itens para venda (Bazar) para arrecadação de fundos, bem como gerenciar o recebimento de doações, cadastro de mães beneficiárias e a montagem de kits para distribuição.
+O **Projeto Mamãe Contente** é um sistema fullstack (Backend Java 21 / Spring Boot 3.4 + Mobile Android Kotlin / Jetpack Compose) destinado à gestão operacional de uma ONG de apoio a gestantes e bebês, dividido em 3 contextos delimitados (**Comercial**, **ONG** e **Administração**).
 
 ## 2. Requisitos Funcionais (RF)
 
-| ID | Módulo | Descrição do Requisito | Prioridade |
-| :--- | :--- | :--- | :--- |
-| **RF001** | **Autenticação** | O sistema deve permitir o login de voluntários/administradores via e-mail e senha. | Alta |
-| **RF002** | **Bazar** | O sistema deve permitir o cadastro de itens de artesanato (CRUD), contendo: Nome, Foto, Categoria, Preço e Quantidade. | Alta |
-| **RF003** | **Bazar** | O sistema deve permitir visualizar a listagem de itens do bazar com seus respectivos preços. | Alta |
-| **RF004** | **Doação** | O sistema deve permitir o cadastro de itens recebidos para doação (CRUD), contendo: Nome, Foto, Categoria, Tamanho, Gênero (M/F/U) e Quantidade. *Nota: Não possui preço.* | Alta |
-| **RF005** | **Doação** | O sistema deve permitir filtrar o estoque de doações por categoria (ex: Fraldas, Roupas) e tamanho (ex: RN, P, M). | Média |
-| **RF006** | **Beneficiários** | O sistema deve permitir o cadastro de mães beneficiárias, contendo: Nome, Endereço, Contato e **Data Prevista do Parto/Idade do Bebê**. | Alta |
-| **RF007** | **Kits** | O sistema deve permitir a criação de um "Kit de Doação" vinculado a uma mãe beneficiária específica. | Média |
-| **RF008** | **Kits** | O sistema deve permitir adicionar itens do estoque de doações para dentro de um Kit, validando a disponibilidade da quantidade. | Média |
-| **RF009** | **Kits** | Ao finalizar/entregar um Kit, o sistema deve dar baixa automaticamente na quantidade dos itens no estoque de doações. | Alta |
-| **RF010** | **Relatórios** | O sistema deve apresentar um dashboard simples na tela inicial com atalhos para os módulos e resumo de pendências. | Baixa |
+| ID | Módulo | Descrição do Requisito | Prioridade | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **RF001** | **Autenticação** | Login de voluntários e administradores via Keycloak 26 (OAuth2/JWT) com renovação automática de token (`refresh_token`) e controle de acesso por roles (`ADMIN`, `COMERCIAL_*`, `ONG_*`). | Alta | Implementado |
+| **RF002** | **Comercial** | CRUD completo de itens de **Artesanato** (nome, descrição, preço não negativo, quantidade em estoque e imagem no Cloudinary). | Alta | Implementado |
+| **RF003** | **Comercial** | Gestão de **Eventos de Bazar** (`AGENDADO`, `OCORRENDO`, `FINALIZADO`) com controle de ciclo de vida e histórico de vendas por evento. | Alta | Implementado |
+| **RF004** | **ONG** | CRUD completo de **Itens de Doação** (nome, categoria, tamanho `RN`/`P`/`M`/`G`/`ANO_1`/`NAO_SE_APLICA`, gênero `M`/`F`/`U`, quantidade em estoque e imagem). *Sem valor comercial.* | Alta | Implementado |
+| **RF005** | **ONG** | Filtrar o estoque de doações por categoria, tamanho e gênero diretamente na interface mobile, com busca integrada à paginação. | Média | Parcial (Fase 1/2) |
+| **RF006** | **ONG** | CRUD completo de **Gestantes beneficiárias** (nome, endereço, contato, data prevista do parto com seletor `dd/MM/yyyy`, observações) e visualização do histórico de kits recebidos. | Alta | Parcial (Fase 2) |
+| **RF007** | **ONG** | Criação e gestão de **Kits de Enxoval** vinculados a uma gestante, incluindo dados opcionais do bebê (`nomeBebe`, `dataNascimento`) e status (`MONTAGEM`, `ENTREGUE`). | Alta | Parcial (Fase 2) |
+| **RF008** | **ONG** | Adicionar/remover itens de doação em um Kit via seletor pesquisável com saldo visível, validando estoque disponível. | Alta | Parcial (Fase 2) |
+| **RF009** | **ONG** | Baixa automática de estoque de doações ao alocar itens no Kit, bloqueio de entrega de kit vazio e confirmação explícita de entrega irreversível. | Alta | Implementado (UX Fase 2) |
+| **RF010** | **Comercial** | **PDV (Bazar e Venda Avulsa):** carrinho com validação de estoque, edição de preço praticado (não negativo), seleção de forma de pagamento (`PIX`, `DINHEIRO`, `DEBITO`, `CREDITO`) e status (`PAGO`, `PENDENTE`/Fiado). | Alta | Implementado |
+| **RF011** | **Comercial** | **Gestão de Fiados:** listagem de vendas pendentes, quitação total ou parcial (`valorPago`) e estorno/exclusão com reposição de estoque. | Alta | Implementado |
+| **RF012** | **Comercial** | **Caixa e Doações Financeiras:** registro de doações financeiras, dashboard consolidado (total geral, bazar, vendas avulsas, doações, por forma de pagamento, fiados pendentes) e extrato de movimentações. | Alta | Implementado |
+| **RF013** | **Administração** | Gestão de usuários (criar, editar, excluir, redefinir senha) e atribuição granular de permissões por grupo via Keycloak Admin API. | Alta | Implementado |
+| **RF014** | **Dashboard** | Tela inicial por módulo com atalhos rápidos, indicadores de pendências e alertas de estoque baixo. | Média | Implementado (Evolução Fase 1) |
+| **RF015** | **Comercial (Offline)** | **PDV Offline-First com Sincronização Automática:** permitir registrar vendas no bazar sem conectividade de rede (persistência local + Outbox), garantindo idempotência (`client_request_id`), controle de concorrência de estoque e sincronização automática ao reconectar sem perda nem duplicação de vendas. | Alta | Planejado (Fase 3) |
 
 ## 3. Requisitos Não Funcionais (RNF)
 
 | ID | Categoria | Descrição do Requisito | Prioridade |
 | :--- | :--- | :--- | :--- |
-| **RNF001** | **Usabilidade** | A interface móvel deve priorizar elementos grandes e de fácil toque, seguindo as cores da identidade visual (tons terrosos/pastel). | Alta |
-| **RNF002** | **Desempenho** | A listagem de produtos (com imagens) deve utilizar paginação ou "lazy loading" para não consumir dados excessivos do usuário. | Média |
-| **RNF003** | **Plataforma** | O aplicativo móvel (Front-end) deve ser desenvolvido em **Kotlin** (Android Nativo/Compose) suportando Android 8.0+. | Alta |
-| **RNF004** | **Arquitetura** | O Back-end deve ser desenvolvido em **Java (Spring Boot)**, estruturado preferencialmente como Monólito Modular. | Alta |
-| **RNF005** | **Persistência** | Os dados devem ser armazenados em banco relacional **PostgreSQL**. | Alta |
-| **RNF006** | **Segurança** | As senhas dos usuários devem ser armazenadas com hash (ex: BCrypt), nunca em texto plano. | Alta |
-| **RNF007** | **Conectividade** | O aplicativo requer conexão com a internet para sincronizar dados (operação online-first). | Média |
+| **RNF001** | **Usabilidade & Acessibilidade** | Interface móvel em Material 3 com identidade visual terrosa/pastel, alvos de toque ≥ `48dp`, contraste WCAG AA e mensagens claras em português. | Alta |
+| **RNF002** | **Desempenho & Paginação** | Todas as listagens de API e Mobile devem suportar paginação real (*infinite scroll* / `PageResponse<T>`), sem truncar registros na página 0. | Alta |
+| **RNF003** | **Plataforma Mobile** | Aplicativo Android nativo em **Kotlin** + **Jetpack Compose** + **Hilt** + **Retrofit**, suportando Android 8.0+ (API 26+). | Alta |
+| **RNF004** | **Arquitetura Backend** | **Java 21** + **Spring Boot 3.4** estruturado como Monólito Modular, com separação limpa Controller → Service → Repository e validação de contrato DTO. | Alta |
+| **RNF005** | **Persistência** | Banco relacional **Oracle Free 23c** (`FREEPDB1`) com versionamento obrigatório via **Flyway** (`V1`–`Vn`). | Alta |
+| **RNF006** | **Segurança & RBAC** | Autenticação federada via **Keycloak 26** (OAuth2/JWT), armazenamento seguro de tokens no Mobile (`EncryptedSharedPreferences`) e testes explícitos de RBAC por perfil. | Alta |
+| **RNF007** | **Conectividade & Resiliência** | Operação online-first nos módulos administrativos/ONG e **offline-first resiliente no PDV** (Fase 3) com fila de sincronização idempotente. | Alta |
+| **RNF008** | **Qualidade & CI/CD** | Cobertura de testes automatizados medida via **JaCoCo** no Backend (gate mínimo de linha na pipeline) e no Mobile (relatório automático no CI com gate progressivo) em todo Pull Request. | Alta |
 
 ## 4. Glossário do Domínio
 
-* **Bazar:** Setor responsável pela venda de produtos para arrecadar fundos.
-* **Doação (Estoque):** Itens recebidos que **não** possuem valor comercial e serão repassados gratuitamente.
-* **Kit:** Conjunto agrupado de itens de doação destinado a uma única mãe/bebê.
+* **Comercial (Bazar/PDV):** Setor responsável pela confecção/venda de artesanatos, controle de eventos de bazar, fiados, doações financeiras e caixa para arrecadação de fundos.
+* **ONG (Doações/Kits):** Setor responsável pelo estoque gratuito de itens doados, cadastro de gestantes beneficiárias e montagem/entrega de kits de enxoval.
+* **Administração:** Gestão de voluntários, senhas e permissões granulares de acesso no Keycloak.
