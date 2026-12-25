@@ -32,7 +32,7 @@ fun AdminNavigation(onExit: () -> Unit) {
     val navController = rememberNavController()
 
     Scaffold(
-        bottomBar = { BottomNavBar(navController = navController, items = adminBottomNavItems, startRoute = adminBottomNavItems.first().route) }
+        bottomBar = { BottomNavBar(navController = navController, items = adminBottomNavItems, startRoute = adminBottomNavItems.first().route, onExit = onExit) }
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             NavHost(navController = navController, startDestination = adminBottomNavItems.first().route) {

@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.network
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.projeto.mamaecontente.auth.AuthEndpoints
 import com.projeto.mamaecontente.auth.AuthManager
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -58,18 +59,13 @@ class AuthInterceptor : Interceptor {
             }
         }
 
-        if (response.code == 403) {
-            AuthManager.clearTokens()
-            AuthManager.emitLogout()
-        }
-
         return response
     }
 
     private fun doRefresh(): Boolean {
         return try {
             val refreshToken = AuthManager.getRefreshToken() ?: return false
-            val url = URL("http://10.0.2.2:8081/realms/mamae-contente/protocol/openid-connect/token")
+            val url = URL(AuthEndpoints.TOKEN_URL)
             val connection = url.openConnection() as HttpURLConnection
             connection.requestMethod = "POST"
             connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")

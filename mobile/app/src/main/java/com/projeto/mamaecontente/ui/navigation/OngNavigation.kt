@@ -39,7 +39,7 @@ fun OngNavigation(
     val navController = rememberNavController()
 
     Scaffold(
-        bottomBar = { BottomNavBar(navController = navController, items = ongBottomNavItems, startRoute = ongBottomNavItems.first().route) }
+        bottomBar = { BottomNavBar(navController = navController, items = ongBottomNavItems, startRoute = ongBottomNavItems.first().route, onExit = onExit) }
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             NavHost(navController = navController, startDestination = ongBottomNavItems.first().route) {

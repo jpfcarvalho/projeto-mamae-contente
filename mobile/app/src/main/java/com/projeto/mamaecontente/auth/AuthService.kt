@@ -13,7 +13,6 @@ import java.net.URLEncoder
 object AuthService {
     private var appContext: Context? = null
 
-    private const val TOKEN_URL = "http://10.0.2.2:8081/realms/mamae-contente/protocol/openid-connect/token"
     private const val CLIENT_ID = "mamae-contente-mobile"
 
     fun init(context: Context) {
@@ -23,7 +22,7 @@ object AuthService {
     suspend fun login(username: String, password: String) {
         withContext(Dispatchers.IO) {
             try {
-                val url = URL(TOKEN_URL)
+                val url = URL(AuthEndpoints.TOKEN_URL)
                 val connection = url.openConnection() as HttpURLConnection
                 connection.requestMethod = "POST"
                 connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")

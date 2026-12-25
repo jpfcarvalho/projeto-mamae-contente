@@ -38,6 +38,7 @@ object AuthManager {
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
         )
+        getAccessToken()?.let { cachedRoles = extractRoles(it) }
     }
 
     fun updateTokens(accessToken: String, refreshToken: String?) {

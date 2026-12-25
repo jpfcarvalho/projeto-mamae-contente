@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -26,7 +27,7 @@ val bottomNavItems = listOf(
 )
 
 @Composable
-fun BottomNavBar(navController: NavController, items: List<BottomNavItem> = bottomNavItems, startRoute: String = Screen.Home.route) {
+fun BottomNavBar(navController: NavController, items: List<BottomNavItem> = bottomNavItems, startRoute: String = Screen.Home.route, onExit: (() -> Unit)? = null) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -47,6 +48,14 @@ fun BottomNavBar(navController: NavController, items: List<BottomNavItem> = bott
                         }
                     }
                 }
+            )
+        }
+        if (onExit != null) {
+            NavigationBarItem(
+                icon = { Icon(Icons.Default.Apps, contentDescription = "Módulos") },
+                label = { Text("Módulos") },
+                selected = false,
+                onClick = onExit
             )
         }
     }

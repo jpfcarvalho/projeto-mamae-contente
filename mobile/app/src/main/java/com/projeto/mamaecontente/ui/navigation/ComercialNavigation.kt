@@ -29,7 +29,7 @@ fun ComercialNavigation(
     val navController = rememberNavController()
 
     Scaffold(
-        bottomBar = { BottomNavBar(navController = navController, items = bottomNavItems, startRoute = Screen.Home.route) }
+        bottomBar = { BottomNavBar(navController = navController, items = bottomNavItems, startRoute = Screen.Home.route, onExit = onExit) }
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             NavHost(navController = navController, startDestination = Screen.Home.route) {
