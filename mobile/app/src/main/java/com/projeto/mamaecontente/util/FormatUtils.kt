@@ -1,5 +1,8 @@
 package com.projeto.mamaecontente.util
 
+import java.math.RoundingMode
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -8,8 +11,14 @@ import java.util.Locale
 
 object FormatUtils {
 
+    private val ptBrSymbols = DecimalFormatSymbols(Locale.forLanguageTag("pt-BR"))
+
     fun formatarMoeda(valor: Double): String {
-        return "R$ ${String.format(Locale.US, "%.2f", valor)}".replace(".", ",")
+        val normalized = if (valor == 0.0) 0.0 else valor
+        val formatter = DecimalFormat("#,##0.00", ptBrSymbols).apply {
+            roundingMode = RoundingMode.HALF_UP
+        }
+        return "R$ ${formatter.format(normalized)}"
     }
 
     fun formatarDataISO(dataISO: String?): String {

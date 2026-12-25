@@ -5,7 +5,10 @@ import retrofit2.http.*
 
 interface GestanteApiService {
     @GET("api/ong/gestantes")
-    suspend fun listarTodas(): PageResponse<Gestante>
+    suspend fun listarTodas(
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 20
+    ): PageResponse<Gestante>
 
     @GET("api/ong/gestantes/{id}")
     suspend fun buscarPorId(@Path("id") id: Long): Gestante

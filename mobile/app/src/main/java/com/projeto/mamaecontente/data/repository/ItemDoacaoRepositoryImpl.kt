@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.data.repository
 
 import com.projeto.mamaecontente.data.remote.DoacaoApiService
+import com.projeto.mamaecontente.data.remote.fetchAllPages
 import com.projeto.mamaecontente.domain.model.ItemDoacao
 import com.projeto.mamaecontente.util.safeApiCall
 import javax.inject.Inject
@@ -12,7 +13,7 @@ class ItemDoacaoRepositoryImpl @Inject constructor(
 ) : ItemDoacaoRepository {
 
     override suspend fun getDoacoes(categoria: String?, tamanho: String?): Result<List<ItemDoacao>> {
-        return safeApiCall { apiService.getDoacoes(categoria, tamanho).content }
+        return safeApiCall { fetchAllPages { page, size -> apiService.getDoacoes(categoria, tamanho, page, size) } }
     }
 
     override suspend fun getDoacaoById(id: Long): Result<ItemDoacao> {

@@ -1,7 +1,8 @@
 package com.projeto.mamaecontente.util
 
 import com.projeto.mamaecontente.domain.model.CartItem
-import java.util.Locale
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 object CurrencyUtils {
 
@@ -15,11 +16,14 @@ object CurrencyUtils {
         }
     }
 
-    fun formatarMoeda(valor: Double): String {
-        return "R$ ${String.format(Locale.US, "%.2f", valor)}".replace(".", ",")
-    }
+    fun formatarMoeda(valor: Double): String = FormatUtils.formatarMoeda(valor)
 
     fun calcularTotal(carrinho: List<CartItem>): Double {
-        return carrinho.sumOf { it.precoPraticado * it.quantidade }
+        val total = carrinho.fold(BigDecimal.ZERO) { acc, item ->
+            val preco = BigDecimal.valueOf(item.precoPraticado)
+            val qtd = BigDecimal.valueOf(item.quantidade.toLong())
+            acc.add(preco.multiply(qtd))
+        }
+        return total.setScale(2, RoundingMode.HALF_UP).toDouble()
     }
 }

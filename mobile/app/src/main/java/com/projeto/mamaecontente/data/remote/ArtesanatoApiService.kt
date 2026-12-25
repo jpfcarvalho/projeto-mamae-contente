@@ -7,7 +7,10 @@ import retrofit2.http.*
 interface ArtesanatoApiService {
 
     @GET("api/artesanatos")
-    suspend fun getArtesanatos(): PageResponse<ArtesanatoItem>
+    suspend fun getArtesanatos(
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 20
+    ): PageResponse<ArtesanatoItem>
 
     @GET("api/artesanatos/{id}")
     suspend fun getArtesanatoById(@Path("id") id: Long): ArtesanatoItem

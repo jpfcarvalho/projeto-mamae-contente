@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.data.remote.fake
 
 import com.projeto.mamaecontente.data.remote.ArtesanatoApiService
 import com.projeto.mamaecontente.data.remote.PageResponse
+import com.projeto.mamaecontente.data.remote.toPageResponse
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import kotlinx.coroutines.delay
 import retrofit2.Response
@@ -13,9 +14,9 @@ class FakeArtesanatoApiService : ArtesanatoApiService {
         ArtesanatoItem(2L, "Bolsa de Macramê", "Bolsa ecológica sustentável", 80.0, 2, "")
     )
 
-    override suspend fun getArtesanatos(): PageResponse<ArtesanatoItem> {
+    override suspend fun getArtesanatos(page: Int, size: Int): PageResponse<ArtesanatoItem> {
         delay(800)
-        return PageResponse(mockArtesanatos.toList())
+        return mockArtesanatos.toList().toPageResponse(page, size)
     }
 
     override suspend fun getArtesanatoById(id: Long): ArtesanatoItem {

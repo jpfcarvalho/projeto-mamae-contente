@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.data.remote.fake
 
 import com.projeto.mamaecontente.data.remote.KitApiService
 import com.projeto.mamaecontente.data.remote.PageResponse
+import com.projeto.mamaecontente.data.remote.toPageResponse
 import com.projeto.mamaecontente.domain.model.Kit
 import com.projeto.mamaecontente.domain.model.KitItem
 import com.projeto.mamaecontente.domain.model.KitItemRequest
@@ -18,9 +19,9 @@ class FakeKitApiService : KitApiService {
         ))
     )
 
-    override suspend fun listarTodos(): PageResponse<Kit> {
+    override suspend fun listarTodos(page: Int, size: Int): PageResponse<Kit> {
         delay(500)
-        return PageResponse(mockKits.toList())
+        return mockKits.toList().toPageResponse(page, size)
     }
 
     override suspend fun buscarPorId(id: Long): Kit {

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -102,7 +103,7 @@ fun VendaListagemScreen(
                         }
                     } else {
                         val totalArrecadado = vendas.filter { it.statusPagamento == StatusPagamento.PAGO }
-                            .sumOf { it.valorTotal ?: 0.0 }
+                            .sumOf { it.valorPago ?: it.valorTotal ?: 0.0 }
                         val totalPendente = vendas.filter { it.statusPagamento == StatusPagamento.PENDENTE }
                             .sumOf { it.valorTotal ?: 0.0 }
 
@@ -158,7 +159,7 @@ fun VendaListagemScreen(
                     Text("Selecione a Forma de Pagamento:", fontWeight = FontWeight.Bold)
                     FormaPagamento.entries.forEach { forma ->
                         Row(
-                            modifier = Modifier.fillMaxWidth().height(40.dp).clickable { selectedPayment = forma },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { selectedPayment = forma },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(selected = selectedPayment == forma, onClick = { selectedPayment = forma })

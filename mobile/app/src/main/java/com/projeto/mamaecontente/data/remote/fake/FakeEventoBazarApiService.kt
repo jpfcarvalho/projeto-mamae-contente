@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.data.remote.fake
 
 import com.projeto.mamaecontente.data.remote.EventoBazarApiService
 import com.projeto.mamaecontente.data.remote.PageResponse
+import com.projeto.mamaecontente.data.remote.toPageResponse
 import com.projeto.mamaecontente.domain.model.*
 import kotlinx.coroutines.delay
 
@@ -20,9 +21,9 @@ class FakeEventoBazarApiService : EventoBazarApiService {
     private val mockVendasPorEvento = mutableMapOf<Long, MutableList<Venda>>()
     private val mockVendas = mutableListOf<Venda>()
 
-    override suspend fun getEventos(): PageResponse<EventoBazar> {
+    override suspend fun getEventos(page: Int, size: Int): PageResponse<EventoBazar> {
         delay(800)
-        return PageResponse(mockEventos.toList())
+        return mockEventos.toList().toPageResponse(page, size)
     }
 
     override suspend fun getEventoById(id: Long): EventoBazar {

@@ -2,9 +2,9 @@ package com.projeto.mamaecontente.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.projeto.mamaecontente.data.remote.VendaApiService
 import com.projeto.mamaecontente.data.repository.CaixaRepository
 import com.projeto.mamaecontente.data.repository.DoacaoFinanceiraRepository
+import com.projeto.mamaecontente.data.repository.VendaRepository
 import com.projeto.mamaecontente.domain.model.CaixaConsolidado
 import com.projeto.mamaecontente.domain.model.DoacaoFinanceira
 import com.projeto.mamaecontente.domain.model.ExtratoItem
@@ -12,7 +12,6 @@ import com.projeto.mamaecontente.domain.model.FiadoItem
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
-import com.projeto.mamaecontente.util.safeApiCall
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +34,7 @@ sealed class CaixaUiState {
 class CaixaViewModel @Inject constructor(
     private val caixaRepository: CaixaRepository,
     private val doacaoRepository: DoacaoFinanceiraRepository,
-    private val vendaApiService: VendaApiService
+    private val vendaRepository: VendaRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<CaixaUiState>(CaixaUiState.Idle)
@@ -68,7 +67,7 @@ class CaixaViewModel @Inject constructor(
 
     fun carregarVenda(vendaId: Long) {
         viewModelScope.launch {
-            safeApiCall { vendaApiService.getVendaById(vendaId) }
+            vendaRepository.getVendaById(vendaId)
                 .onSuccess { _vendaDetalhe.value = it }
                 .onFailure { _vendaDetalhe.value = null }
         }
@@ -80,7 +79,7 @@ class CaixaViewModel @Inject constructor(
 
     fun quitarFiado(vendaId: Long, formaPagamento: FormaPagamento, valorPago: Double?) {
         viewModelScope.launch {
-            safeApiCall { vendaApiService.quitarVenda(vendaId, StatusPagamento.PAGO, formaPagamento, valorPago) }
+            vendaRepository.quitarVenda(vendaId, StatusPagamento.PAGO, formaPagamento, valorPago)
                 .onSuccess { carregarDados() }
                 .onFailure { _uiState.value = CaixaUiState.Error(it.message ?: "Erro ao quitar fiado") }
         }
@@ -89,13 +88,14 @@ class CaixaViewModel @Inject constructor(
     fun registrarDoacao(valor: Double, forma: FormaPagamento, nome: String?) {
         viewModelScope.launch {
             doacaoRepository.criar(DoacaoFinanceira(valor = valor, formaPagamento = forma, nomeDoador = nome))
-            carregarDados()
+                .onSuccess { carregarDados() }
+                .onFailure { _uiState.value = CaixaUiState.Error(it.message ?: "Erro ao registrar doação") }
         }
     }
 
     fun deletarFiado(vendaId: Long) {
         viewModelScope.launch {
-            safeApiCall { vendaApiService.deletarVenda(vendaId) }
+            vendaRepository.deletarVenda(vendaId)
                 .onSuccess { carregarDados() }
                 .onFailure { _uiState.value = CaixaUiState.Error(it.message ?: "Erro ao deletar fiado") }
         }
