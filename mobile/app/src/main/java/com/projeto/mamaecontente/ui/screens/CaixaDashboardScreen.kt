@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -117,7 +118,7 @@ fun CaixaDashboardScreen(
                         .padding(padding)
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     TotalGeralCard(total = consolidado.totalGeral)
@@ -394,7 +395,10 @@ private fun DoacaoDialog(
         onDismissRequest = onDismiss,
         title = { Text("Registrar Doação") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 OutlinedTextField(
                     value = valorText,
                     onValueChange = { valorText = it.filter { c -> c.isDigit() } },
@@ -414,7 +418,7 @@ private fun DoacaoDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(40.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { selectedForma = forma },
                         verticalAlignment = Alignment.CenterVertically
                     ) {

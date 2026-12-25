@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.data.repository
 
 import com.projeto.mamaecontente.data.remote.KitApiService
+import com.projeto.mamaecontente.data.remote.fetchAllPages
 import com.projeto.mamaecontente.domain.model.Kit
 import com.projeto.mamaecontente.domain.model.KitItemRequest
 import com.projeto.mamaecontente.util.safeApiCall
@@ -12,7 +13,8 @@ class KitRepositoryImpl @Inject constructor(
     private val apiService: KitApiService
 ) : KitRepository {
 
-    override suspend fun listarTodos(): Result<List<Kit>> = safeApiCall { apiService.listarTodos().content }
+    override suspend fun listarTodos(): Result<List<Kit>> =
+        safeApiCall { fetchAllPages { page, size -> apiService.listarTodos(page, size) } }
 
     override suspend fun buscarPorId(id: Long): Result<Kit> = safeApiCall { apiService.buscarPorId(id) }
 

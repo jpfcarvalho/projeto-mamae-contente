@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.data.repository
 
 import com.projeto.mamaecontente.data.remote.EventoBazarApiService
+import com.projeto.mamaecontente.data.remote.fetchAllPages
 import com.projeto.mamaecontente.domain.model.EventoBazar
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusEventoBazar
@@ -16,7 +17,7 @@ class BazarRepositoryImpl @Inject constructor(
 ) : BazarRepository {
 
     override suspend fun getEventos(): Result<List<EventoBazar>> {
-        return safeApiCall { apiService.getEventos().content }
+        return safeApiCall { fetchAllPages { page, size -> apiService.getEventos(page, size) } }
     }
 
     override suspend fun getEventoById(id: Long): Result<EventoBazar> {

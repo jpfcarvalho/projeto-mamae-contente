@@ -7,7 +7,10 @@ import retrofit2.http.*
 
 interface KitApiService {
     @GET("api/ong/kits")
-    suspend fun listarTodos(): PageResponse<Kit>
+    suspend fun listarTodos(
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 20
+    ): PageResponse<Kit>
 
     @GET("api/ong/kits/{id}")
     suspend fun buscarPorId(@Path("id") id: Long): Kit

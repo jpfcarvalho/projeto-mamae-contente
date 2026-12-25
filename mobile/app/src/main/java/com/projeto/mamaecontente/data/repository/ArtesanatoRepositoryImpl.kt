@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.data.repository
 
 import com.projeto.mamaecontente.data.remote.ArtesanatoApiService
+import com.projeto.mamaecontente.data.remote.fetchAllPages
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import com.projeto.mamaecontente.util.safeApiCall
 import javax.inject.Inject
@@ -12,7 +13,7 @@ class ArtesanatoRepositoryImpl @Inject constructor(
 ) : ArtesanatoRepository {
 
     override suspend fun getArtesanatos(): Result<List<ArtesanatoItem>> {
-        return safeApiCall { apiService.getArtesanatos().content }
+        return safeApiCall { fetchAllPages { page, size -> apiService.getArtesanatos(page, size) } }
     }
 
     override suspend fun getArtesanatoById(id: Long): Result<ArtesanatoItem> {

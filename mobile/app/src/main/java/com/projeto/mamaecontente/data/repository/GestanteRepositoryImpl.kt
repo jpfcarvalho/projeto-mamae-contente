@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.data.repository
 
 import com.projeto.mamaecontente.data.remote.GestanteApiService
+import com.projeto.mamaecontente.data.remote.fetchAllPages
 import com.projeto.mamaecontente.domain.model.Gestante
 import com.projeto.mamaecontente.util.safeApiCall
 import javax.inject.Inject
@@ -11,7 +12,8 @@ class GestanteRepositoryImpl @Inject constructor(
     private val apiService: GestanteApiService
 ) : GestanteRepository {
 
-    override suspend fun listarTodas(): Result<List<Gestante>> = safeApiCall { apiService.listarTodas().content }
+    override suspend fun listarTodas(): Result<List<Gestante>> =
+        safeApiCall { fetchAllPages { page, size -> apiService.listarTodas(page, size) } }
 
     override suspend fun buscarPorId(id: Long): Result<Gestante> = safeApiCall { apiService.buscarPorId(id) }
 

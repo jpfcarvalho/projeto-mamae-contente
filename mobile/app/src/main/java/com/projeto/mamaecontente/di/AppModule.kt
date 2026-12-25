@@ -182,6 +182,12 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideVendaRepository(apiService: VendaApiService): VendaRepository {
+        return VendaRepositoryImpl(apiService)
+    }
+
+    @Provides
+    @Singleton
     fun provideAdminRepository(apiService: AdminApiService): AdminRepository {
         return AdminRepositoryImpl(apiService)
     }

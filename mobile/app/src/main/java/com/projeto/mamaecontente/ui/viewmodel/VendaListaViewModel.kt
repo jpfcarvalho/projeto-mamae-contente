@@ -2,9 +2,8 @@ package com.projeto.mamaecontente.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.projeto.mamaecontente.data.remote.VendaApiService
+import com.projeto.mamaecontente.data.repository.VendaRepository
 import com.projeto.mamaecontente.domain.model.Venda
-import com.projeto.mamaecontente.util.safeApiCall
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +20,7 @@ sealed class VendaListaUiState {
 
 @HiltViewModel
 class VendaListaViewModel @Inject constructor(
-    private val vendaApiService: VendaApiService
+    private val vendaRepository: VendaRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<VendaListaUiState>(VendaListaUiState.Idle)
@@ -33,9 +32,10 @@ class VendaListaViewModel @Inject constructor(
     fun carregarVendas(tipo: String) {
         viewModelScope.launch {
             _uiState.value = VendaListaUiState.Loading
-            val result = safeApiCall {
-                if (tipo == "bazar") vendaApiService.listarVendasBazar()
-                else vendaApiService.listarVendasAvulsas()
+            val result = if (tipo == "bazar") {
+                vendaRepository.listarVendasBazar()
+            } else {
+                vendaRepository.listarVendasAvulsas()
             }
             result.onSuccess { _uiState.value = VendaListaUiState.Success(it) }
                 .onFailure { _uiState.value = VendaListaUiState.Error(it.message ?: "Erro ao carregar vendas") }
@@ -44,7 +44,7 @@ class VendaListaViewModel @Inject constructor(
 
     fun deletarVenda(vendaId: Long) {
         viewModelScope.launch {
-            safeApiCall { vendaApiService.deletarVenda(vendaId) }
+            vendaRepository.deletarVenda(vendaId)
                 .onSuccess {
                     val current = _uiState.value
                     if (current is VendaListaUiState.Success) {
@@ -59,7 +59,7 @@ class VendaListaViewModel @Inject constructor(
 
     fun carregarVendaDetalhe(vendaId: Long) {
         viewModelScope.launch {
-            safeApiCall { vendaApiService.getVendaById(vendaId) }
+            vendaRepository.getVendaById(vendaId)
                 .onSuccess { _vendaDetalhe.value = it }
                 .onFailure { _vendaDetalhe.value = null }
         }

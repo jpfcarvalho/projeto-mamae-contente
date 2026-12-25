@@ -10,7 +10,10 @@ import retrofit2.http.*
 interface EventoBazarApiService {
 
     @GET("api/eventos")
-    suspend fun getEventos(): PageResponse<EventoBazar>
+    suspend fun getEventos(
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 20
+    ): PageResponse<EventoBazar>
 
     @GET("api/eventos/{id}")
     suspend fun getEventoById(@Path("id") id: Long): EventoBazar

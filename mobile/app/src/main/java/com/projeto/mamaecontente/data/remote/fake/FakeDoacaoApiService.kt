@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.data.remote.fake
 
 import com.projeto.mamaecontente.data.remote.DoacaoApiService
 import com.projeto.mamaecontente.data.remote.PageResponse
+import com.projeto.mamaecontente.data.remote.toPageResponse
 import com.projeto.mamaecontente.domain.model.Genero
 import com.projeto.mamaecontente.domain.model.ItemDoacao
 import com.projeto.mamaecontente.domain.model.Tamanho
@@ -16,7 +17,7 @@ class FakeDoacaoApiService : DoacaoApiService {
         ItemDoacao(3L, "Carrinho de Rolimã", "Brinquedos", null, Genero.U, 2, "")
     )
 
-    override suspend fun getDoacoes(categoria: String?, tamanho: String?): PageResponse<ItemDoacao> {
+    override suspend fun getDoacoes(categoria: String?, tamanho: String?, page: Int, size: Int): PageResponse<ItemDoacao> {
         delay(800)
         var filtrados = mockDoacoes.toList()
         if (categoria != null) {
@@ -25,7 +26,7 @@ class FakeDoacaoApiService : DoacaoApiService {
         if (tamanho != null) {
             filtrados = filtrados.filter { it.tamanho?.name == tamanho }
         }
-        return PageResponse(filtrados)
+        return filtrados.toPageResponse(page, size)
     }
 
     override suspend fun getDoacaoById(id: Long): ItemDoacao {
