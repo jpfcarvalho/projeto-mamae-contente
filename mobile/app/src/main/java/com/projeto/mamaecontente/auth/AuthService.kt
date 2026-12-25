@@ -1,8 +1,11 @@
 package com.projeto.mamaecontente.auth
 
 import android.content.Context
+import android.util.Base64
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.projeto.mamaecontente.BuildConfig
+import com.projeto.mamaecontente.domain.model.allRoleGroups
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.OutputStreamWriter
@@ -21,6 +24,17 @@ object AuthService {
     }
 
     suspend fun login(username: String, password: String) {
+        if (BuildConfig.USE_MOCK) {
+            val allRoles = allRoleGroups.flatMap { group -> group.roles.map { it.key } }
+            val payloadJson = Gson().toJson(mapOf("realm_access" to mapOf("roles" to allRoles)))
+            val header = Base64.encodeToString("""{"alg":"none","typ":"JWT"}""".toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            val payload = Base64.encodeToString(payloadJson.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            val mockToken = "$header.$payload."
+            AuthManager.saveTokens(mockToken, "mock-refresh-token", 3600L)
+            AuthManager.loginSuccessFlow.value = true
+            AuthManager.loginErrorFlow.value = null
+            return
+        }
         withContext(Dispatchers.IO) {
             try {
                 val url = URL(TOKEN_URL)

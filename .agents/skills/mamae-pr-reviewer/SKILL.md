@@ -26,7 +26,7 @@ Executa uma revisão independente e rigorosa em **contexto limpo** antes de qual
    - Responsabilidades bem separadas (Controller → Service → Repository no Back; Screen → ViewModel → Repository → ApiService no Mobile).
    - Design Patterns usados apenas onde agregam clareza (sem over-engineering).
    - Sem código morto, duplicações (ex.: telas/ViewModels residuais) ou cores/strings hardcoded onde deveria haver tema/recurso.
-   - **Armadilhas de Jetpack Compose:** verificar `remember` / `derivedStateOf` sem chaves capturando variáveis locais comuns e evitar escrita direta de `MutableState` durante a composição.
+   - **Armadilhas de Jetpack Compose:** verificar `remember` / `derivedStateOf` sem chaves capturando variáveis locais comuns, evitar escrita direta de `MutableState` durante a composição e validar contraste/colisão de tokens em `Theme.kt` sempre que alterar cores em telas Compose.
 2. **TDD e Cobertura de Testes:**
    - Mudanças no Backend têm testes unitários/integração passando (`mvn verify`).
    - Mudanças em ViewModels/Repositories no Mobile têm testes unitários JVM passando.

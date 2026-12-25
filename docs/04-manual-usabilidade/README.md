@@ -1,0 +1,72 @@
+# Manual de Usabilidade — Projeto Mamãe Contente
+
+> **Guia vivo para voluntárias e administradores da ONG Mamãe Contente.**  
+> Atualizado continuamente a cada entrega de interface (`mamae-mobile-qa-usability`).
+
+---
+
+## 1. Acesso ao Aplicativo
+
+1. Abra o aplicativo **Mamãe Contente** no celular Android.
+2. Informe seu **Usuário** e **Senha** fornecidos pela administração da ONG e toque em **Entrar**.
+3. Caso seu usuário tenha acesso a mais de uma área, escolha o módulo desejado na tela **Seleção de Módulo**:
+   * **Comercial:** Artesanatos, Bazares, PDV, Vendas Avulsas, Fiado, Caixa e Doações Financeiras.
+   * **ONG:** Estoque de Itens de Doação, Cadastro de Gestantes e Montagem/Entrega de Kits de Enxoval.
+   * **Administração:** Cadastro de Usuários e Gestão de Permissões.
+
+---
+
+## 2. Módulo Comercial
+
+### Artesanatos
+* **Listar e Buscar:** use a barra de busca no topo para filtrar pelo nome do produto; arraste a tela para baixo (*pull-to-refresh*) para atualizar o estoque.
+* **Cadastrar / Editar:** toque no botão **+** para adicionar um novo artesanato com nome, descrição, preço (não negativo), quantidade em estoque e foto.
+
+### Bazar e Eventos + PDV
+* **Status do Evento:**
+  * `AGENDADO` (azul): evento programado; toque em iniciar quando o bazar começar.
+  * `OCORRENDO` (marrom principal): bazar ativo; toque no botão do carrinho para abrir o **PDV**.
+  * `FINALIZADO` (cinza escuro): evento encerrado; o ícone de histórico permite consultar todas as vendas realizadas.
+* **Venda no PDV / Venda Avulsa:**
+  1. Selecione os artesanatos e ajuste a quantidade no carrinho (o app impede vender acima do estoque disponível).
+  2. Escolha a **Forma de Pagamento** (`PIX`, `Dinheiro`, `Débito`, `Crédito`) e informe se foi **PAGO** ou **PENDENTE (Fiado)**.
+  3. Toque em **Finalizar Venda**.
+
+### Caixa, Fiado e Doações Financeiras
+* **Dashboard do Caixa:** exibe o consolidado arrecadado, lista de **Fiados pendentes** (com botão de quitação) e **Extrato** de movimentações.
+* **Doações Financeiras:** registre doações em dinheiro/PIX e acompanhe a listagem com busca e *pull-to-refresh*.
+
+---
+
+## 3. Módulo ONG
+
+* **Itens de Doação:** controle de roupas e itens recebidos por categoria, tamanho (`RN`, `P`, `M`, `G`, `1 Ano (ANO_1)`, `Não se aplica`) e gênero (`M`, `F`, `U`).
+* **Gestantes:** cadastre e acompanhe gestantes beneficiárias (nome, contato, endereço, data prevista do parto e observações).
+* **Kits de Enxoval:**
+  1. Crie um kit vinculado a uma gestante (status inicial `MONTAGEM`).
+  2. Adicione os itens do estoque de doação — o estoque é baixado automaticamente.
+  3. Ao entregar o kit à mãe, toque em **Entregar Kit** (o app bloqueia a entrega de kits vazios para evitar erros).
+
+---
+
+## 4. Módulo Administração
+
+* **Usuários:** crie, edite, exclua ou redefina a senha de voluntárias.
+* **Permissões:** toque em qualquer linha de permissão para marcar/desmarcar o acesso da usuária nos módulos **Comercial**, **ONG** e **Administração**, e confirme em **Salvar**.
+
+---
+
+## 5. Boas Práticas de Usabilidade Verificadas (Acessibilidade)
+* Alvos de toque ≥ `48dp` em controles interativos (checkboxes, botões de ação e itens de lista).
+* Contraste validado no tema Material 3 da ONG (`InfoBlue`, `BrownPrimary`, `onSurfaceVariant`, `error`).
+* Feedback claro em português para carregamento, listas vazias e mensagens de erro.
+
+---
+
+## 6. Evidências de Homologação Local (Emulador `Pixel_8_Pro_API_35` — `mockDebug`)
+
+* **Login (tema Material 3 bege aplicado):** ![Login](./evidencias/01-login.png)
+* **Seleção de Módulo (Comercial, ONG e Administração):** ![Seleção de Módulo](./evidencias/02-selecao-modulo.png)
+* **Bazar e Eventos (Chips `AGENDADO` e `OCORRENDO`, Busca e ações PDV):** ![Bazar e Eventos](./evidencias/04-bazar-eventos.png)
+* **Dashboard do Caixa (Total Geral, Formas de Pagamento, Fiado e Extrato):** ![Caixa Dashboard](./evidencias/05-caixa-dashboard.png)
+* **Fluxo E2E automatizado (Maestro):** [`mobile/.maestro/smoke-mock-flow.yaml`](../../mobile/.maestro/smoke-mock-flow.yaml)

@@ -36,6 +36,7 @@ Conduz homologação local (emulador + físico via USB), testes automatizados de
   adb reverse tcp:8081 tcp:8081
   ```
 * **Testes isolados sem backend:** usar o flavor `mock` (`assembleMockDebug`) apoiado nos `Fake*ApiService`.
+* **Capturas de tela no Windows (PowerShell 5.1):** salvar primeiro em `/data/local/tmp/<nome>.png` via `adb shell screencap -p` e puxar com `adb pull` (evita corrupção binária de `exec-out >` no PowerShell e falhas de montagem em `/sdcard` logo após o boot).
 
 ## 4. Checklist de Teste de Clique e Usabilidade
 
