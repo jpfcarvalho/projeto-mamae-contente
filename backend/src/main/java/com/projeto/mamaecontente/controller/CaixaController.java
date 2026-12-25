@@ -1,5 +1,7 @@
 package com.projeto.mamaecontente.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.projeto.mamaecontente.dto.CaixaConsolidadoDTO;
 import com.projeto.mamaecontente.dto.ExtratoDTO;
 import com.projeto.mamaecontente.dto.FiadoDTO;
@@ -18,16 +20,19 @@ public class CaixaController {
 
     private final CaixaService caixaService;
 
+    @PreAuthorize("hasRole('COMERCIAL_CAIXA_VISUALIZAR')")
     @GetMapping("/consolidado")
     public CaixaConsolidadoDTO consolidado() {
         return caixaService.consolidado();
     }
 
+    @PreAuthorize("hasRole('COMERCIAL_CAIXA_VISUALIZAR')")
     @GetMapping("/fiados")
     public List<FiadoDTO> fiados() {
         return caixaService.fiados();
     }
 
+    @PreAuthorize("hasRole('COMERCIAL_CAIXA_VISUALIZAR')")
     @GetMapping("/extrato")
     public List<ExtratoDTO> extrato() {
         return caixaService.extrato();

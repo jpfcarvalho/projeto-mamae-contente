@@ -1,5 +1,7 @@
 package com.projeto.mamaecontente.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.projeto.mamaecontente.dto.VendaDTO;
 import com.projeto.mamaecontente.model.enums.FormaPagamento;
 import com.projeto.mamaecontente.model.enums.StatusPagamento;
@@ -18,16 +20,19 @@ public class VendaController {
 
     private final VendaService service;
 
+    @PreAuthorize("hasRole('COMERCIAL_VENDA_VISUALIZAR')")
     @GetMapping
     public List<VendaDTO> listar(@PathVariable Long eventoId) {
         return service.listarVendasPorEvento(eventoId);
     }
 
+    @PreAuthorize("hasRole('COMERCIAL_PDV_REALIZAR')")
     @PostMapping
     public VendaDTO realizarVenda(@PathVariable Long eventoId, @RequestBody @Valid VendaDTO dto) {
         return service.realizarVenda(eventoId, dto);
     }
 
+    @PreAuthorize("hasAnyRole('COMERCIAL_PDV_REALIZAR','COMERCIAL_VENDA_AVULSA_REALIZAR','COMERCIAL_FIADO_CADASTRAR')")
     @PatchMapping("/{vendaId}/pagamento")
     public VendaDTO atualizarPagamento(
             @PathVariable Long vendaId,

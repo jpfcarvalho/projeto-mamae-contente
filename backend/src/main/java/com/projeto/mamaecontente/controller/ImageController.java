@@ -1,5 +1,7 @@
 package com.projeto.mamaecontente.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.projeto.mamaecontente.service.StorageService;
 import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
@@ -20,6 +22,7 @@ public class ImageController {
     private static final Logger log = LoggerFactory.getLogger(ImageController.class);
     private final StorageService storageService;
 
+    @PreAuthorize("hasAnyRole('COMERCIAL_ARTESANATO_CADASTRAR','ONG_ITEMDOACAO_CADASTRAR')")
     @PostMapping
     public ResponseEntity<Map<String, String>> uploadImage(@RequestParam("file") MultipartFile file) {
         try {
