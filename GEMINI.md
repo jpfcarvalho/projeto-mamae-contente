@@ -43,7 +43,7 @@ Ao delegar tarefas via `invoke_subagent`, escolha o modelo adequado ao custo e c
 * **RBAC:** todo novo endpoint precisa de teste explícito validando permissões das roles (`ADMIN`, `COMERCIAL`, `ONG`).
 * **Evidência obrigatória no PR:** nenhuma mudança de UI sobe sem screenshot/evidência de clique e atualização do Manual de Usabilidade quando o fluxo do usuário mudar.
 * **Comunicação:** responder sempre em português (PT-BR); commits seguindo Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`).
-* **Nota operacional (Windows / PowerShell 5.1):** sempre colocar aspas em flags Maven com vírgula (ex.: `mvn test "-Dtest=ClasseA,ClasseB"`) para evitar quebra de parser no PowerShell.
+* **Nota operacional (Windows / PowerShell 5.1):** sempre colocar aspas em flags Maven com vírgula (ex.: `mvn test "-Dtest=ClasseA,ClasseB"`) para evitar quebra de parser no PowerShell. Ao rodar `gradlew.bat` localmente (onde `JAVA_HOME` padrão é JDK 21 para o Backend), passar `"-Dorg.gradle.java.home=C:/Program Files/Java/jdk-17"` para compatibilidade com Kapt/Android.
 
 ## 5. Melhoria Contínua do Ecossistema (Retrospectiva por Onda/Fase)
 

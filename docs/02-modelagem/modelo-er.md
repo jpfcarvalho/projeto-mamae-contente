@@ -1,94 +1,111 @@
-# Modelo de Entidade Relacionamento (MER)
-**Projeto:** Mamãe Contente  
-**Banco de Dados:** PostgreSQL  
-**Versão:** 1.0
+# Modelo Entidade-Relacionamento (DER / MER) — Projeto Mamãe Contente
 
-## 1. Diagrama ER
+> **SGBD:** Oracle Free 23c (`FREEPDB1`)  
+> **Fonte da verdade:** Migrations Flyway [`V1`–`V7`](../../backend/src/main/resources/db/migration/)  
+> **Autenticação & Usuários:** Gerenciados externamente pelo **Keycloak 26** (realm `mamae-contente`, roles `ADMIN`, `COMERCIAL_*`, `ONG_*`). Não há tabela `usuario` no Oracle da aplicação.
 
 ```mermaid
 erDiagram
-
-    usuario {
-        bigint id PK
-        varchar nome
-        varchar email UK
-        varchar senha_hash
-        varchar perfil
-    }
-    
-    produto_artesanato {
-        bigint id PK
-        varchar nome
-        text descricao
-        varchar categoria
-        decimal preco
-        int quantidade_estoque
-        varchar url_foto
+    ARTESANATO {
+        NUMBER id PK
+        VARCHAR2 nome "NOT NULL"
+        VARCHAR2 descricao
+        NUMBER preco "NOT NULL"
+        NUMBER quantidade "NULLABLE"
+        VARCHAR2 url_imagem
     }
 
-    evento_bazar {
-        bigint id PK
-        varchar nome
-        timestamp data_inicio
-        timestamp data_fim
-        varchar local
-        varchar status "AGENDADO, OCORRENDO, FINALIZADO"
+    EVENTO_BAZAR {
+        NUMBER id PK
+        VARCHAR2 nome "NOT NULL"
+        TIMESTAMP data_inicio "NOT NULL"
+        TIMESTAMP data_fim "NULLABLE"
+        VARCHAR2 local
+        VARCHAR2 status "AGENDADO | OCORRENDO | FINALIZADO"
     }
 
-    venda {
-        bigint id PK
-        timestamp data_hora
-        decimal valor_total
-        varchar forma_pagamento "PIX, DINHEIRO, CARTAO"
-        bigint evento_id FK
+    VENDA {
+        NUMBER id PK
+        NUMBER evento_id FK "NULLABLE (venda avulsa)"
+        TIMESTAMP data_hora "NOT NULL"
+        NUMBER valor_total "NOT NULL"
+        VARCHAR2 forma_pagamento "PIX | DINHEIRO | DEBITO | CREDITO"
+        VARCHAR2 nome_cliente
+        VARCHAR2 status_pagamento "PAGO | PENDENTE"
+        NUMBER valor_pago
     }
 
-    item_venda {
-        bigint id PK
-        bigint venda_id FK
-        bigint produto_artesanato_id FK
-        int quantidade_vendida
-        decimal preco_praticado
+    ITEM_VENDA {
+        NUMBER id PK
+        NUMBER venda_id FK "NOT NULL"
+        NUMBER produto_artesanato_id FK "NOT NULL"
+        NUMBER quantidade_vendida "NOT NULL"
+        NUMBER preco_praticado "NOT NULL"
     }
 
-    item_doacao {
-        bigint id PK
-        varchar nome
-        varchar categoria
-        varchar tamanho "RN, P, M, G"
-        varchar genero "M, F, U"
-        int quantidade_estoque
-        varchar url_foto
+    DOACAO_FINANCEIRA {
+        NUMBER id PK
+        NUMBER valor "NOT NULL"
+        VARCHAR2 forma_pagamento "PIX | DINHEIRO | DEBITO | CREDITO"
+        TIMESTAMP data_hora "NOT NULL"
+        VARCHAR2 nome_doador
+        NUMBER evento_id FK "NULLABLE"
     }
 
-    beneficiaria {
-        bigint id PK
-        varchar nome
-        varchar telefone
-        date data_referencia
-        timestamp data_cadastro
+    ITEM_DOACAO {
+        NUMBER id PK
+        VARCHAR2 nome "NOT NULL"
+        VARCHAR2 categoria "NOT NULL"
+        VARCHAR2 tamanho "RN | P | M | G | ANO_1 | NAO_SE_APLICA"
+        CHAR genero "CHAR(1): M | F | U"
+        NUMBER quantidade_estoque "DEFAULT 0 NOT NULL"
+        VARCHAR2 url_imagem
     }
 
-    kit_doacao {
-        bigint id PK
-        varchar codigo_identificador
-        timestamp data_criacao
-        timestamp data_entrega
-        varchar status "EM_MONTAGEM, ENTREGUE"
-        bigint beneficiaria_id FK
+    GESTANTE {
+        NUMBER id PK
+        VARCHAR2 nome "NOT NULL"
+        VARCHAR2 endereco
+        VARCHAR2 contato
+        DATE data_prevista_parto "NOT NULL"
+        DATE data_cadastro "DEFAULT SYSDATE"
+        VARCHAR2 observacoes
     }
 
-    item_kit {
-        bigint id PK
-        bigint kit_id FK
-        bigint item_doacao_id FK
-        int quantidade
+    KIT {
+        NUMBER id PK
+        NUMBER gestante_id FK "NOT NULL"
+        VARCHAR2 nome_bebe
+        DATE data_nascimento
+        VARCHAR2 status "MONTAGEM | ENTREGUE"
+        TIMESTAMP data_criacao "DEFAULT CURRENT_TIMESTAMP"
+        TIMESTAMP data_entrega "NULLABLE"
     }
 
-    evento_bazar ||--o{ venda : gera
-    venda ||--|{ item_venda : contem
-    produto_artesanato ||--o{ item_venda : vendido_em
+    KIT_ITEM {
+        NUMBER id PK
+        NUMBER kit_id FK "NOT NULL (ON DELETE CASCADE)"
+        NUMBER item_doacao_id FK "NOT NULL"
+        NUMBER quantidade "NOT NULL"
+    }
 
-    beneficiaria ||--o{ kit_doacao : recebe
-    kit_doacao ||--|{ item_kit : contem
-    item_doacao ||--o{ item_kit : compoe
+    EVENTO_BAZAR ||--o{ VENDA : "agrupa (opcional)"
+    EVENTO_BAZAR ||--o{ DOACAO_FINANCEIRA : "arrecada (opcional)"
+    VENDA ||--|{ ITEM_VENDA : "contem"
+    ARTESANATO ||--o{ ITEM_VENDA : "vendido em"
+    GESTANTE ||--o{ KIT : "recebe"
+    KIT ||--o{ KIT_ITEM : "composto por"
+    ITEM_DOACAO ||--o{ KIT_ITEM : "alocado em"
+```
+
+## Resumo das Migrations Flyway
+
+| Versão | Descrição |
+| :--- | :--- |
+| `V1` | Cria tabela `artesanato` |
+| `V2` | Cria tabela `item_doacao` |
+| `V3` | Renomeia `url_foto` para `url_imagem` em `item_doacao` |
+| `V4` | Cria tabelas `evento_bazar`, `venda` e `item_venda` |
+| `V5` | Adiciona `nome_cliente` e `status_pagamento` em `venda` (suporte a Fiado) |
+| `V6` | Torna `venda.evento_id` nullable, adiciona `valor_pago` e cria `doacao_financeira` |
+| `V7` | Cria tabelas `gestante`, `kit` e `kit_item` |
