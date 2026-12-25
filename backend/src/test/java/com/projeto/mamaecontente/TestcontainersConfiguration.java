@@ -4,12 +4,15 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.oracle.OracleContainer;
 
+import java.time.Duration;
+
 public abstract class TestcontainersConfiguration {
 
 	static final OracleContainer ORACLE;
 
 	static {
-		ORACLE = new OracleContainer("gvenzl/oracle-free:23.4-slim-faststart");
+		ORACLE = new OracleContainer("gvenzl/oracle-free:23.4-slim-faststart")
+				.withStartupTimeout(Duration.ofMinutes(3));
 		ORACLE.start();
 	}
 

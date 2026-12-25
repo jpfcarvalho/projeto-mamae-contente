@@ -107,32 +107,42 @@ fun BazarListagemScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            when (uiState) {
-                is BazarUiState.Loading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
-                is BazarUiState.Success -> {
-                    val eventos = (uiState as BazarUiState.Success).eventos
+            var lastEventos by remember { mutableStateOf<List<EventoBazar>>(emptyList()) }
+            if (uiState is BazarUiState.Success) {
+                lastEventos = (uiState as BazarUiState.Success).eventos
+            }
 
-                    val filteredEventos by remember {
-                        derivedStateOf {
-                            if (debouncedQuery.isBlank()) eventos
-                            else eventos.filter { evento ->
-                                evento.nome.contains(debouncedQuery, ignoreCase = true)
-                            }
+            val filteredEventos = remember(lastEventos, debouncedQuery) {
+                if (debouncedQuery.isBlank()) lastEventos
+                else lastEventos.filter { evento ->
+                    evento.nome.contains(debouncedQuery, ignoreCase = true)
+                }
+            }
+
+            val pullToRefreshState = rememberPullToRefreshState()
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .nestedScroll(pullToRefreshState.nestedScrollConnection)
+            ) {
+                when {
+                    uiState is BazarUiState.Loading && !pullToRefreshState.isRefreshing -> {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
                         }
                     }
-
-                    val pullToRefreshState = rememberPullToRefreshState()
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .nestedScroll(pullToRefreshState.nestedScrollConnection)
-                    ) {
+                    uiState is BazarUiState.Error -> {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = (uiState as BazarUiState.Error).message,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                    }
+                    else -> {
                         if (filteredEventos.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text("Nenhum evento encontrado.")
@@ -155,30 +165,27 @@ fun BazarListagemScreen(
                                 }
                             }
                         }
-
-                        if (pullToRefreshState.isRefreshing) {
-                            LaunchedEffect(true) {
-                                viewModel.getEventos()
-                                if (pullToRefreshState.isRefreshing) {
-                                    pullToRefreshState.endRefresh()
-                                }
-                            }
-                        }
-
-                        PullToRefreshContainer(
-                            state = pullToRefreshState,
-                            modifier = Modifier.align(Alignment.TopCenter)
-                        )
                     }
                 }
-                is BazarUiState.Error -> {
-                    Text(
-                        text = (uiState as BazarUiState.Error).message,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(16.dp)
+
+                if (pullToRefreshState.isRefreshing) {
+                    PullToRefreshContainer(
+                        state = pullToRefreshState,
+                        modifier = Modifier.align(Alignment.TopCenter)
                     )
                 }
-                else -> {}
+            }
+
+            LaunchedEffect(pullToRefreshState.isRefreshing) {
+                if (pullToRefreshState.isRefreshing) {
+                    viewModel.getEventos()
+                }
+            }
+
+            LaunchedEffect(uiState) {
+                if (uiState !is BazarUiState.Loading) {
+                    pullToRefreshState.endRefresh()
+                }
             }
         }
     }
@@ -223,7 +230,7 @@ fun EventoCard(
             }
             
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = "Local: ${evento.local ?: "Não informado"}", fontSize = 14.sp)
+            Text(text = "Local: ${evento.local ?: "Não informado"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
             val dataFormatada = remember(evento.dataInicio) {
                 try {
                     LocalDateTime.parse(evento.dataInicio, isoFormatter).format(displayFormatter)
@@ -231,7 +238,7 @@ fun EventoCard(
                     evento.dataInicio.replace("T", " ")
                 }
             }
-            Text(text = "Início: $dataFormatada", fontSize = 14.sp)
+            Text(text = "Início: $dataFormatada", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -283,7 +290,7 @@ fun StatusChip(status: StatusEventoBazar) {
     val color = when (status) {
         StatusEventoBazar.AGENDADO -> Color.Blue
         StatusEventoBazar.OCORRENDO -> MaterialTheme.colorScheme.primary
-        StatusEventoBazar.FINALIZADO -> Color.Gray
+        StatusEventoBazar.FINALIZADO -> Color(0xFF757575)
     }
     Surface(
         color = color.copy(alpha = 0.1f),

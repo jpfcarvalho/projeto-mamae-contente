@@ -8,8 +8,8 @@
 .idea/
 *.iml
 
-# Superpowers SDD scratch artifacts
-.superpowers/sdd/
+# Superpowers scratch artifacts
+.superpowers/
 
 # Build outputs
 .gradle/

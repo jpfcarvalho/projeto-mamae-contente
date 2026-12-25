@@ -34,26 +34,7 @@ import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.PrimaryButton
 import com.projeto.mamaecontente.ui.viewmodel.AdminPermissionsUiState
 import com.projeto.mamaecontente.ui.viewmodel.AdminPermissionsViewModel
-
-data class RoleGroup(val group: String, val roles: List<String>)
-
-val allRoleGroups = listOf(
-    RoleGroup("Comercial", listOf(
-        "COMERCIAL", "COMERCIAL_VENDA_EXCLUIR", "COMERCIAL_CAIXA_VISUALIZAR",
-        "COMERCIAL_CAIXA_LANCAR", "COMERCIAL_FIADO_CADASTRAR",
-        "COMERCIAL_ARTESANATO_VISUALIZAR", "COMERCIAL_ARTESANATO_CADASTRAR",
-        "COMERCIAL_ARTESANATO_EXCLUIR", "COMERCIAL_DOACAO_FINANCEIRA_EXCLUIR",
-        "COMERCIAL_BAZAR_VISUALIZAR", "COMERCIAL_BAZAR_CADASTRAR",
-        "COMERCIAL_BAZAR_EXCLUIR", "COMERCIAL_PDV_REALIZAR",
-        "COMERCIAL_VENDA_AVULSA_REALIZAR", "COMERCIAL_VENDA_VISUALIZAR"
-    )),
-    RoleGroup("ONG", listOf(
-        "ONG", "ONG_ITEMDOACAO_CADASTRAR", "ONG_ITEMDOACAO_EXCLUIR",
-        "ONG_GESTANTE_CADASTRAR", "ONG_GESTANTE_EXCLUIR",
-        "ONG_KIT_MONTAR", "ONG_KIT_ENTREGAR"
-    )),
-    RoleGroup("Administração", listOf("ADMIN"))
-)
+import com.projeto.mamaecontente.domain.model.allRoleGroups
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -121,6 +102,12 @@ fun AdminPermissionsScreen(
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
                                         )
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = group.groupDescription,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                        )
                                         Spacer(Modifier.height(8.dp))
                                         group.roles.forEach { role ->
                                             Row(
@@ -128,13 +115,13 @@ fun AdminPermissionsScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Checkbox(
-                                                    checked = selected.contains(role),
+                                                    checked = selected.contains(role.key),
                                                     onCheckedChange = { checked ->
-                                                        if (checked) selected.add(role) else selected.remove(role)
+                                                        if (checked) selected.add(role.key) else selected.remove(role.key)
                                                     }
                                                 )
                                                 Spacer(Modifier.padding(start = 8.dp))
-                                                Text(role, style = MaterialTheme.typography.bodyMedium)
+                                                Text(role.displayName, style = MaterialTheme.typography.bodyMedium)
                                             }
                                         }
                                     }

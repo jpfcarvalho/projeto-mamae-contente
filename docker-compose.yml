@@ -30,10 +30,11 @@ services:
     environment:
       - ORACLE_PASSWORD=${ORACLE_PASSWORD}
     healthcheck:
-      test: ["CMD-SHELL", "echo 'exit' | sqlplus -s system/oracle@localhost:1521/FREEPDB1"]
+      test: ["CMD", "healthcheck.sh"]
       interval: 30s
       timeout: 10s
       retries: 5
+      start_period: 30s
     networks:
       - app-network
 

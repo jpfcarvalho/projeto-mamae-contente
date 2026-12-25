@@ -13,8 +13,9 @@ Após iniciar os containers com `docker-compose up -d`:
    - Standard flow: ON (default)
    - Vá em "Service Account Roles" → "Assign Role"
    - Selecione o realm **mamae-contente** (não master)
-   - Atribua a role **manage-users** do realm-management
-   - Anote o Client Secret gerado para usar como `KEYCLOAK_CLIENT_SECRET`
+- Atribua a role **manage-users** do realm-management
+    - Atribua também a role **view-realm** do realm-management
+    - Anote o Client Secret gerado para usar como `KEYCLOAK_CLIENT_SECRET`
 
 5. Crie o client **mamae-contente-mobile** (app):
    - Client ID: mamae-contente-mobile

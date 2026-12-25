@@ -9,11 +9,16 @@ import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Collections;
 import java.util.List;
 
 @Service
 public class AdminUserService {
+
+    private static final Logger log = LoggerFactory.getLogger(AdminUserService.class);
 
     private final String serverUrl;
     private final String realm;
@@ -130,6 +135,7 @@ public class AdminUserService {
         try {
             dto.setRoles(getUserRoles(user.getId()));
         } catch (Exception e) {
+            log.warn("Falha ao buscar roles do usuário {}: {}", user.getId(), e.getMessage(), e);
             dto.setRoles(Collections.emptyList());
         }
         return dto;
