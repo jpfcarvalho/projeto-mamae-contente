@@ -83,12 +83,12 @@ class AdminUserFormViewModel @Inject constructor(
             _uiState.value = AdminUserFormUiState.Saving
             repository.resetPassword(userId, newPassword)
                 .onSuccess {
-                    onSuccess()
                     _uiState.value = if (previousState is AdminUserFormUiState.Loaded) {
                         previousState
                     } else {
                         AdminUserFormUiState.Idle
                     }
+                    onSuccess()
                 }
                 .onFailure { e ->
                     _uiState.value = AdminUserFormUiState.Error(e.message ?: "Erro ao redefinir senha")

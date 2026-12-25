@@ -41,7 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +49,7 @@ import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.components.StatusPagamentoChip
 import com.projeto.mamaecontente.ui.components.VendaDetalheContent
 import com.projeto.mamaecontente.ui.viewmodel.VendaListaUiState
 import com.projeto.mamaecontente.ui.viewmodel.VendaListaViewModel

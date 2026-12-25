@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -26,6 +28,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -110,15 +113,27 @@ fun AdminPermissionsScreen(
                                         )
                                         Spacer(Modifier.height(8.dp))
                                         group.roles.forEach { role ->
+                                            val isChecked = selected.contains(role.key)
                                             Row(
-                                                modifier = Modifier.fillMaxWidth(),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .toggleable(
+                                                        value = isChecked,
+                                                        role = Role.Checkbox,
+                                                        onValueChange = { checked ->
+                                                            if (checked) {
+                                                                if (!selected.contains(role.key)) selected.add(role.key)
+                                                            } else {
+                                                                selected.remove(role.key)
+                                                            }
+                                                        }
+                                                    ),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Checkbox(
-                                                    checked = selected.contains(role.key),
-                                                    onCheckedChange = { checked ->
-                                                        if (checked) selected.add(role.key) else selected.remove(role.key)
-                                                    }
+                                                    checked = isChecked,
+                                                    onCheckedChange = null
                                                 )
                                                 Spacer(Modifier.padding(start = 8.dp))
                                                 Text(role.displayName, style = MaterialTheme.typography.bodyMedium)

@@ -44,6 +44,7 @@ interface EventoBazarApiService {
         @Path("eventoId") eventoId: Long,
         @Path("vendaId") vendaId: Long,
         @Query("status") status: StatusPagamento,
-        @Query("formaPagamento") formaPagamento: FormaPagamento? = null
+        @Query("formaPagamento") formaPagamento: FormaPagamento? = null,
+        @Query("valorPago") valorPago: Double? = null
     ): Venda
 }

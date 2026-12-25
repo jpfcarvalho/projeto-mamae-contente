@@ -4,7 +4,6 @@ import com.projeto.mamaecontente.data.remote.EventoBazarApiService
 import com.projeto.mamaecontente.data.remote.PageResponse
 import com.projeto.mamaecontente.domain.model.*
 import kotlinx.coroutines.delay
-import retrofit2.Response
 
 class FakeEventoBazarApiService : EventoBazarApiService {
 
@@ -18,6 +17,7 @@ class FakeEventoBazarApiService : EventoBazarApiService {
         EventoBazar(2L, "Feira de Verão", "2026-01-15T10:00:00", null, "Praça Central", StatusEventoBazar.OCORRENDO)
     )
 
+    private val mockVendasPorEvento = mutableMapOf<Long, MutableList<Venda>>()
     private val mockVendas = mutableListOf<Venda>()
 
     override suspend fun getEventos(): PageResponse<EventoBazar> {
@@ -65,7 +65,7 @@ class FakeEventoBazarApiService : EventoBazarApiService {
 
     override suspend fun getVendasEvento(eventoId: Long): List<Venda> {
         delay(500)
-        return mockVendas.toList()
+        return mockVendasPorEvento[eventoId]?.toList() ?: emptyList()
     }
 
     override suspend fun realizarVenda(eventoId: Long, venda: Venda): Venda {
@@ -85,6 +85,7 @@ class FakeEventoBazarApiService : EventoBazarApiService {
             valorTotal = total
         )
         mockVendas.add(novaVenda)
+        mockVendasPorEvento.getOrPut(eventoId) { mutableListOf() }.add(novaVenda)
         return novaVenda
     }
 
@@ -107,15 +108,30 @@ class FakeEventoBazarApiService : EventoBazarApiService {
         return novaVenda
     }
 
-    override suspend fun updateStatusPagamento(eventoId: Long, vendaId: Long, status: StatusPagamento, formaPagamento: FormaPagamento?): Venda {
+    override suspend fun updateStatusPagamento(
+        eventoId: Long,
+        vendaId: Long,
+        status: StatusPagamento,
+        formaPagamento: FormaPagamento?,
+        valorPago: Double?
+    ): Venda {
         delay(500)
-        val index = mockVendas.indexOfFirst { it.id == vendaId }
-        if (index != -1) {
-            var atualizada = mockVendas[index].copy(statusPagamento = status)
+        val listaEvento = mockVendasPorEvento[eventoId]
+            ?: throw Exception("Venda não encontrada no evento $eventoId")
+        val idxEvento = listaEvento.indexOfFirst { it.id == vendaId }
+        if (idxEvento != -1) {
+            var atualizada = listaEvento[idxEvento].copy(statusPagamento = status)
             if (formaPagamento != null) {
                 atualizada = atualizada.copy(formaPagamento = formaPagamento)
             }
-            mockVendas[index] = atualizada
+            if (valorPago != null) {
+                atualizada = atualizada.copy(valorPago = valorPago)
+            } else if (status == StatusPagamento.PAGO) {
+                atualizada = atualizada.copy(valorPago = atualizada.valorTotal)
+            }
+            listaEvento[idxEvento] = atualizada
+            val indexGlobal = mockVendas.indexOfFirst { it.id == vendaId }
+            if (indexGlobal != -1) mockVendas[indexGlobal] = atualizada
             return atualizada
         }
         throw Exception("Venda não encontrada")

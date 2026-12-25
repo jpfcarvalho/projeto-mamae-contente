@@ -18,7 +18,6 @@ import com.projeto.mamaecontente.ui.screens.*
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
 import com.projeto.mamaecontente.ui.viewmodel.CaixaViewModel
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoFinanceiraListViewModel
-import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
 import com.projeto.mamaecontente.ui.viewmodel.HomeViewModel
 import com.projeto.mamaecontente.ui.viewmodel.VendaListaViewModel
 
@@ -117,26 +116,6 @@ fun ComercialNavigation(
                 composable(Screen.DoacaoFinanceiraLista.route) {
                     val viewModel: DoacaoFinanceiraListViewModel = hiltViewModel()
                     DoacaoFinanceiraListScreen(navController = navController, viewModel = viewModel)
-                }
-                composable(Screen.DoacaoListagem.route) {
-                    val viewModel: DoacaoViewModel = hiltViewModel()
-                    DoacaoListagemScreen(navController = navController, viewModel = viewModel)
-                }
-                composable(Screen.DoacaoCadastro.route) {
-                    val viewModel: DoacaoViewModel = hiltViewModel()
-                    DoacaoCadastroScreen(navController = navController, viewModel = viewModel)
-                }
-                composable(
-                    route = Screen.DoacaoEdicao.route + "/{doacaoId}",
-                    arguments = listOf(navArgument("doacaoId") { type = NavType.LongType })
-                ) { backStackEntry ->
-                    val viewModel: DoacaoViewModel = hiltViewModel()
-                    val doacaoId = backStackEntry.arguments?.getLong("doacaoId")
-                    DoacaoCadastroScreen(
-                        navController = navController,
-                        doacaoId = doacaoId,
-                        viewModel = viewModel
-                    )
                 }
             }
         }

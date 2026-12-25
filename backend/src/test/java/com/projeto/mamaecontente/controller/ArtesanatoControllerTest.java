@@ -100,6 +100,20 @@ public class ArtesanatoControllerTest {
     }
 
     @Test
+    void shouldReturnUnprocessableEntityWhenUpdatingInvalidArtesanato() throws Exception {
+        ArtesanatoDTO invalidDto = new ArtesanatoDTO(1L, "", "Descricao 1",
+                new BigDecimal("-5.00"), -1, "");
+
+        mockMvc.perform(put("/api/artesanatos/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalidDto)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errors.nome").exists())
+                .andExpect(jsonPath("$.errors.preco").exists())
+                .andExpect(jsonPath("$.errors.quantidade").exists());
+    }
+
+    @Test
     void shouldReturnNoContent() throws Exception {
         mockMvc.perform(delete("/api/artesanatos/1"))
                 .andExpect(status().isNoContent());
