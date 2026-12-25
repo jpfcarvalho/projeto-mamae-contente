@@ -63,10 +63,15 @@
 
 ---
 
-## 6. Evidências de Homologação Local (Emulador `Pixel_8_Pro_API_35` — `mockDebug`)
+## 6. Evidências de Homologação Local (Galaxy S24+ Real via USB — `mockDebug`)
 
+* **Relatório completo de Usabilidade & Fluidez (Fase 1):** [`relatorio-homologacao-fase1.md`](./relatorio-homologacao-fase1.md)
 * **Login (tema Material 3 bege aplicado):** ![Login](./evidencias/01-login.png)
 * **Seleção de Módulo (Comercial, ONG e Administração):** ![Seleção de Módulo](./evidencias/02-selecao-modulo.png)
-* **Bazar e Eventos (Chips `AGENDADO` e `OCORRENDO`, Busca e ações PDV):** ![Bazar e Eventos](./evidencias/04-bazar-eventos.png)
-* **Dashboard do Caixa (Total Geral, Formas de Pagamento, Fiado e Extrato):** ![Caixa Dashboard](./evidencias/05-caixa-dashboard.png)
+* **Comercial — Início (Ações Rápidas, Alertas e Resumo):** ![Comercial Home](./evidencias/03-comercial-home.png)
+* **Comercial — Bazar e Eventos (Chips `AGENDADO` e `OCORRENDO`):** ![Bazar e Eventos](./evidencias/04-bazar-eventos.png)
+* **Comercial — Dashboard do Caixa (`R$ 1.250,00`, Formas de Pagamento, Fiado e Extrato):** ![Caixa Dashboard](./evidencias/05-caixa-dashboard.png)
+* **ONG — Estoque de Doações:** ![ONG Doações](./evidencias/06-ong-doacoes.png)
+* **ONG — Gestantes:** ![ONG Gestantes](./evidencias/07-ong-gestantes.png)
+* **ONG — Kits e Detalhe do Kit:** ![ONG Kits](./evidencias/08-ong-kits.png) ![ONG Kit Detail](./evidencias/09-ong-kit-detail.png)
 * **Fluxo E2E automatizado (Maestro):** [`mobile/.maestro/smoke-mock-flow.yaml`](../../mobile/.maestro/smoke-mock-flow.yaml)
