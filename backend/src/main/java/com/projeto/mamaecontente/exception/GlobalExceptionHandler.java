@@ -2,6 +2,7 @@ package com.projeto.mamaecontente.exception;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -45,6 +46,15 @@ public class GlobalExceptionHandler {
         body.put("errors", errors);
 
         return ResponseEntity.unprocessableEntity().body(body);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Violação de integridade referencial/dados: {}", ex.getMostSpecificCause().getMessage());
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "Operação bloqueada: existem registros vinculados que impedem esta ação."
+        );
     }
 
     @ExceptionHandler(AccessDeniedException.class)
