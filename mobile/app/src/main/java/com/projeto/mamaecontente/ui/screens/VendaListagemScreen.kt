@@ -41,7 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,6 +50,7 @@ import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.components.StatusPagamentoChip
 import com.projeto.mamaecontente.util.FormatUtils
 import com.projeto.mamaecontente.ui.viewmodel.VendaUiState
 import com.projeto.mamaecontente.ui.viewmodel.VendaViewModel
@@ -112,7 +112,7 @@ fun VendaListagemScreen(
                         ) {
                             Column {
                                 Text("Arrecadado: ${FormatUtils.formatarMoeda(totalArrecadado)}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                                Text("Pendente (Fiado): ${FormatUtils.formatarMoeda(totalPendente)}", color = Color.Red, fontSize = 12.sp)
+                                Text("Pendente (Fiado): ${FormatUtils.formatarMoeda(totalPendente)}", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                             }
                         }
 
@@ -134,7 +134,7 @@ fun VendaListagemScreen(
                     }
                 }
                 is VendaUiState.Error -> {
-                    Text(text = (uiState as VendaUiState.Error).message, color = Color.Red, modifier = Modifier.padding(16.dp))
+                    Text(text = (uiState as VendaUiState.Error).message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
                 }
                 else -> {}
             }
@@ -214,23 +214,5 @@ fun VendaCard(venda: Venda, onQuitarClick: () -> Unit) {
                 }
             }
         }
-    }
-}
-
-@Composable
-fun StatusPagamentoChip(status: StatusPagamento) {
-    val color = if (status == StatusPagamento.PAGO) MaterialTheme.colorScheme.primary else Color.Red
-    Surface(
-        color = color.copy(alpha = 0.1f),
-        shape = MaterialTheme.shapes.small,
-        border = androidx.compose.foundation.BorderStroke(1.dp, color)
-    ) {
-        Text(
-            text = status.name,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            fontSize = 10.sp,
-            color = color,
-            fontWeight = FontWeight.Bold
-        )
     }
 }

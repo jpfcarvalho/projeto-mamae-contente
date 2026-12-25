@@ -1,5 +1,6 @@
 services:
   backend:
+    image: ghcr.io/jpfcarvalho/projeto-mamae-contente/backend:master
     build:
       context: ./backend
     container_name: mamae-contente-backend

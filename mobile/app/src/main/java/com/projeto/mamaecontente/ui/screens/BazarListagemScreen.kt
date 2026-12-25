@@ -15,9 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
@@ -39,14 +39,12 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -278,7 +276,7 @@ fun EventoCard(
                 }
                 
                 IconButton(onClick = onHistoryClick) {
-                    Icon(Icons.Default.List, contentDescription = "Histórico de Vendas", tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Histórico de Vendas", tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -288,9 +286,9 @@ fun EventoCard(
 @Composable
 fun StatusChip(status: StatusEventoBazar) {
     val color = when (status) {
-        StatusEventoBazar.AGENDADO -> Color.Blue
+        StatusEventoBazar.AGENDADO -> MaterialTheme.colorScheme.tertiary
         StatusEventoBazar.OCORRENDO -> MaterialTheme.colorScheme.primary
-        StatusEventoBazar.FINALIZADO -> Color(0xFF757575)
+        StatusEventoBazar.FINALIZADO -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
         color = color.copy(alpha = 0.1f),

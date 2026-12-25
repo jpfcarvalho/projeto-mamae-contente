@@ -13,14 +13,14 @@ import androidx.core.view.WindowCompat
 private val DarkColorScheme = darkColorScheme(
     primary = BrownPrimary,
     secondary = BrownLight,
-    tertiary = CardBackground
+    tertiary = InfoBlue
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = BrownPrimary,
     onPrimary = White,
     secondary = BrownLight,
-    tertiary = CardBackground,
+    tertiary = InfoBlue,
     background = BackgroundBeige,
     onBackground = TextPrimary,
     surface = CardBackground,

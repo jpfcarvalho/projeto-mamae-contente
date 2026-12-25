@@ -40,7 +40,7 @@ public class ArtesanatoController {
 
     @PreAuthorize("hasRole('COMERCIAL_ARTESANATO_CADASTRAR')")
     @PutMapping("/{id}")
-    public ArtesanatoDTO atualizar(@PathVariable Long id, @RequestBody ArtesanatoDTO artesanatoDTO) {
+    public ArtesanatoDTO atualizar(@PathVariable Long id, @RequestBody @Valid ArtesanatoDTO artesanatoDTO) {
         return artesanatoService.atualizar(id, artesanatoDTO);
     }
 
