@@ -2,9 +2,9 @@ name: CI - Mamae Contente
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "master" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "master" ]
 
 jobs:
   build:
@@ -25,4 +25,5 @@ jobs:
         cache: maven
 
     - name: Build and Test with Maven
-      run: mvn -pl backend verify -DskipTests=false
+      working-directory: backend
+      run: mvn verify -DskipTests=false
