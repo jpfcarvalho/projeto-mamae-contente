@@ -78,10 +78,18 @@ class AdminUserFormViewModel @Inject constructor(
 
     fun resetPassword(newPassword: String, onSuccess: () -> Unit) {
         val userId = currentUserId ?: return
+        val previousState = _uiState.value
         viewModelScope.launch {
             _uiState.value = AdminUserFormUiState.Saving
             repository.resetPassword(userId, newPassword)
-                .onSuccess { onSuccess() }
+                .onSuccess {
+                    onSuccess()
+                    _uiState.value = if (previousState is AdminUserFormUiState.Loaded) {
+                        previousState
+                    } else {
+                        AdminUserFormUiState.Idle
+                    }
+                }
                 .onFailure { e ->
                     _uiState.value = AdminUserFormUiState.Error(e.message ?: "Erro ao redefinir senha")
                 }

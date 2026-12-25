@@ -85,33 +85,39 @@ fun DoacaoFinanceiraListScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            when (val state = uiState) {
-                is DoacaoFinanceiraListUiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
-                is DoacaoFinanceiraListUiState.Success -> {
-                    val doacoes = state.doacoes
+            var lastDoacoes by remember { mutableStateOf<List<DoacaoFinanceira>>(emptyList()) }
+            if (uiState is DoacaoFinanceiraListUiState.Success) {
+                lastDoacoes = (uiState as DoacaoFinanceiraListUiState.Success).doacoes
+            }
 
-                    val filteredDoacoes by remember {
-                        derivedStateOf {
-                            if (debouncedQuery.isBlank()) doacoes
-                            else doacoes.filter { d ->
-                                d.nomeDoador?.contains(debouncedQuery, ignoreCase = true) == true ||
-                                d.formaPagamento.displayName.contains(debouncedQuery, ignoreCase = true)
-                            }
+            val filteredDoacoes = remember(lastDoacoes, debouncedQuery) {
+                if (debouncedQuery.isBlank()) lastDoacoes
+                else lastDoacoes.filter { d ->
+                    d.nomeDoador?.contains(debouncedQuery, ignoreCase = true) == true ||
+                    d.formaPagamento.displayName.contains(debouncedQuery, ignoreCase = true)
+                }
+            }
+
+            val pullToRefreshState = rememberPullToRefreshState()
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .nestedScroll(pullToRefreshState.nestedScrollConnection)
+            ) {
+                when {
+                    uiState is DoacaoFinanceiraListUiState.Loading && !pullToRefreshState.isRefreshing -> {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
                         }
                     }
-
-                    val pullToRefreshState = rememberPullToRefreshState()
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .nestedScroll(pullToRefreshState.nestedScrollConnection)
-                    ) {
+                    uiState is DoacaoFinanceiraListUiState.Error -> {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text((uiState as DoacaoFinanceiraListUiState.Error).message, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    else -> {
                         if (filteredDoacoes.isEmpty()) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -137,28 +143,27 @@ fun DoacaoFinanceiraListScreen(
                                 }
                             }
                         }
-
-                        if (pullToRefreshState.isRefreshing) {
-                            LaunchedEffect(true) {
-                                viewModel.carregarDoacoes()
-                                if (pullToRefreshState.isRefreshing) {
-                                    pullToRefreshState.endRefresh()
-                                }
-                            }
-                        }
-
-                        PullToRefreshContainer(
-                            state = pullToRefreshState,
-                            modifier = Modifier.align(Alignment.TopCenter)
-                        )
                     }
                 }
-                is DoacaoFinanceiraListUiState.Error -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(state.message, color = MaterialTheme.colorScheme.error)
-                    }
+
+                if (pullToRefreshState.isRefreshing) {
+                    PullToRefreshContainer(
+                        state = pullToRefreshState,
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
                 }
-                else -> {}
+            }
+
+            LaunchedEffect(pullToRefreshState.isRefreshing) {
+                if (pullToRefreshState.isRefreshing) {
+                    viewModel.carregarDoacoes()
+                }
+            }
+
+            LaunchedEffect(uiState) {
+                if (uiState !is DoacaoFinanceiraListUiState.Loading) {
+                    pullToRefreshState.endRefresh()
+                }
             }
         }
     }

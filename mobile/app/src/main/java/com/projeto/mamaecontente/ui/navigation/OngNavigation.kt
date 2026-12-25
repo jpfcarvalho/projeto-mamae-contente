@@ -51,6 +51,25 @@ fun OngNavigation(
                         viewModel = viewModel
                     )
                 }
+                composable(Screen.DoacaoCadastro.route) {
+                    val viewModel: com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel = hiltViewModel()
+                    com.projeto.mamaecontente.ui.screens.DoacaoCadastroScreen(
+                        navController = navController,
+                        viewModel = viewModel
+                    )
+                }
+                composable(
+                    route = Screen.DoacaoEdicao.route + "/{doacaoId}",
+                    arguments = listOf(navArgument("doacaoId") { type = NavType.LongType })
+                ) { backStackEntry ->
+                    val viewModel: com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel = hiltViewModel()
+                    val doacaoId = backStackEntry.arguments?.getLong("doacaoId")
+                    com.projeto.mamaecontente.ui.screens.DoacaoCadastroScreen(
+                        navController = navController,
+                        doacaoId = doacaoId,
+                        viewModel = viewModel
+                    )
+                }
                 composable(Screen.GestanteList.route) {
                     val viewModel: GestanteListViewModel = hiltViewModel()
                     GestanteListScreen(navController = navController, viewModel = viewModel)

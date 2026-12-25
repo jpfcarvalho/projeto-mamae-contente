@@ -7,12 +7,9 @@ on:
     branches: [ "master" ]
 
 jobs:
-  build:
+  backend:
+    name: Backend (Java 21 / Maven)
     runs-on: ubuntu-latest
-
-    services:
-      # Não precisamos de banco fixo aqui pois usamos Testcontainers (Oracle Free) nos testes.
-      # O Testcontainers subirá o Oracle automaticamente.
 
     steps:
     - uses: actions/checkout@v4
@@ -27,3 +24,27 @@ jobs:
     - name: Build and Test with Maven
       working-directory: backend
       run: mvn verify -DskipTests=false
+
+  mobile:
+    name: Mobile (Android / Gradle)
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@v4
+      with:
+        gradle-home-cache-cleanup: true
+
+    - name: Unit Tests & DevDebug Build
+      working-directory: mobile
+      run: |
+        chmod +x ./gradlew
+        ./gradlew testDevDebugUnitTest assembleDevDebug --no-daemon

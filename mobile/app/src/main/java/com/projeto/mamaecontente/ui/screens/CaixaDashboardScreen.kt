@@ -364,7 +364,7 @@ private fun ExtratoRow(item: ExtratoItem) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item.data?.let {
-                    Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                    Text(FormatUtils.formatarDataISO(it), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
                 }
                 item.formaPagamento?.let {
                     Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
@@ -375,7 +375,7 @@ private fun ExtratoRow(item: ExtratoItem) {
             text = FormatUtils.formatarMoeda(item.valor),
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
-            color = if (item.tipo == "RECEITA") MaterialTheme.colorScheme.primary
+            color = if (item.valor >= 0) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.error
         )
     }

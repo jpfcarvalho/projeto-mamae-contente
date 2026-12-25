@@ -17,6 +17,7 @@ import androidx.navigation.navArgument
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.BottomNavBar
 import com.projeto.mamaecontente.ui.components.BottomNavItem
+import com.projeto.mamaecontente.ui.screens.admin.AdminPermissionsListScreen
 import com.projeto.mamaecontente.ui.screens.admin.AdminPermissionsScreen
 import com.projeto.mamaecontente.ui.screens.admin.AdminUserFormScreen
 import com.projeto.mamaecontente.ui.screens.admin.AdminUserListScreen
@@ -45,12 +46,7 @@ fun AdminNavigation(onExit: () -> Unit) {
                     )
                 }
                 composable(Screen.AdminPermissionsList.route) {
-                    val viewModel: AdminUserListViewModel = hiltViewModel()
-                    AdminUserListScreen(
-                        navController = navController,
-                        viewModel = viewModel,
-                        onUserClick = { userId -> navController.navigate("${Screen.AdminPermissions.route}/$userId") }
-                    )
+                    AdminPermissionsListScreen(navController = navController)
                 }
                 composable(
                     route = "${Screen.AdminUserForm.route}/{userId}",
