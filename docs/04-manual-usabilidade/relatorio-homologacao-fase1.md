@@ -1,0 +1,52 @@
+# Relatório Vivo de Homologação, Usabilidade e Fluidez — Fase 1 (Onda 1.3)
+
+**Data:** 25/12/2026  
+**Dispositivo Real:** Samsung Galaxy S24+ (`SM-S926B`, Android 17, USB `RQCY205QYWB`)  
+**Ferramentas:** `mobile-mcp` + `docker` MCP (`mamae-contente-keycloak` ativo) + `mockDebug`  
+**Escopo Homologado:** Login → Seleção de Módulo → Comercial (Home, Bazar/Eventos, Caixa Dashboard) → ONG (Doações, Gestantes, Kits, Detalhe do Kit)
+
+---
+
+## 1. Resumo Executivo
+
+A homologação com cliques reais no **Galaxy S24+** comprovou o funcionamento dos fixes das Ondas 1.1 e 1.2 (`R$ 1.250,00` com separador de milhar, `AuthManager` preservando sessão ao reabrir o app, chips `AGENDADO` em `InfoBlue` e `OCORRENDO` em `BrownPrimary`, tema bege no Login), **e expôs 10 achados concretos de usabilidade, fluidez e interface** — sendo **3 bloqueadores P0/P1** que alimentam diretamente a **Fase 2**.
+
+---
+
+## 2. Achados Priorizados (com Evidência Real do S24+)
+
+### 🔴 Críticos (P0 / P1 — Corrigir prioritariamente na Fase 2)
+
+| # | Severidade | Tela / Arquivo | Problema Comprovado no S24+ | Ação Recomendada (Fase 2) |
+| :--- | :---: | :--- | :--- | :--- |
+| **U1** | **P0** | `KitDetailScreen.kt` (`09-ong-kit-detail.png`) | Botão **"Adicionar Item" sumiu completamente (largura 0px)** porque `PrimaryButton("Entregar Kit")` aplica `fillMaxWidth()` dentro da mesma `Row`. Impossível adicionar itens a um kit no aparelho real. | Remover `fillMaxWidth()` interno ou usar `weight(1f)` em ambos os botões (ou empilhar com espaçamento claro). |
+| **U2** | **P0** | `KitDetailScreen.kt` (`AdicionarItemDialog`) | Mesmo corrigindo U1, o dialog pede **ID numérico** do item de doação em texto livre. Inviável para voluntárias. | Substituir por seletor pesquisável de `ItemDoacao` exibindo nome, categoria, tamanho, gênero e saldo disponível. |
+| **U3** | **P1** | `ComercialNavigation.kt` / `OngNavigation.kt` / `AdminNavigation.kt` | **Sem botão para trocar de módulo** e pressionar `BACK` no sistema **fecha o app para o Launcher** em vez de voltar para `ModuleSelectionScreen` (`onExit` nunca é chamado). | Conectar `onExit` em um ícone/ação `"Trocar módulo"` na TopBar da tela inicial de cada módulo e interceptar `BackHandler` na raiz do módulo. |
+| **U4** | **P1** | `HomeScreen.kt` (`03-comercial-home.png`) | Card de ação rápida **"Nova Doação"** dentro do Módulo Comercial aponta para o fluxo legado de item de doação (ONG), cujo endpoint exige role `ONG` e rota foi removida de `ComercialNavigation`. | Direcionar `"Nova Doação"` no Comercial para o modal/tela de **Doação Financeira** (ou remover caso o atalho pertença ao Caixa). |
+
+### 🟠 Médios — Fluidez, Padrão Visual e Ergonomia Mobile (P2)
+
+| # | Severidade | Tela / Arquivo | Problema Comprovado no S24+ | Ação Recomendada (Fase 2) |
+| :--- | :---: | :--- | :--- | :--- |
+| **U5** | **P2** | `Theme.kt` (`02`, `05`, `07`, `09`) | **Inconsistência cromática:** `LightColorScheme` não define `primaryContainer`, `secondaryContainer` nem `surfaceVariant`, fazendo o Material 3 cair no **roxo/lilás padrão** em cards de destaque (`Total Geral`, `Por Forma de Pagamento`, FAB `+`, pill selecionada da BottomBar), brigando com a identidade terrosa/bege da ONG. | Definir paleta completa em `Color.kt` / `Theme.kt` (`primaryContainer`, `onPrimaryContainer`, `secondaryContainer`, `surfaceVariant`, `onSurfaceVariant`) em tons terrosos/creme harmônicos. |
+| **U6** | **P2** | `LoginScreen.kt` (`01-login.png`) | Teclado virtual cobre o botão `"Entrar"` e não há `ImeAction.Next` (Usuário) nem `ImeAction.Done` (Senha) acionando o login — usuário precisa fechar o teclado manualmente antes de clicar. | Adicionar `imePadding()` + `verticalScroll` + `KeyboardOptions(imeAction = Next/Done)` + `KeyboardActions(onDone = { login() })`. |
+| **U7** | **P2** | `CaixaDashboardScreen.kt` (`05-caixa-dashboard.png`) | Na linha de 3 cards (`Bazar`, `Vendas Avulsas`, `Doações`), `"Vendas Avulsas"` quebra em 2 linhas deixando o card do meio **73px mais alto** que os vizinhos. | Usar `IntrinsicSize.Min` + `fillMaxHeight()` na `Row` (ou rótulo curto `"Avulsas"` / `maxLines = 1`). |
+| **U8** | **P2** | `GestanteListScreen.kt` (`07-ong-gestantes.png`) | Exibe data ISO crua (`Parto: 2026-12-15`), sem telefone/contato e sem contador de kits recebidos. | Formatar data para `dd/MM/yyyy`, exibir contato e criar tela de detalhe/histórico de kits da gestante. |
+| **U9** | **P2** | `HomeScreen.kt` & `KitListScreen.kt` | Pluralização incorreta: `"1 itens com estoque crítico"` e `"1 itens"` (em vez de `"1 item"`). | Criar helper simples de pluralização (`if (count == 1) "1 item" else "$count itens"`). |
+| **U10** | **P2** | `build.gradle.kts` (`dev` flavor) | `BASE_URL` do flavor `dev` está fixo em `10.0.2.2:8080` (exclusivo de emulador), impedindo testar `devDebug` em celular físico via `adb reverse tcp:8080 tcp:8080`. | Criar flavor `usb` (ou propriedade Gradle `-PBASE_URL=http://localhost:8080/` + Keycloak `localhost:8081`) para homologação real via USB. |
+
+---
+
+## 3. Evidências Capturadas no Galaxy S24+
+
+| Tela | Captura | Status Visual |
+| :--- | :--- | :--- |
+| Login | ![Login](./evidencias/01-login.png) | Tema bege OK; teclado cobre botão (`U6`) |
+| Seleção de Módulo | ![Seleção](./evidencias/02-selecao-modulo.png) | 3 módulos OK; cards lilás M3 default (`U5`) |
+| Comercial Home | ![Home](./evidencias/03-comercial-home.png) | Ações e alertas OK; `"Nova Doação"` (`U4`), `"1 itens"` (`U9`) |
+| Bazar e Eventos | ![Bazar](./evidencias/04-bazar-eventos.png) | Chips `AGENDADO` (`InfoBlue`) e `OCORRENDO` 100% legíveis |
+| Caixa Dashboard | ![Caixa](./evidencias/05-caixa-dashboard.png) | `R$ 1.250,00` OK; card `"Vendas Avulsas"` desalinhado (`U7`) e tons lilás (`U5`) |
+| ONG — Doações | ![Doações](./evidencias/06-ong-doacoes.png) | Listagem OK; faltam filtros `categoria`/`tamanho`/`gênero` |
+| ONG — Gestantes | ![Gestantes](./evidencias/07-ong-gestantes.png) | Data ISO crua (`U8`), falta telefone/histórico |
+| ONG — Kits | ![Kits](./evidencias/08-ong-kits.png) | `"1 itens"` (`U9`), status sem badge |
+| ONG — Detalhe do Kit | ![Kit Detail](./evidencias/09-ong-kit-detail.png) | **BUG P0 (`U1`):** botão `"Adicionar Item"` invisível (0px)! |
