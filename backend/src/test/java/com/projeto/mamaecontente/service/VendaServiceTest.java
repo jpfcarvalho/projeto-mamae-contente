@@ -51,6 +51,21 @@ class VendaServiceTest {
     }
 
     @Test
+    void deletarVenda_whenFound_shouldRestoreStock() {
+        Artesanato artesanato = Artesanato.builder().id(5L).nome("Bolsa").quantidade(3).build();
+        ItemVenda item = ItemVenda.builder().artesanato(artesanato).quantidadeVendida(2).build();
+        Venda venda = Venda.builder().id(1L).itens(new java.util.ArrayList<>(List.of(item))).build();
+        when(vendaRepository.existsById(1L)).thenReturn(true);
+        when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+
+        service.deletarVenda(1L);
+
+        assertEquals(5, artesanato.getQuantidade());
+        verify(artesanatoRepository).save(artesanato);
+        verify(vendaRepository).deleteById(1L);
+    }
+
+    @Test
     void buscarPorId_whenFound_shouldReturnDTO() {
         Venda venda = Venda.builder().id(1L).build();
         VendaDTO dto = new VendaDTO(1L, null, null, null, FormaPagamento.PIX, null, null, null, null, List.of());

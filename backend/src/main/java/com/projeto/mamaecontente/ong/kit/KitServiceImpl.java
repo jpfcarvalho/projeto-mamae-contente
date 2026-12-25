@@ -77,7 +77,7 @@ public class KitServiceImpl implements KitService {
             throw new RegraNegocioException("Item não pertence a este kit");
         }
         ItemDoacao itemDoacao = kitItem.getItemDoacao();
-        itemDoacao.setQuantidadeEstoque(itemDoacao.getQuantidadeEstoque() + kitItem.getQuantidade());
+        itemDoacao.reporEstoque(kitItem.getQuantidade());
         itemDoacaoRepository.save(itemDoacao);
         kitItemRepository.delete(kitItem);
         return toDTO(kit);
@@ -90,6 +90,9 @@ public class KitServiceImpl implements KitService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Kit não encontrado com ID: " + kitId));
         if (kit.getStatus() == StatusKit.ENTREGUE) {
             throw new RegraNegocioException("Kit já foi entregue");
+        }
+        if (kitItemRepository.findByKitId(kitId).isEmpty()) {
+            throw new RegraNegocioException("Não é possível entregar um kit vazio");
         }
         kit.setStatus(StatusKit.ENTREGUE);
         kit.setDataEntrega(LocalDateTime.now());
@@ -117,8 +120,13 @@ public class KitServiceImpl implements KitService {
     @Override
     @Transactional
     public void deletar(Long id) {
-        if (!kitRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Kit não encontrado com ID: " + id);
+        Kit kit = kitRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Kit não encontrado com ID: " + id));
+        if (kit.getStatus() != StatusKit.ENTREGUE) {
+            for (KitItem kitItem : kitItemRepository.findByKitId(id)) {
+                kitItem.getItemDoacao().reporEstoque(kitItem.getQuantidade());
+                itemDoacaoRepository.save(kitItem.getItemDoacao());
+            }
         }
         kitItemRepository.deleteByKitId(id);
         kitRepository.deleteById(id);

@@ -76,6 +76,7 @@ public class CaixaServiceImpl implements CaixaService {
 
     private BigDecimal somarPorFormaPagamento(List<Venda> vendas, FormaPagamento forma) {
         return vendas.stream()
+                .filter(v -> v.getStatusPagamento() == StatusPagamento.PAGO)
                 .filter(v -> v.getFormaPagamento() == forma)
                 .map(v -> v.getValorPago() != null ? v.getValorPago() : v.getValorTotal())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);

@@ -143,6 +143,15 @@ public class VendaServiceImpl implements VendaService {
         if (!vendaRepository.existsById(vendaId)) {
             throw new RecursoNaoEncontradoException("Venda não encontrada com ID: " + vendaId);
         }
+        Venda venda = vendaRepository.findById(vendaId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada com ID: " + vendaId));
+        for (ItemVenda item : venda.getItens()) {
+            Artesanato artesanato = item.getArtesanato();
+            if (artesanato != null) {
+                artesanato.reporEstoque(item.getQuantidadeVendida());
+                artesanatoRepository.save(artesanato);
+            }
+        }
         vendaRepository.deleteById(vendaId);
     }
 }

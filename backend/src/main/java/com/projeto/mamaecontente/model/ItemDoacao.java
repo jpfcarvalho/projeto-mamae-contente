@@ -63,4 +63,11 @@ public class ItemDoacao {
         }
         this.quantidadeEstoque -= quantidade;
     }
+
+    public void reporEstoque(int quantidade) {
+        if (quantidade <= 0) {
+            throw new RegraNegocioException("A quantidade para repor deve ser maior que zero.");
+        }
+        this.quantidadeEstoque += quantidade;
+    }
 }

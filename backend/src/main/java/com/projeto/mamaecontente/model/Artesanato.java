@@ -45,4 +45,11 @@ public class Artesanato {
         }
         this.quantidade -= qtd;
     }
+
+    public void reporEstoque(int qtd) {
+        if (qtd <= 0) {
+            throw new RegraNegocioException("A quantidade para repor deve ser maior que zero.");
+        }
+        this.quantidade += qtd;
+    }
 }

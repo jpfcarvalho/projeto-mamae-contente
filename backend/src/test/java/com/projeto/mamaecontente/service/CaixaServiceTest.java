@@ -55,6 +55,29 @@ class CaixaServiceTest {
     }
 
     @Test
+    void consolidado_porFormaPagamento_shouldIgnorePending() {
+        Venda pagaPix = Venda.builder()
+                .valorTotal(BigDecimal.valueOf(100))
+                .valorPago(BigDecimal.valueOf(100))
+                .statusPagamento(StatusPagamento.PAGO)
+                .formaPagamento(FormaPagamento.PIX)
+                .build();
+        Venda pendentePix = Venda.builder()
+                .valorTotal(BigDecimal.valueOf(80))
+                .statusPagamento(StatusPagamento.PENDENTE)
+                .formaPagamento(FormaPagamento.PIX)
+                .build();
+
+        when(vendaRepository.findAll()).thenReturn(List.of(pagaPix, pendentePix));
+        when(doacaoRepository.findAll()).thenReturn(List.of());
+
+        CaixaConsolidadoDTO result = service.consolidado();
+
+        assertEquals(BigDecimal.valueOf(100), result.totalPix());
+        assertEquals(BigDecimal.valueOf(100), result.totalGeral());
+    }
+
+    @Test
     void fiados_shouldReturnOnlyPending() {
         Venda fiado = Venda.builder()
                 .id(1L).nomeCliente("João").valorTotal(BigDecimal.valueOf(50))

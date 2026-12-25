@@ -162,12 +162,20 @@ class KitServiceImplTest {
     void entregar_shouldChangeStatusToDelivered() {
         when(kitRepository.findById(10L)).thenReturn(Optional.of(kit));
         when(kitRepository.save(any(Kit.class))).thenReturn(kit);
-        when(kitItemRepository.findByKitId(10L)).thenReturn(List.of());
+        when(kitItemRepository.findByKitId(10L)).thenReturn(List.of(kitItem));
 
         KitDTO result = service.entregar(10L);
 
         assertEquals(StatusKit.ENTREGUE, result.status());
         assertNotNull(result.dataEntrega());
+    }
+
+    @Test
+    void entregar_shouldThrowWhenKitEmpty() {
+        when(kitRepository.findById(10L)).thenReturn(Optional.of(kit));
+        when(kitItemRepository.findByKitId(10L)).thenReturn(List.of());
+
+        assertThrows(RegraNegocioException.class, () -> service.entregar(10L));
     }
 
     @Test
@@ -208,18 +216,34 @@ class KitServiceImplTest {
     }
 
     @Test
-    void deletar_shouldRemoveKitAndItems() {
-        when(kitRepository.existsById(10L)).thenReturn(true);
+    void deletar_shouldRestoreStockAndRemoveKitAndItems() {
+        when(kitRepository.findById(10L)).thenReturn(Optional.of(kit));
+        when(kitItemRepository.findByKitId(10L)).thenReturn(List.of(kitItem));
 
         service.deletar(10L);
 
+        assertEquals(25, itemDoacao.getQuantidadeEstoque());
+        verify(itemDoacaoRepository).save(itemDoacao);
+        verify(kitItemRepository).deleteByKitId(10L);
+        verify(kitRepository).deleteById(10L);
+    }
+
+    @Test
+    void deletar_whenDelivered_shouldNotRestoreStock() {
+        kit.setStatus(StatusKit.ENTREGUE);
+        when(kitRepository.findById(10L)).thenReturn(Optional.of(kit));
+
+        service.deletar(10L);
+
+        assertEquals(20, itemDoacao.getQuantidadeEstoque());
+        verify(itemDoacaoRepository, never()).save(any());
         verify(kitItemRepository).deleteByKitId(10L);
         verify(kitRepository).deleteById(10L);
     }
 
     @Test
     void deletar_shouldThrowWhenNotFound() {
-        when(kitRepository.existsById(99L)).thenReturn(false);
+        when(kitRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNaoEncontradoException.class, () -> service.deletar(99L));
     }
