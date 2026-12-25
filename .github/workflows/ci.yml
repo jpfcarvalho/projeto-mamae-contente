@@ -23,8 +23,6 @@ jobs:
 
     - name: Build and Test with Maven
       working-directory: backend
-      env:
-        DOCKER_API_VERSION: "1.44"
       run: mvn verify -DskipTests=false
 
   mobile:
