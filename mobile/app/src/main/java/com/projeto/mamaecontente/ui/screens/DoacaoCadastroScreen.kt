@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -28,7 +31,6 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -45,18 +47,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.Genero
 import com.projeto.mamaecontente.domain.model.ItemDoacao
 import com.projeto.mamaecontente.domain.model.Tamanho
-import com.projeto.mamaecontente.ui.components.AppLogo
-import com.projeto.mamaecontente.ui.components.CustomTextField
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.ImageSelector
-import com.projeto.mamaecontente.ui.components.PrimaryButton
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoEvent
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoUiState
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
@@ -96,9 +103,9 @@ fun DoacaoCadastroScreen(
     val isFormValid by remember {
         derivedStateOf {
             nome.isNotBlank() &&
-            categoria.isNotBlank() &&
-            quantidade.isNotBlank() &&
-            (!categoria.contains("Roupa", ignoreCase = true) || tamanho != null)
+                categoria.isNotBlank() &&
+                quantidade.isNotBlank() &&
+                (!categoria.contains("Roupa", ignoreCase = true) || tamanho != null)
         }
     }
 
@@ -112,8 +119,8 @@ fun DoacaoCadastroScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is DoacaoEvent.SuccessSave -> {
-                    snackbarHostState.showSnackbar(if (isEditMode) "Doação atualizada com sucesso!" else "Doação cadastrada com sucesso!")
-                    delay(1000)
+                    snackbarHostState.showSnackbar(if (isEditMode) "Doação atualizada!" else "Doação cadastrada!")
+                    delay(800)
                     navController.popBackStack()
                 }
                 is DoacaoEvent.SuccessItem -> {
@@ -126,8 +133,8 @@ fun DoacaoCadastroScreen(
                     remoteImageUrl = item.urlImagem ?: ""
                 }
                 is DoacaoEvent.SuccessDelete -> {
-                    snackbarHostState.showSnackbar("Doação excluída com sucesso!")
-                    delay(1000)
+                    snackbarHostState.showSnackbar("Doação excluída!")
+                    delay(800)
                     navController.popBackStack()
                 }
                 is DoacaoEvent.Error -> {
@@ -141,7 +148,7 @@ fun DoacaoCadastroScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             DefaultTopAppBar(
-                title = if (isEditMode) "Editar Doação" else "Cadastrar Doação",
+                title = if (isEditMode) "Editar Doação" else "Nova Doação",
                 navController = navController
             )
         },
@@ -151,122 +158,130 @@ fun DoacaoCadastroScreen(
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            AppLogo(modifier = Modifier.height(100.dp).padding(bottom = 24.dp))
-
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = White),
+                border = BorderStroke(1.dp, WarmOutline)
             ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    CustomTextField(
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Dados do item doado",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+
+                    OutlinedTextField(
                         value = nome,
                         onValueChange = { nome = it },
-                        label = "Nome do Item"
+                        label = { Text("Nome do item") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
 
-                    CustomTextField(
+                    OutlinedTextField(
                         value = categoria,
-                        onValueChange = { categoria = it },
-                        label = "Categoria (ex: Roupas, Fraldas)"
+                        onValueChange = {
+                            categoria = it
+                            if (!it.contains("Roupa", ignoreCase = true)) {
+                                tamanho = null
+                            }
+                        },
+                        label = { Text("Categoria (ex: Roupas, Fraldas)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
 
                     if (categoria.contains("Roupa", ignoreCase = true)) {
-                        Column {
-                            Text(text = "Tamanho", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            ExposedDropdownMenuBox(
+                        ExposedDropdownMenuBox(
+                            expanded = expandedTamanho,
+                            onExpandedChange = { expandedTamanho = it }
+                        ) {
+                            OutlinedTextField(
+                                value = tamanho?.descricao ?: "Selecione o tamanho",
+                                onValueChange = {},
+                                label = { Text("Tamanho") },
+                                readOnly = true,
+                                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedTamanho) }
+                            )
+                            ExposedDropdownMenu(
                                 expanded = expandedTamanho,
-                                onExpandedChange = { expandedTamanho = it }
+                                onDismissRequest = { expandedTamanho = false }
                             ) {
-                                OutlinedTextField(
-                                    value = tamanho?.descricao ?: "Selecione",
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    modifier = Modifier.menuAnchor().fillMaxWidth(),
-                                    shape = MaterialTheme.shapes.medium,
-                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedTamanho) },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = MaterialTheme.colorScheme.background,
-                                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                        unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                                Tamanho.entries.forEach { t ->
+                                    DropdownMenuItem(
+                                        text = { Text(t.descricao) },
+                                        onClick = {
+                                            tamanho = t
+                                            expandedTamanho = false
+                                        }
                                     )
-                                )
-                                ExposedDropdownMenu(
-                                    expanded = expandedTamanho,
-                                    onDismissRequest = { expandedTamanho = false }
-                                ) {
-                                    Tamanho.entries.forEach { t ->
-                                        DropdownMenuItem(
-                                            text = { Text(t.descricao) },
-                                            onClick = {
-                                                tamanho = t
-                                                expandedTamanho = false
-                                            }
-                                        )
-                                    }
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
-                    } else {
-                        tamanho = null
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "Gênero", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            ExposedDropdownMenuBox(
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ExposedDropdownMenuBox(
+                            expanded = expandedGenero,
+                            onExpandedChange = { expandedGenero = it },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            OutlinedTextField(
+                                value = genero.descricao,
+                                onValueChange = {},
+                                label = { Text("Gênero") },
+                                readOnly = true,
+                                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedGenero) }
+                            )
+                            ExposedDropdownMenu(
                                 expanded = expandedGenero,
-                                onExpandedChange = { expandedGenero = it }
+                                onDismissRequest = { expandedGenero = false }
                             ) {
-                                OutlinedTextField(
-                                    value = genero.name,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    modifier = Modifier.menuAnchor().fillMaxWidth(),
-                                    shape = MaterialTheme.shapes.medium,
-                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedGenero) },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = MaterialTheme.colorScheme.background,
-                                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                        unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                                Genero.entries.forEach { g ->
+                                    DropdownMenuItem(
+                                        text = { Text(g.descricao) },
+                                        onClick = {
+                                            genero = g
+                                            expandedGenero = false
+                                        }
                                     )
-                                )
-                                ExposedDropdownMenu(
-                                    expanded = expandedGenero,
-                                    onDismissRequest = { expandedGenero = false }
-                                ) {
-                                    Genero.entries.forEach { g ->
-                                        DropdownMenuItem(
-                                            text = { Text(g.name) },
-                                            onClick = {
-                                                genero = g
-                                                expandedGenero = false
-                                            }
-                                        )
-                                    }
                                 }
                             }
                         }
-                        CustomTextField(
+
+                        OutlinedTextField(
                             value = quantidade,
                             onValueChange = { if (it.all { char -> char.isDigit() }) quantidade = it },
-                            label = "Qtd. Estoque",
+                            label = { Text("Qtd. estoque") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Text(
+                        text = "Foto do item (opcional)",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextMutedBrown
+                    )
                     ImageSelector(
                         imageUri = imageUri?.toString() ?: remoteImageUrl,
                         onImageSelected = {
@@ -278,13 +293,10 @@ fun DoacaoCadastroScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
-
             if (uiState is DoacaoUiState.Loading) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             } else {
-                PrimaryButton(
-                    text = if (isEditMode) "Salvar Alterações" else "Cadastrar",
+                Button(
                     onClick = {
                         val imagePart = imageUri?.let { uri ->
                             UriUtils.uriToMultipart(context, uri, "file")
@@ -292,33 +304,49 @@ fun DoacaoCadastroScreen(
                         val qtdInt = quantidade.toIntOrNull() ?: 0
                         val novaDoacao = ItemDoacao(
                             id = doacaoId,
-                            nome = nome,
-                            categoria = categoria,
+                            nome = nome.trim(),
+                            categoria = categoria.trim(),
                             tamanho = tamanho,
                             genero = genero,
                             quantidadeEstoque = qtdInt,
                             urlImagem = remoteImageUrl
                         )
-                        if (isEditMode) {
-                            viewModel.updateDoacao(doacaoId!!, novaDoacao, imagePart)
+                        if (isEditMode && doacaoId != null) {
+                            viewModel.updateDoacao(doacaoId, novaDoacao, imagePart)
                         } else {
                             viewModel.addDoacao(novaDoacao, imagePart)
                         }
                     },
-                    enabled = isFormValid
-                )
+                    enabled = isFormValid,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Text(
+                        text = if (isEditMode) "Salvar Alterações" else "Cadastrar Doação",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
 
                 if (isEditMode) {
-                    Spacer(modifier = Modifier.height(16.dp))
                     OutlinedButton(
                         onClick = { showDeleteDialog = true },
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, ErrorTerracotta),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorTerracotta)
                     ) {
-                        Text("Excluir Item")
+                        Text("Excluir Item", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 
@@ -331,9 +359,9 @@ fun DoacaoCadastroScreen(
                 Button(
                     onClick = {
                         showDeleteDialog = false
-                        viewModel.deleteDoacao(doacaoId!!)
+                        doacaoId?.let { viewModel.deleteDoacao(it) }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(containerColor = ErrorTerracotta)
                 ) {
                     Text("Excluir")
                 }

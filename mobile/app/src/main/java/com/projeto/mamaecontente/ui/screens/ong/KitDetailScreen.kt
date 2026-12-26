@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
@@ -53,15 +55,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.ItemDoacao
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.components.StatusPill
+import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
+import com.projeto.mamaecontente.ui.theme.InfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.OnInfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
+import com.projeto.mamaecontente.ui.theme.SuccessContainer
+import com.projeto.mamaecontente.ui.theme.SuccessGreen
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.KitDetailUiState
 import com.projeto.mamaecontente.ui.viewmodel.KitDetailViewModel
 import kotlinx.coroutines.launch
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun KitDetailScreen(
     navController: NavController,
@@ -109,11 +124,18 @@ fun KitDetailScreen(
             }
             is KitDetailUiState.Error -> {
                 Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                    Text(state.message, color = MaterialTheme.colorScheme.error)
+                    WarmEmptyState(
+                        icon = Icons.Default.CardGiftcard,
+                        title = "Erro ao carregar kit",
+                        message = state.message,
+                        actionLabel = "Tentar novamente",
+                        onAction = { viewModel.load(kitId) }
+                    )
                 }
             }
             is KitDetailUiState.Loaded -> {
                 val kit = state.kit
+                val isEntregue = kit.status == "ENTREGUE"
                 Column(
                     modifier = Modifier
                         .padding(paddingValues)
@@ -122,57 +144,100 @@ fun KitDetailScreen(
                 ) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = White),
+                        border = BorderStroke(1.dp, WarmOutline)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Gestante: ${kit.gestanteNome}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "Status: ${kit.status}",
-                                color = if (kit.status == "ENTREGUE") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = kit.gestanteNome,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                StatusPill(
+                                    text = if (isEntregue) "Entregue" else "Em montagem",
+                                    containerColor = if (isEntregue) SuccessContainer else InfoBlueContainer,
+                                    contentColor = if (isEntregue) SuccessGreen else OnInfoBlueContainer
+                                )
+                            }
                             if (kit.nomeBebe != null) {
-                                Text("Bebê: ${kit.nomeBebe}")
+                                Text("Bebê: ${kit.nomeBebe}", fontSize = 13.sp, color = TextMutedBrown)
                             }
                             if (kit.dataEntrega != null) {
-                                Text("Entrega: ${kit.dataEntrega}")
+                                Text("Entrega: ${kit.dataEntrega}", fontSize = 13.sp, color = TextMutedBrown)
                             }
                         }
                     }
 
                     Spacer(Modifier.height(16.dp))
 
-                    Text("Itens do Kit (${kit.itens.size}):", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "Itens do Kit (${kit.itens.size})",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
                     Spacer(Modifier.height(8.dp))
 
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(kit.itens, key = { it.id }) { item ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.small,
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp).fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                    if (kit.itens.isEmpty()) {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            WarmEmptyState(
+                                icon = Icons.Default.CardGiftcard,
+                                title = "Kit ainda vazio",
+                                message = "Adicione itens do estoque de doações para montar o enxoval."
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(kit.itens, key = { it.id }) { item ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(containerColor = White),
+                                    border = BorderStroke(1.dp, WarmOutline)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(item.itemDoacaoNome, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                        Text("Qtd: ${item.quantidade}", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    if (kit.status == "MONTAGEM") {
-                                        IconButton(
-                                            enabled = !state.saving,
-                                            onClick = { viewModel.removerItem(kit.id, item.id) }
-                                        ) {
-                                            Icon(Icons.Default.Delete, contentDescription = "Remover item")
+                                    Row(
+                                        modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = item.itemDoacaoNome,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = TextPrimary
+                                            )
+                                            Text(
+                                                text = "Quantidade: ${item.quantidade}",
+                                                fontSize = 12.sp,
+                                                color = TextMutedBrown
+                                            )
+                                        }
+                                        if (kit.status == "MONTAGEM") {
+                                            IconButton(
+                                                enabled = !state.saving,
+                                                onClick = { viewModel.removerItem(kit.id, item.id) }
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Delete,
+                                                    contentDescription = "Remover item",
+                                                    tint = ErrorTerracotta
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -186,40 +251,42 @@ fun KitDetailScreen(
                     }
 
                     if (kit.status == "MONTAGEM") {
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(14.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             OutlinedButton(
                                 onClick = { showItemDialog = true },
                                 modifier = Modifier.weight(1f).height(50.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, BrownPrimary),
                                 enabled = !state.saving
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = null)
+                                Icon(Icons.Default.Add, contentDescription = null, tint = BrownPrimary)
                                 Spacer(Modifier.width(4.dp))
-                                Text("Adicionar")
+                                Text("Adicionar", color = BrownPrimary, fontWeight = FontWeight.SemiBold)
                             }
                             Button(
                                 onClick = { showDeliverDialog = true },
                                 modifier = Modifier.weight(1f).height(50.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 enabled = !state.saving && kit.itens.isNotEmpty(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
+                                colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary)
                             ) {
-                                Text("Entregar Kit", fontWeight = FontWeight.Bold)
+                                Text("Entregar Kit", fontWeight = FontWeight.SemiBold)
                             }
                         }
 
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(10.dp))
                         OutlinedButton(
                             onClick = { showDeleteKitDialog = true },
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, ErrorTerracotta),
                             enabled = !state.saving
                         ) {
-                            Text("Excluir Kit", color = MaterialTheme.colorScheme.error)
+                            Text("Excluir Kit", color = ErrorTerracotta, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -268,7 +335,7 @@ fun KitDetailScreen(
                 TextButton(onClick = {
                     viewModel.deletarKit(kitId) { navController.popBackStack() }
                     showDeleteKitDialog = false
-                }) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Excluir", color = ErrorTerracotta) }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteKitDialog = false }) { Text("Cancelar") }
@@ -318,6 +385,7 @@ private fun AdicionarItemDialog(
                     label = { Text("Buscar item de doação") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     enabled = !saving,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -327,7 +395,7 @@ private fun AdicionarItemDialog(
                         Text(
                             erroItensDisponiveis,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
+                            color = ErrorTerracotta
                         )
                         TextButton(onClick = onRetryLoad, enabled = !saving) {
                             Text("Tentar novamente")
@@ -337,7 +405,7 @@ private fun AdicionarItemDialog(
                     Text(
                         "Nenhum item disponível no estoque de doações.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = TextMutedBrown
                     )
                 } else {
                     LazyColumn(
@@ -356,9 +424,12 @@ private fun AdicionarItemDialog(
                                             quantidadeText = item.quantidadeEstoque.toString()
                                         }
                                     },
-                                shape = MaterialTheme.shapes.small,
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSelected) PrimaryContainerWarm else White,
+                                border = BorderStroke(
+                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                    color = if (isSelected) BrownPrimary else WarmOutline
+                                )
                             ) {
                                 Row(
                                     modifier = Modifier.padding(10.dp).fillMaxWidth(),
@@ -366,24 +437,24 @@ private fun AdicionarItemDialog(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(item.nome, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                        Text(item.nome, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
                                         val detalhe = buildString {
                                             append(item.categoria)
                                             item.tamanho?.let { append(" • ${it.descricao}") }
                                             append(" • ${item.genero.descricao}")
                                         }
-                                        Text(detalhe, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(detalhe, fontSize = 12.sp, color = TextMutedBrown)
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
                                             "Disp: ${item.quantidadeEstoque}",
-                                            style = MaterialTheme.typography.labelMedium,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = BrownPrimary
                                         )
                                         if (isSelected) {
                                             Spacer(Modifier.width(4.dp))
-                                            Icon(Icons.Default.Check, contentDescription = "Selecionado", tint = MaterialTheme.colorScheme.primary)
+                                            Icon(Icons.Default.Check, contentDescription = "Selecionado", tint = BrownPrimary)
                                         }
                                     }
                                 }
@@ -398,6 +469,7 @@ private fun AdicionarItemDialog(
                         onValueChange = { quantidadeText = it.filter { c -> c.isDigit() } },
                         label = { Text("Quantidade (máx. $maxQtd)") },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         enabled = !saving,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = isQtdError,

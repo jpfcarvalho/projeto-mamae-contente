@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.ui.screens.ong
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,11 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,15 +51,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.ui.Screen
-import com.projeto.mamaecontente.ui.components.AppLogo
-import com.projeto.mamaecontente.ui.components.CustomTextField
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
-import com.projeto.mamaecontente.ui.components.PrimaryButton
+import com.projeto.mamaecontente.ui.components.StatusPill
+import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
+import com.projeto.mamaecontente.ui.theme.InfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.OnInfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.SuccessContainer
+import com.projeto.mamaecontente.ui.theme.SuccessGreen
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.GestanteFormUiState
 import com.projeto.mamaecontente.ui.viewmodel.GestanteFormViewModel
 import com.projeto.mamaecontente.util.FormatUtils
@@ -135,20 +148,13 @@ fun GestanteFormScreen(
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(24.dp)
-                ) {
-                    Text(
-                        text = (uiState as GestanteFormUiState.Error).message,
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center
-                    )
-                    Button(onClick = { gestanteId?.let { viewModel.load(it) } }) {
-                        Text("Tentar novamente")
-                    }
-                }
+                WarmEmptyState(
+                    icon = Icons.Default.Favorite,
+                    title = "Erro ao carregar gestante",
+                    message = (uiState as GestanteFormUiState.Error).message,
+                    actionLabel = "Tentar novamente",
+                    onAction = { gestanteId?.let { viewModel.load(it) } }
+                )
             }
             return@Scaffold
         }
@@ -160,22 +166,50 @@ fun GestanteFormScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            AppLogo(modifier = Modifier.height(100.dp).padding(bottom = 24.dp))
-
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = White),
+                border = BorderStroke(1.dp, WarmOutline)
             ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    CustomTextField(value = nome, onValueChange = { if (!isSaving) nome = it }, label = "Nome")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    CustomTextField(value = endereco, onValueChange = { if (!isSaving) endereco = it }, label = "Endereço")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    CustomTextField(value = contato, onValueChange = { if (!isSaving) contato = it }, label = "Contato")
-                    Spacer(modifier = Modifier.height(16.dp))
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Dados da gestante",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+
+                    OutlinedTextField(
+                        value = nome,
+                        onValueChange = { if (!isSaving) nome = it },
+                        label = { Text("Nome completo") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = endereco,
+                        onValueChange = { if (!isSaving) endereco = it },
+                        label = { Text("Endereço") },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = contato,
+                        onValueChange = { if (!isSaving) contato = it },
+                        label = { Text("Telefone / WhatsApp") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     Box(modifier = Modifier.fillMaxWidth()) {
                         OutlinedTextField(
@@ -186,8 +220,9 @@ fun GestanteFormScreen(
                             label = { Text("Data Prevista do Parto") },
                             placeholder = { Text("Selecionar data (dd/MM/aaaa)") },
                             trailingIcon = {
-                                Icon(Icons.Default.DateRange, contentDescription = null)
+                                Icon(Icons.Default.DateRange, contentDescription = null, tint = BrownPrimary)
                             },
+                            shape = RoundedCornerShape(12.dp),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -202,43 +237,51 @@ fun GestanteFormScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                    CustomTextField(value = observacoes, onValueChange = { if (!isSaving) observacoes = it }, label = "Observações")
+                    OutlinedTextField(
+                        value = observacoes,
+                        onValueChange = { if (!isSaving) observacoes = it },
+                        label = { Text("Observações") },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
             if (isEditing) {
-                Spacer(modifier = Modifier.height(20.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = White),
+                    border = BorderStroke(1.dp, WarmOutline)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
                             text = "Histórico de Kits (${kitsDaGestante.size})",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
                         )
                         if (kitsDaGestante.isEmpty()) {
                             Text(
                                 text = "Nenhum kit vinculado a esta gestante.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                fontSize = 13.sp,
+                                color = TextMutedBrown
                             )
                         } else {
                             kitsDaGestante.forEach { kit ->
+                                val isEntregue = kit.status == "ENTREGUE"
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable(enabled = !isSaving) {
                                             navController.navigate("${Screen.KitDetail.route}/${kit.id}")
                                         },
-                                    shape = MaterialTheme.shapes.medium,
-                                    color = MaterialTheme.colorScheme.surface
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.background,
+                                    border = BorderStroke(1.dp, WarmOutline)
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(12.dp).fillMaxWidth(),
@@ -248,25 +291,20 @@ fun GestanteFormScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = "Kit #${kit.id}",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 14.sp,
+                                                color = TextPrimary
                                             )
-                                            val qtdLabel = if (kit.itens.size == 1) "1 item" else "${kit.itens.size} itens"
                                             Text(
-                                                text = qtdLabel,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                text = if (kit.itens.size == 1) "1 item" else "${kit.itens.size} itens",
+                                                fontSize = 12.sp,
+                                                color = TextMutedBrown
                                             )
                                         }
-                                        Text(
-                                            text = kit.status,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (kit.status == "ENTREGUE") {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.tertiary
-                                            }
+                                        StatusPill(
+                                            text = if (isEntregue) "Entregue" else "Em montagem",
+                                            containerColor = if (isEntregue) SuccessContainer else InfoBlueContainer,
+                                            contentColor = if (isEntregue) SuccessGreen else OnInfoBlueContainer
                                         )
                                     }
                                 }
@@ -276,40 +314,45 @@ fun GestanteFormScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
             if (isSaving) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Spacer(modifier = Modifier.height(16.dp))
             }
 
-            PrimaryButton(
-                text = if (isEditing) "Salvar Alterações" else "Salvar",
+            Button(
                 onClick = {
-                    viewModel.save(gestanteId, nome, endereco, contato, dataPartoIso, observacoes) {
+                    viewModel.save(gestanteId, nome.trim(), endereco.trim(), contato.trim(), dataPartoIso, observacoes.trim()) {
                         navController.popBackStack()
                     }
                 },
-                enabled = !isSaving && nome.isNotBlank() && dataPartoIso.isNotBlank()
-            )
+                enabled = !isSaving && nome.isNotBlank() && dataPartoIso.isNotBlank(),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                Text(
+                    text = if (isEditing) "Salvar Alterações" else "Cadastrar Gestante",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
 
             if (isEditing) {
-                Spacer(modifier = Modifier.height(16.dp))
                 OutlinedButton(
                     onClick = { showDeleteDialog = true },
                     enabled = !isSaving,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, ErrorTerracotta),
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
                     Text(
-                        "Excluir Gestante",
-                        color = if (isSaving) {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        }
+                        text = "Excluir Gestante",
+                        color = if (isSaving) TextMutedBrown else ErrorTerracotta,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 
@@ -353,7 +396,7 @@ fun GestanteFormScreen(
                     TextButton(onClick = {
                         gestanteId?.let { viewModel.deletar(it) { navController.popBackStack() } }
                         showDeleteDialog = false
-                    }) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+                    }) { Text("Excluir", color = ErrorTerracotta) }
                 }
             },
             dismissButton = {

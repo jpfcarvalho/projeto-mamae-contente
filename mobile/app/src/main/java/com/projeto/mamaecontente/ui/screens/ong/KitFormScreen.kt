@@ -1,23 +1,24 @@
 package com.projeto.mamaecontente.ui.screens.ong
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -27,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,21 +35,30 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.ui.Screen
-import com.projeto.mamaecontente.ui.components.AppLogo
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
+import com.projeto.mamaecontente.ui.components.StatusPill
+import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.GestanteListUiState
 import com.projeto.mamaecontente.ui.viewmodel.GestanteListViewModel
 import com.projeto.mamaecontente.ui.viewmodel.KitCriarUiState
 import com.projeto.mamaecontente.ui.viewmodel.KitCriarViewModel
+import com.projeto.mamaecontente.util.FormatUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KitFormScreen(
     navController: NavController,
@@ -86,21 +95,20 @@ fun KitFormScreen(
         debouncedQuery = searchQuery
     }
 
-    val filteredGestantes by remember {
-        derivedStateOf {
-            val state = uiState
-            if (state is GestanteListUiState.Success) {
-                if (debouncedQuery.isBlank()) state.list
-                else state.list.filter { it.nome.contains(debouncedQuery, ignoreCase = true) }
-            } else emptyList()
-        }
+    val filteredGestantes = remember(uiState, debouncedQuery) {
+        val state = uiState
+        if (state is GestanteListUiState.Success) {
+            if (debouncedQuery.isBlank()) state.list
+            else state.list.filter { it.nome.contains(debouncedQuery, ignoreCase = true) }
+        } else emptyList()
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             DefaultTopAppBar(
-                title = "Novo Kit",
+                title = "Novo Kit Enxoval",
                 navController = navController
             )
         }
@@ -110,7 +118,12 @@ fun KitFormScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
         ) {
-            AppLogo(modifier = Modifier.height(100.dp).padding(bottom = 24.dp))
+            Text(
+                text = "Selecione a gestante para iniciar a montagem do kit:",
+                fontSize = 13.sp,
+                color = TextMutedBrown,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
 
             SearchBar(
                 query = searchQuery,
@@ -118,61 +131,75 @@ fun KitFormScreen(
                 placeholder = "Buscar gestante..."
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
             when (uiState) {
                 is GestanteListUiState.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
                 }
                 is GestanteListUiState.Error -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            (uiState as GestanteListUiState.Error).message,
-                            color = MaterialTheme.colorScheme.error
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        WarmEmptyState(
+                            icon = Icons.Default.CardGiftcard,
+                            title = "Erro ao carregar gestantes",
+                            message = (uiState as GestanteListUiState.Error).message,
+                            actionLabel = "Tentar novamente",
+                            onAction = { gestanteViewModel.load() }
                         )
                     }
                 }
                 else -> {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(filteredGestantes) { gestante ->
-                            val loading = criarState is KitCriarUiState.Loading
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = !loading) { kitCriarViewModel.criar(gestante.id) },
-                                shape = MaterialTheme.shapes.large,
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
+                    if (filteredGestantes.isEmpty()) {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            WarmEmptyState(
+                                icon = Icons.Default.CardGiftcard,
+                                title = "Nenhuma gestante encontrada",
+                                message = "Cadastre uma gestante primeiro para vincular um kit enxoval."
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(filteredGestantes, key = { it.id }) { gestante ->
+                                val loading = criarState is KitCriarUiState.Loading
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(enabled = !loading) { kitCriarViewModel.criar(gestante.id) },
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(containerColor = White),
+                                    border = BorderStroke(1.dp, WarmOutline)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = gestante.nome,
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
-                                        Text(
-                                            text = "Parto: ${gestante.dataPrevistaParto}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                                        )
-                                    }
-                                    if (loading) {
-                                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                    Row(
+                                        modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = gestante.nome,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = TextPrimary
+                                            )
+                                            Text(
+                                                text = "Parto previsto: ${FormatUtils.formatarDataSimples(gestante.dataPrevistaParto)}",
+                                                fontSize = 12.sp,
+                                                color = TextMutedBrown
+                                            )
+                                        }
+                                        if (loading) {
+                                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                        } else {
+                                            StatusPill(
+                                                text = "Criar Kit",
+                                                containerColor = PrimaryContainerWarm,
+                                                contentColor = BrownPrimary
+                                            )
+                                        }
                                     }
                                 }
                             }

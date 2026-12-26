@@ -1,25 +1,32 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -35,14 +42,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.EventoBazar
-import com.projeto.mamaecontente.ui.components.AppLogo
-import com.projeto.mamaecontente.ui.components.CustomTextField
+import com.projeto.mamaecontente.domain.model.StatusEventoBazar
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
-import com.projeto.mamaecontente.ui.components.PrimaryButton
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.BazarEvent
 import com.projeto.mamaecontente.ui.viewmodel.BazarUiState
 import com.projeto.mamaecontente.ui.viewmodel.BazarViewModel
@@ -61,7 +73,7 @@ fun BazarCadastroScreen(
     var nome by remember { mutableStateOf("") }
     var local by remember { mutableStateOf("") }
     var dataInicio by remember { mutableStateOf(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)) }
-    var status by remember { mutableStateOf(com.projeto.mamaecontente.domain.model.StatusEventoBazar.AGENDADO) }
+    var status by remember { mutableStateOf(StatusEventoBazar.AGENDADO) }
 
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState(
@@ -72,12 +84,12 @@ fun BazarCadastroScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val isEditMode = eventoId != null
 
-    val displayFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy - HH:mm") }
+    val displayFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy • HH:mm") }
     val isoFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
 
     LaunchedEffect(eventoId) {
-        if (isEditMode) {
-            viewModel.getEventoById(eventoId!!)
+        if (eventoId != null) {
+            viewModel.getEventoById(eventoId)
         }
     }
 
@@ -104,7 +116,10 @@ fun BazarCadastroScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            DefaultTopAppBar(title = if (isEditMode) "Editar Evento" else "Novo Evento", navController = navController)
+            DefaultTopAppBar(
+                title = if (isEditMode) "Editar Bazar" else "Novo Bazar",
+                navController = navController
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
@@ -112,51 +127,73 @@ fun BazarCadastroScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            AppLogo(modifier = Modifier.height(100.dp).padding(bottom = 24.dp))
-
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = White),
+                border = BorderStroke(1.dp, WarmOutline)
             ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    CustomTextField(
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Informações do evento",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+
+                    OutlinedTextField(
                         value = nome,
                         onValueChange = { nome = it },
-                        label = "Nome do Evento (ex: Bazar de Natal)"
+                        label = { Text("Nome do bazar (ex: Bazar de Natal)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
-                    CustomTextField(
+
+                    OutlinedTextField(
                         value = local,
                         onValueChange = { local = it },
-                        label = "Local / Endereço"
+                        label = { Text("Local / Endereço") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
-                    Column(modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true }) {
-                        Text(text = "Data de Início", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge)
-                        Spacer(modifier = Modifier.height(4.dp))
+
+                    val dataExibida = remember(dataInicio) {
+                        try {
+                            LocalDateTime.parse(dataInicio, isoFormatter).format(displayFormatter)
+                        } catch (_: Exception) {
+                            dataInicio.replace("T", " ")
+                        }
+                    }
+
+                    Box(modifier = Modifier.fillMaxWidth()) {
                         OutlinedTextField(
-                            value = try { 
-                                LocalDateTime.parse(dataInicio, isoFormatter).format(displayFormatter) 
-                            } catch (e: Exception) { 
-                                dataInicio.replace("T", " ") 
+                            value = dataExibida,
+                            onValueChange = {},
+                            label = { Text("Data de início") },
+                            readOnly = true,
+                            trailingIcon = {
+                                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = BrownPrimary)
                             },
-                            onValueChange = { },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = false,
-                            shape = MaterialTheme.shapes.medium,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                                disabledContainerColor = MaterialTheme.colorScheme.background,
-                                disabledBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-                                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "Selecionar data de início"
+                                ) { showDatePicker = true }
                         )
                     }
                 }
@@ -184,30 +221,40 @@ fun BazarCadastroScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
-
             if (uiState is BazarUiState.Loading) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             } else {
-                PrimaryButton(
-                    text = if (isEditMode) "Salvar Alterações" else "Criar Evento",
+                Button(
                     onClick = {
                         val evento = EventoBazar(
                             id = eventoId,
-                            nome = nome,
-                            local = local,
+                            nome = nome.trim(),
+                            local = local.trim(),
                             dataInicio = dataInicio,
                             status = status
                         )
-                        if (isEditMode) {
-                            viewModel.updateEvento(eventoId!!, evento)
+                        if (isEditMode && eventoId != null) {
+                            viewModel.updateEvento(eventoId, evento)
                         } else {
                             viewModel.createEvento(evento)
                         }
                     },
-                    enabled = nome.isNotBlank() && dataInicio.isNotBlank()
-                )
+                    enabled = nome.isNotBlank() && dataInicio.isNotBlank(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Text(
+                        text = if (isEditMode) "Salvar Alterações" else "Criar Bazar",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

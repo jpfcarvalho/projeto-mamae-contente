@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,24 +11,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,17 +39,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.data.local.PendingVendaEntity
 import com.projeto.mamaecontente.data.local.PendingVendaStatus
+import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.components.StatusPill
+import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.ErrorContainerWarm
+import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
+import com.projeto.mamaecontente.ui.theme.InfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.OnInfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.OnWarningContainer
+import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.WarningContainer
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.PendingVendasViewModel
 import com.projeto.mamaecontente.util.FormatUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PendingVendasScreen(
     navController: NavController,
@@ -73,10 +87,13 @@ fun PendingVendasScreen(
                 .fillMaxSize()
         ) {
             val syncableCount = pendingVendas.count { it.status == PendingVendaStatus.PENDENTE }
+            val syncingCount = pendingVendas.count { it.status == PendingVendaStatus.SINCRONIZANDO }
             if (pendingVendas.isNotEmpty()) {
                 Button(
                     onClick = { viewModel.sincronizarAgora() },
                     enabled = syncableCount > 0,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -84,12 +101,12 @@ fun PendingVendasScreen(
                 ) {
                     Icon(Icons.Default.Sync, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    val btnLabel = if (syncableCount > 0) {
-                        "Sincronizar agora ($syncableCount)"
-                    } else {
-                        "Revise os conflitos abaixo"
+                    val btnLabel = when {
+                        syncableCount > 0 -> "Sincronizar agora ($syncableCount)"
+                        syncingCount > 0 -> "Sincronizando ($syncingCount)..."
+                        else -> "Revise os conflitos abaixo"
                     }
-                    Text(btnLabel, fontWeight = FontWeight.Bold)
+                    Text(btnLabel, fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -98,29 +115,11 @@ fun PendingVendasScreen(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CloudDone,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(64.dp)
-                        )
-                        Text(
-                            text = "Todas as vendas estão sincronizadas!",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = "Quando uma venda for feita sem internet, ela aparecerá aqui até ser enviada ao servidor.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    WarmEmptyState(
+                        icon = Icons.Default.CloudDone,
+                        title = "Todas as vendas sincronizadas!",
+                        message = "Quando uma venda for feita sem internet, ela aparecerá aqui até ser enviada ao servidor."
+                    )
                 }
             } else {
                 LazyColumn(
@@ -154,7 +153,7 @@ fun PendingVendasScreen(
                     viewModel.descartar(target.clientRequestId)
                     itemToDiscard = null
                 }) {
-                    Text("Descartar", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text("Descartar", color = ErrorTerracotta, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -173,22 +172,17 @@ private fun PendingVendaCard(
     val isSyncing = pending.status == PendingVendaStatus.SINCRONIZANDO
     val isConflict = pending.status == PendingVendaStatus.CONFLITO
 
-    val badgeContainer = when (pending.status) {
-        PendingVendaStatus.CONFLITO -> MaterialTheme.colorScheme.errorContainer
-        PendingVendaStatus.SINCRONIZANDO -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.tertiaryContainer
-    }
-    val badgeContent = when (pending.status) {
-        PendingVendaStatus.CONFLITO -> MaterialTheme.colorScheme.onErrorContainer
-        PendingVendaStatus.SINCRONIZANDO -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onTertiaryContainer
+    val (badgeLabel, badgeContainer, badgeContent) = when (pending.status) {
+        PendingVendaStatus.CONFLITO -> Triple("Conflito", ErrorContainerWarm, ErrorTerracotta)
+        PendingVendaStatus.SINCRONIZANDO -> Triple("Sincronizando", InfoBlueContainer, OnInfoBlueContainer)
+        else -> Triple("Pendente", WarningContainer, OnWarningContainer)
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = White),
+        border = BorderStroke(1.dp, WarmOutline)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -201,51 +195,51 @@ private fun PendingVendaCard(
             ) {
                 Text(
                     text = if (pending.eventoId != null) "Bazar #${pending.eventoId}" else "Venda Avulsa",
-                    style = MaterialTheme.typography.titleMedium,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
                     modifier = Modifier.weight(1f)
                 )
-                Surface(shape = MaterialTheme.shapes.small, color = badgeContainer) {
-                    Text(
-                        text = pending.status,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeContent,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
+                StatusPill(
+                    text = badgeLabel,
+                    containerColor = badgeContainer,
+                    contentColor = badgeContent
+                )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = FormatUtils.formatarMoeda(pending.valorTotal),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = BrownPrimary
                 )
-                Text(
-                    text = pending.formaPagamento,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                val formaLabel = FormaPagamento.entries
+                    .find { it.name == pending.formaPagamento }?.displayName ?: pending.formaPagamento
+                StatusPill(
+                    text = formaLabel,
+                    containerColor = PrimaryContainerWarm,
+                    contentColor = BrownPrimary
                 )
             }
 
             if (!pending.nomeCliente.isNullOrBlank()) {
                 Text(
                     text = "Cliente: ${pending.nomeCliente}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontSize = 13.sp,
+                    color = TextMutedBrown
                 )
             }
 
             if (!pending.ultimoErro.isNullOrBlank()) {
                 Text(
                     text = pending.ultimoErro,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+                    fontSize = 12.sp,
+                    color = ErrorTerracotta
                 )
             }
 
@@ -260,6 +254,8 @@ private fun PendingVendaCard(
                     if (isConflict) {
                         Button(
                             onClick = onRetry,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
                             modifier = Modifier.weight(1f).height(48.dp)
                         ) {
                             Text("Reenviar")
@@ -267,9 +263,11 @@ private fun PendingVendaCard(
                     }
                     OutlinedButton(
                         onClick = onDiscard,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, ErrorTerracotta),
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Text("Descartar", color = MaterialTheme.colorScheme.error)
+                        Text("Descartar", color = ErrorTerracotta)
                     }
                 }
             }

@@ -1,5 +1,7 @@
 package com.projeto.mamaecontente.ui.screens.admin
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,9 +11,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -31,15 +38,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.projeto.mamaecontente.domain.model.allRoleGroups
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
-import com.projeto.mamaecontente.ui.components.PrimaryButton
+import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.AdminPermissionsUiState
 import com.projeto.mamaecontente.ui.viewmodel.AdminPermissionsViewModel
-import com.projeto.mamaecontente.domain.model.allRoleGroups
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun AdminPermissionsScreen(
     navController: NavController,
@@ -65,7 +77,7 @@ fun AdminPermissionsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             DefaultTopAppBar(
-                title = "Permissões",
+                title = "Permissões do Voluntário",
                 navController = navController
             )
         }
@@ -78,7 +90,13 @@ fun AdminPermissionsScreen(
             }
             is AdminPermissionsUiState.Error -> {
                 Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                    Text((uiState as AdminPermissionsUiState.Error).message, color = MaterialTheme.colorScheme.error)
+                    WarmEmptyState(
+                        icon = Icons.Default.Security,
+                        title = "Erro ao carregar permissões",
+                        message = (uiState as AdminPermissionsUiState.Error).message,
+                        actionLabel = "Tentar novamente",
+                        onAction = { viewModel.loadRoles(userId) }
+                    )
                 }
             }
             else -> {
@@ -86,30 +104,33 @@ fun AdminPermissionsScreen(
                     modifier = Modifier
                         .padding(paddingValues)
                         .fillMaxSize()
-                        .padding(16.dp)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    LazyColumn(modifier = Modifier.weight(1f)) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         allRoleGroups.forEach { group ->
-                            item {
-                                Spacer(Modifier.height(8.dp))
+                            item(key = group.group) {
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = MaterialTheme.shapes.large,
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(containerColor = White),
+                                    border = BorderStroke(1.dp, WarmOutline)
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
                                         Text(
                                             text = group.group,
-                                            style = MaterialTheme.typography.titleMedium,
+                                            fontSize = 15.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = BrownPrimary
                                         )
                                         Spacer(Modifier.height(2.dp))
                                         Text(
                                             text = group.groupDescription,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                            fontSize = 12.sp,
+                                            color = TextMutedBrown
                                         )
                                         Spacer(Modifier.height(8.dp))
                                         group.roles.forEach { role ->
@@ -135,8 +156,12 @@ fun AdminPermissionsScreen(
                                                     checked = isChecked,
                                                     onCheckedChange = null
                                                 )
-                                                Spacer(Modifier.padding(start = 8.dp))
-                                                Text(role.displayName, style = MaterialTheme.typography.bodyMedium)
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(
+                                                    text = role.displayName,
+                                                    fontSize = 14.sp,
+                                                    color = TextPrimary
+                                                )
                                             }
                                         }
                                     }
@@ -147,14 +172,17 @@ fun AdminPermissionsScreen(
 
                     if (uiState is AdminPermissionsUiState.Saving) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Spacer(Modifier.height(8.dp))
                     }
 
-                    PrimaryButton(
-                        text = "Salvar Permissões",
+                    Button(
                         onClick = { viewModel.saveRoles(selected.toList()) { navController.popBackStack() } },
-                        enabled = uiState !is AdminPermissionsUiState.Saving
-                    )
+                        enabled = uiState !is AdminPermissionsUiState.Saving,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    ) {
+                        Text("Salvar Permissões", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }

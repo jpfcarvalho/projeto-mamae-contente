@@ -35,8 +35,18 @@ import com.projeto.mamaecontente.ui.viewmodel.AdminUserListViewModel
 
 val adminBottomNavItems = listOf(
     BottomNavItem("Resumo", Icons.Default.Dashboard, Screen.AdminDashboard.route),
-    BottomNavItem("Voluntários", Icons.Default.People, Screen.AdminUserList.route),
-    BottomNavItem("Perfis", Icons.Default.Security, Screen.AdminPermissionsList.route),
+    BottomNavItem(
+        label = "Voluntários",
+        icon = Icons.Default.People,
+        route = Screen.AdminUserList.route,
+        matchRoutes = setOf(Screen.AdminUserForm.route)
+    ),
+    BottomNavItem(
+        label = "Perfis",
+        icon = Icons.Default.Security,
+        route = Screen.AdminPermissionsList.route,
+        matchRoutes = setOf(Screen.AdminPermissions.route)
+    ),
     BottomNavItem("Auditoria", Icons.Default.History, Screen.AdminAudit.route)
 )
 
