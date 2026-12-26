@@ -23,6 +23,12 @@ class GestanteRepositoryImpl @Inject constructor(
 
     override suspend fun deletar(id: Long): Result<Unit> = safeApiCall {
         val response = apiService.deletar(id)
-        if (response.isSuccessful) Unit else throw Exception("Erro ao deletar gestante: ${response.code()}")
+        if (response.isSuccessful) {
+            Unit
+        } else if (response.code() == 409) {
+            throw Exception("Não é possível excluir esta gestante pois existem kits vinculados a ela.")
+        } else {
+            throw Exception("Erro ao excluir gestante (${response.code()}).")
+        }
     }
 }

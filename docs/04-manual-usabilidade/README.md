@@ -40,8 +40,8 @@
 
 ## 3. Módulo ONG
 
-* **Itens de Doação:** controle de roupas e itens recebidos por categoria, tamanho (`RN`, `P`, `M`, `G`, `1 Ano (ANO_1)`, `Não se aplica`) e gênero (`M`, `F`, `U`).
-* **Gestantes:** cadastre e acompanhe gestantes beneficiárias (nome, contato, endereço, data prevista do parto e observações).
+* **Itens de Doação:** controle de roupas e itens recebidos com busca por nome/categoria e **filtros rápidos por categoria, gênero e tamanho** (`RN`, `P`, `M`, `G`, `1 Ano (ANO_1)`).
+* **Gestantes:** cadastre e acompanhe gestantes beneficiárias com data prevista do parto em formato brasileiro (`dd/MM/aaaa`) via **seletor de calendário**, telefone de contato, badge de kits na listagem e **Histórico de Kits** clicável no detalhe da gestante.
 * **Kits de Enxoval:**
   1. Crie um kit vinculado a uma gestante (status inicial `MONTAGEM`).
   2. Toque em **+ Adicionar** para buscar e selecionar itens diretamente do estoque de doações (com visualização de categoria, tamanho, gênero e saldo disponível) — o estoque é baixado automaticamente.
@@ -71,8 +71,8 @@
 * **Comercial — Início (Ações Rápidas, Alertas e Resumo):** ![Comercial Home](./evidencias/03-comercial-home.png)
 * **Comercial — Bazar e Eventos (Chips `AGENDADO` e `OCORRENDO`):** ![Bazar e Eventos](./evidencias/04-bazar-eventos.png)
 * **Comercial — Dashboard do Caixa (`R$ 1.250,00`, Formas de Pagamento, Fiado e Extrato):** ![Caixa Dashboard](./evidencias/05-caixa-dashboard.png)
-* **ONG — Estoque de Doações:** ![ONG Doações](./evidencias/06-ong-doacoes.png)
-* **ONG — Gestantes:** ![ONG Gestantes](./evidencias/07-ong-gestantes.png)
+* **ONG — Estoque de Doações (com filtros por categoria, gênero e tamanho):** ![ONG Doações](./evidencias/06-ong-doacoes.png)
+* **ONG — Gestantes (data `dd/MM/yyyy`, contato, badge e Histórico de Kits):** ![ONG Gestantes](./evidencias/07-ong-gestantes.png) ![ONG Gestante Detalhe](./evidencias/11-ong-gestante-detalhe.png)
 * **ONG — Kits, Detalhe do Kit e Seletor de Itens:** ![ONG Kits](./evidencias/08-ong-kits.png) ![ONG Kit Detail](./evidencias/09-ong-kit-detail.png) ![ONG Adicionar Item](./evidencias/10-ong-kit-adicionar-item.png)
 * **Homologação Real via USB (`usbDebug`):** validada com `adb reverse tcp:8080/8081` + Keycloak 26 + Backend Spring Boot 3.4 + Oracle 26ai.
 * **Fluxo E2E automatizado (Maestro):** [`mobile/.maestro/smoke-mock-flow.yaml`](../../mobile/.maestro/smoke-mock-flow.yaml)

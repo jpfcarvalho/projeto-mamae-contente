@@ -14,17 +14,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
@@ -32,26 +37,27 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.projeto.mamaecontente.domain.model.Genero
 import com.projeto.mamaecontente.domain.model.ItemDoacao
+import com.projeto.mamaecontente.domain.model.Tamanho
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
@@ -68,8 +74,45 @@ fun DoacaoListagemScreen(
     val uiState by viewModel.uiState.collectAsState()
     val doacoes by viewModel.doacoes.collectAsState()
 
+    var searchQuery by remember { mutableStateOf("") }
+    var debouncedQuery by remember { mutableStateOf("") }
+    var selectedCategoria by remember { mutableStateOf<String?>(null) }
+    var selectedGenero by remember { mutableStateOf<Genero?>(null) }
+    var selectedTamanho by remember { mutableStateOf<Tamanho?>(null) }
+
     LaunchedEffect(Unit) {
         viewModel.getDoacoes()
+    }
+
+    LaunchedEffect(searchQuery) {
+        delay(300)
+        debouncedQuery = searchQuery
+    }
+
+    val categoriasDisponiveis = remember(doacoes) {
+        doacoes.map { it.categoria.trim() }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+            .sortedBy { it.lowercase() }
+    }
+
+    val hasActiveFilters = selectedCategoria != null ||
+        selectedGenero != null ||
+        selectedTamanho != null ||
+        debouncedQuery.isNotBlank()
+
+    val filteredDoacoes = remember(doacoes, debouncedQuery, selectedCategoria, selectedGenero, selectedTamanho) {
+        val cleanQuery = debouncedQuery.trim()
+        doacoes.filter { item ->
+            val matchQuery = cleanQuery.isBlank() ||
+                item.nome.contains(cleanQuery, ignoreCase = true) ||
+                item.categoria.contains(cleanQuery, ignoreCase = true)
+            val matchCategoria = selectedCategoria == null ||
+                item.categoria.trim().equals(selectedCategoria, ignoreCase = true)
+            val matchGenero = selectedGenero == null || item.genero == selectedGenero
+            val matchTamanho = selectedTamanho == null || item.tamanho == selectedTamanho
+            matchQuery && matchCategoria && matchGenero && matchTamanho
+        }
     }
 
     Scaffold(
@@ -91,28 +134,73 @@ fun DoacaoListagemScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            var searchQuery by remember { mutableStateOf("") }
-            var debouncedQuery by remember { mutableStateOf("") }
-
-            LaunchedEffect(searchQuery) {
-                delay(300)
-                debouncedQuery = searchQuery
-            }
-
             SearchBar(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
                 placeholder = "Buscar doação..."
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            val filteredDoacoes by remember {
-                derivedStateOf {
-                    if (debouncedQuery.isBlank()) doacoes
-                    else doacoes.filter { it.nome.contains(debouncedQuery, ignoreCase = true) }
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (hasActiveFilters) {
+                    item(key = "clear_filters") {
+                        AssistChip(
+                            onClick = {
+                                searchQuery = ""
+                                debouncedQuery = ""
+                                selectedCategoria = null
+                                selectedGenero = null
+                                selectedTamanho = null
+                            },
+                            label = { Text("Limpar") },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        )
+                    }
+                }
+                items(categoriasDisponiveis, key = { "cat_${it.lowercase()}" }) { categoria ->
+                    val selected = selectedCategoria.equals(categoria, ignoreCase = true)
+                    FilterChip(
+                        selected = selected,
+                        onClick = { selectedCategoria = if (selected) null else categoria },
+                        label = { Text(categoria) },
+                        leadingIcon = if (selected) {
+                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        } else null
+                    )
+                }
+                items(Genero.entries, key = { "gen_${it.name}" }) { genero ->
+                    val selected = selectedGenero == genero
+                    FilterChip(
+                        selected = selected,
+                        onClick = { selectedGenero = if (selected) null else genero },
+                        label = { Text(genero.descricao) },
+                        leadingIcon = if (selected) {
+                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        } else null
+                    )
+                }
+                items(Tamanho.entries, key = { "tam_${it.name}" }) { tamanho ->
+                    val selected = selectedTamanho == tamanho
+                    FilterChip(
+                        selected = selected,
+                        onClick = { selectedTamanho = if (selected) null else tamanho },
+                        label = { Text(tamanho.descricao) },
+                        leadingIcon = if (selected) {
+                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        } else null
+                    )
                 }
             }
+
+            Spacer(modifier = Modifier.height(4.dp))
 
             val pullToRefreshState = rememberPullToRefreshState()
 
@@ -132,33 +220,49 @@ fun DoacaoListagemScreen(
                     }
                     is DoacaoUiState.Error -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = (uiState as DoacaoUiState.Error).message,
-                                color = MaterialTheme.colorScheme.error,
-                                textAlign = TextAlign.Center,
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.padding(16.dp)
-                            )
+                            ) {
+                                Text(
+                                    text = (uiState as DoacaoUiState.Error).message,
+                                    color = MaterialTheme.colorScheme.error,
+                                    textAlign = TextAlign.Center
+                                )
+                                Button(onClick = { viewModel.getDoacoes() }) {
+                                    Text("Tentar novamente")
+                                }
+                            }
                         }
                     }
                     else -> {
                         if (filteredDoacoes.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(
-                                    text = "Nenhum item de doação encontrado.",
+                                    text = if (hasActiveFilters) {
+                                        "Nenhum item encontrado para os filtros selecionados."
+                                    } else {
+                                        "Nenhum item de doação encontrado."
+                                    },
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(16.dp)
                                 )
                             }
                         } else {
                             LazyColumn(
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                items(filteredDoacoes) { doacao ->
+                                items(filteredDoacoes, key = { it.id ?: it.hashCode() }) { doacao ->
                                     DoacaoItemCard(
                                         doacao = doacao,
                                         onClick = {
-                                            navController.navigate("${Screen.DoacaoEdicao.route}/${doacao.id}")
+                                            doacao.id?.let { id ->
+                                                navController.navigate("${Screen.DoacaoEdicao.route}/$id")
+                                            }
                                         }
                                     )
                                 }
@@ -175,14 +279,12 @@ fun DoacaoListagemScreen(
                 }
             }
 
-            @OptIn(ExperimentalMaterial3Api::class)
             LaunchedEffect(pullToRefreshState.isRefreshing) {
                 if (pullToRefreshState.isRefreshing) {
                     viewModel.getDoacoes()
                 }
             }
 
-            @OptIn(ExperimentalMaterial3Api::class)
             LaunchedEffect(uiState) {
                 if (uiState !is DoacaoUiState.Loading) {
                     pullToRefreshState.endRefresh()
@@ -211,7 +313,7 @@ fun DoacaoItemCard(doacao: ItemDoacao, onClick: () -> Unit) {
                     .data(doacao.urlImagem)
                     .crossfade(true)
                     .build(),
-                contentDescription = doacao.nome,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(80.dp)
@@ -231,13 +333,13 @@ fun DoacaoItemCard(doacao: ItemDoacao, onClick: () -> Unit) {
                 Text(
                     text = "Cat: ${doacao.categoria} | Gênero: ${doacao.genero.descricao}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 doacao.tamanho?.let {
                     Text(
                         text = "Tam: ${it.descricao}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -246,7 +348,7 @@ fun DoacaoItemCard(doacao: ItemDoacao, onClick: () -> Unit) {
                 Text(
                     text = "Qtd",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "${doacao.quantidadeEstoque}",

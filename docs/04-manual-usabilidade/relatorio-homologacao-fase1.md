@@ -46,8 +46,8 @@ A homologação com cliques reais no **Galaxy S24+** comprovou o funcionamento d
 | Comercial Home | ![Home](./evidencias/03-comercial-home.png) | Ações e alertas OK; `"Nova Doação"` (`U4`), `"1 itens"` (`U9`) |
 | Bazar e Eventos | ![Bazar](./evidencias/04-bazar-eventos.png) | Chips `AGENDADO` (`InfoBlue`) e `OCORRENDO` 100% legíveis |
 | Caixa Dashboard | ![Caixa](./evidencias/05-caixa-dashboard.png) | **Resolvido na Onda 2.1 (`U5`/`U7`):** 3 cards nivelados em `220px` e paleta terrosa/azul aplicada |
-| ONG — Doações | ![Doações](./evidencias/06-ong-doacoes.png) | Listagem OK; faltam filtros `categoria`/`tamanho`/`gênero` |
-| ONG — Gestantes | ![Gestantes](./evidencias/07-ong-gestantes.png) | Data ISO crua (`U8`), falta telefone/histórico |
+| ONG — Doações | ![Doações](./evidencias/06-ong-doacoes.png) | **Resolvido na Onda 2.2:** filtros rápidos (`FilterChip`) por categoria, gênero e tamanho + limpar filtros |
+| ONG — Gestantes | ![Gestantes](./evidencias/07-ong-gestantes.png) ![Gestante Detalhe](./evidencias/11-ong-gestante-detalhe.png) | **Resolvido na Onda 2.2 (`U8`):** data `dd/MM/yyyy`, `DatePickerDialog`, contato, badge e Histórico de Kits |
 | ONG — Kits | ![Kits](./evidencias/08-ong-kits.png) | `"1 item"` (`U9` corrigido) |
 | ONG — Detalhe do Kit | ![Kit Detail](./evidencias/09-ong-kit-detail.png) | **Resolvido na Onda 2.1 (`U1`):** `+ Adicionar` (`487x131px`) e `Entregar Kit` (`488x131px`) visíveis lado a lado |
 | ONG — Adicionar Item ao Kit | ![Adicionar Item](./evidencias/10-ong-kit-adicionar-item.png) | **Resolvido na Onda 2.1 (`U2`):** seletor pesquisável de `ItemDoacao` com categoria, tamanho, gênero, estoque (`Disp:`) e validação de quantidade máxima |
@@ -68,7 +68,8 @@ A homologação com cliques reais no **Galaxy S24+** comprovou o funcionamento d
 * ✅ **U7 (`CaixaDashboardScreen`):** linha de 3 cards (`Bazar`, `Avulsas`, `Doações`) nivelada em `220px` com `IntrinsicSize.Min` + `fillMaxHeight()`.
 * ✅ **U9 (`HomeScreen` / `KitListScreen`):** pluralização corrigida (`"1 item"`).
 * ✅ **U10 (`build.gradle.kts`):** novo flavor **`usb`** (`BASE_URL=http://localhost:8080/`, `KEYCLOAK_URL=http://localhost:8081`) e `KEYCLOAK_URL` externalizado em `AuthService`/`AuthInterceptor`.
-* ⏳ **U8 (`GestanteListScreen` + Histórico):** programado para a **Onda 2.2** junto aos filtros de Doações.
+* ✅ **U8 (`GestanteListScreen` + `GestanteFormScreen`):** resolvido na **Onda 2.2** (data `dd/MM/yyyy`, `DatePickerDialog` em UTC sem off-by-one, contato, badge de kits e Histórico de Kits clicável).
+* ✅ **Filtros em Doações (`DoacaoListagemScreen`) e Erro Amigável Admin (`AdminUserListViewModel`):** resolvidos na **Onda 2.2** (`HttpException` 500/502/503/504/403/401 + `IOException` + retry).
 
 ### 4.2 Validação E2E Real (`usbDebug` + `adb reverse` + Keycloak 26 + Backend 3.4 + Oracle 26ai)
 * ✅ **Login OAuth2 real no Keycloak (`mamae-contente`)** via `adb reverse tcp:8081` funcionando no S24+.

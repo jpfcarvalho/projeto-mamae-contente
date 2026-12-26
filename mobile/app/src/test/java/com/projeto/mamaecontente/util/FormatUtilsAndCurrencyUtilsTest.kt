@@ -40,4 +40,27 @@ class FormatUtilsAndCurrencyUtilsTest {
         assertEquals("", FormatUtils.formatarDataISO(null))
         assertEquals("25/12/2026 15:30", FormatUtils.formatarDataISO("2026-12-25T15:30:00"))
     }
+
+    @Test
+    fun `formatarDataSimples e conversoes UTC de DatePicker mantem data exata sem off-by-one`() {
+        val originalTz = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Sao_Paulo"))
+            assertEquals("", FormatUtils.formatarDataSimples(null))
+            assertEquals("", FormatUtils.formatarDataSimples("   "))
+            assertEquals("15/12/2026", FormatUtils.formatarDataSimples("2026-12-15"))
+            assertEquals("29/02/2024", FormatUtils.formatarDataSimples("2024-02-29"))
+            assertEquals("15/12/2026", FormatUtils.formatarDataSimples("2026-12-15T10:30:00"))
+            assertEquals("data-invalida", FormatUtils.formatarDataSimples("data-invalida"))
+
+            // 2026-12-15T00:00:00Z em epoch millis exato
+            val expectedUtcMillis = 1797292800000L
+            assertEquals(expectedUtcMillis, FormatUtils.isoDateToUtcMillis("2026-12-15"))
+            assertEquals("2026-12-15", FormatUtils.millisToIsoDate(expectedUtcMillis))
+            assertEquals("1970-01-01", FormatUtils.millisToIsoDate(0L))
+            assertNull(FormatUtils.isoDateToUtcMillis("invalida"))
+        } finally {
+            java.util.TimeZone.setDefault(originalTz)
+        }
+    }
 }

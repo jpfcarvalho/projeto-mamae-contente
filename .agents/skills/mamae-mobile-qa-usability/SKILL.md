@@ -27,16 +27,19 @@ Conduz homologação local (emulador + físico via USB), testes automatizados de
 | **Devices Reais (Nuvem)** | **Mozark (`mozark_mozark`)** | Em marcos maiores de homologação, rodar suítes Appium/Optics em aparelhos Android reais e gerar RCA. |
 | **Design & UX** | **Figma (`figma_figma`) + Mobbin (`mobbin_mobbin`)** | Comparar telas Compose com os protótipos do Figma; buscar referências reais de UX no Mobbin ao redesenhar fluxos difíceis. |
 
-## 3. Preparação de Ambiente (Emulador vs. Físico USB)
+## 3. Preparação de Ambiente (Homologação Dupla: `mockDebug` + `usbDebug` Real)
 
+* **Estratégia recomendada (separar UI de integração real):**
+  1. **`mockDebug` (`assembleMockDebug`):** valida rapidamente layout, acessibilidade, fluxos, textos e regressões visuais sem depender de rede/Keycloak/Oracle.
+  2. **`usbDebug` (`assembleUsbDebug`):** valida login OAuth2 real, paginação Spring Boot (`VIA_DTO`), RBAC e persistência no Oracle usando `BASE_URL=http://localhost:8080/` e `KEYCLOAK_URL=http://localhost:8081` via ADB reverse:
+     ```powershell
+     adb reverse tcp:8080 tcp:8080
+     adb reverse tcp:8081 tcp:8081
+     ```
 * **Emulador (`dev` flavor):** usa `http://10.0.2.2:8080/` (backend) e `10.0.2.2:8081` (Keycloak).
-* **Aparelho Físico via USB:** antes de testar, redirecionar portas locais com ADB:
-  ```powershell
-  adb reverse tcp:8080 tcp:8080
-  adb reverse tcp:8081 tcp:8081
-  ```
-* **Testes isolados sem backend:** usar o flavor `mock` (`assembleMockDebug`) apoiado nos `Fake*ApiService`.
-* **Capturas de tela no Windows (PowerShell 5.1):** salvar primeiro em `/data/local/tmp/<nome>.png` via `adb shell screencap -p` e puxar com `adb pull` (evita corrupção binária de `exec-out >` no PowerShell e falhas de montagem em `/sdcard` logo após o boot).
+* **Capturas de tela no Windows (PowerShell 5.1):**
+  - Usando `mobile-mcp` (`mobile_save_screenshot`): salvar primeiro em `$env:TEMP\<nome>.png` (diretório temporário autorizado do MCP) e copiar com `Copy-Item` para `docs/04-manual-usabilidade/evidencias/`.
+  - Usando `adb` direto: salvar em `/data/local/tmp/<nome>.png` via `adb shell screencap -p` e puxar com `adb pull` (nunca usar `adb exec-out screencap -p > arquivo.png` no PowerShell, pois corrompe o binário PNG).
 
 ## 4. Checklist de Teste de Clique e Usabilidade
 

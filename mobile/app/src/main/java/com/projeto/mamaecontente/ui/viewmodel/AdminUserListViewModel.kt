@@ -5,10 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.projeto.mamaecontente.data.repository.AdminRepository
 import com.projeto.mamaecontente.domain.model.AdminUser
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
 import javax.inject.Inject
 
 sealed class AdminUserListUiState {
@@ -26,16 +29,48 @@ class AdminUserListViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<AdminUserListUiState>(AdminUserListUiState.Idle)
     val uiState: StateFlow<AdminUserListUiState> = _uiState.asStateFlow()
 
+    private var loadJob: Job? = null
+
     fun loadUsers() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.value = AdminUserListUiState.Loading
             repository.listUsers()
                 .onSuccess { users ->
                     _uiState.value = AdminUserListUiState.Success(users)
                 }
                 .onFailure { e ->
-                    _uiState.value = AdminUserListUiState.Error(e.message ?: "Erro ao carregar usuários")
+                    _uiState.value = AdminUserListUiState.Error(formatAdminError(e))
                 }
+        }
+    }
+
+    internal fun formatAdminError(error: Throwable): String {
+        if (error is HttpException) {
+            return when (error.code()) {
+                401 -> "Sua sessão expirou. Faça login novamente."
+                403 -> "Você não possui permissão de administrador para listar voluntários."
+                500, 502, 503, 504 ->
+                    "Serviço de voluntários temporariamente indisponível no servidor. Tente novamente em instantes."
+                else -> "Erro ao carregar voluntários (HTTP ${error.code()})."
+            }
+        }
+        if (error is IOException) {
+            return "Falha de conexão com o servidor. Verifique sua internet e tente novamente."
+        }
+        val raw = error.message?.trim().orEmpty()
+        return when {
+            raw.contains("HTTP 500", ignoreCase = true) ||
+                raw.contains("HTTP 502", ignoreCase = true) ||
+                raw.contains("HTTP 503", ignoreCase = true) ||
+                raw.contains("HTTP 504", ignoreCase = true) ->
+                "Serviço de voluntários temporariamente indisponível no servidor. Tente novamente em instantes."
+            raw.contains("HTTP 403", ignoreCase = true) ->
+                "Você não possui permissão de administrador para listar voluntários."
+            raw.contains("HTTP 401", ignoreCase = true) ->
+                "Sua sessão expirou. Faça login novamente."
+            raw.isBlank() -> "Erro ao carregar voluntários."
+            else -> raw
         }
     }
 }
