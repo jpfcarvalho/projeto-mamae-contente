@@ -27,7 +27,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -61,6 +60,7 @@ import com.projeto.mamaecontente.domain.model.Tamanho
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
+import com.projeto.mamaecontente.ui.components.TopActionPill
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoUiState
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
 import kotlinx.coroutines.delay
@@ -120,13 +120,15 @@ fun DoacaoListagemScreen(
         topBar = {
             DefaultTopAppBar(
                 title = "Estoque de Doações",
-                navController = navController
+                navController = navController,
+                actions = {
+                    TopActionPill(
+                        label = "Doação",
+                        icon = Icons.Default.Add,
+                        onClick = { navController.navigate(Screen.DoacaoCadastro.route) }
+                    )
+                }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { navController.navigate(Screen.DoacaoCadastro.route) }) {
-                Icon(Icons.Default.Add, contentDescription = "Adicionar Doação")
-            }
         }
     ) { paddingValues ->
         Column(

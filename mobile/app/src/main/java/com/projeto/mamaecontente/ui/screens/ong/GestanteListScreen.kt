@@ -1,6 +1,8 @@
 package com.projeto.mamaecontente.ui.screens.ong
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +22,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -46,6 +46,9 @@ import androidx.navigation.NavController
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
+import com.projeto.mamaecontente.ui.components.TopActionPill
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.GestanteListUiState
 import com.projeto.mamaecontente.ui.viewmodel.GestanteListViewModel
 import com.projeto.mamaecontente.util.FormatUtils
@@ -69,13 +72,15 @@ fun GestanteListScreen(
         topBar = {
             DefaultTopAppBar(
                 title = "Gestantes",
-                navController = navController
+                navController = navController,
+                actions = {
+                    TopActionPill(
+                        label = "Nova",
+                        icon = Icons.Default.Add,
+                        onClick = { navController.navigate(Screen.GestanteForm.route) }
+                    )
+                }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { navController.navigate(Screen.GestanteForm.route) }) {
-                Icon(Icons.Default.Add, contentDescription = "Nova Gestante")
-            }
         }
     ) { paddingValues ->
         Column(
@@ -155,7 +160,7 @@ fun GestanteListScreen(
                             }
                         } else {
                             LazyColumn(
-                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(filteredList, key = { it.id }) { gestante ->
@@ -169,9 +174,9 @@ fun GestanteListScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable { navController.navigate("${Screen.GestanteEdicao.route}/${gestante.id}") },
-                                        shape = MaterialTheme.shapes.large,
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = CardDefaults.cardColors(containerColor = White),
+                                        border = BorderStroke(1.dp, WarmOutline)
                                     ) {
                                         Column(
                                             modifier = Modifier.padding(16.dp),

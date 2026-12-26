@@ -1,7 +1,9 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +63,12 @@ import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.components.StatusPill
 import com.projeto.mamaecontente.ui.components.VendaDetalheContent
+import com.projeto.mamaecontente.ui.theme.OnWarningContainer
+import com.projeto.mamaecontente.ui.theme.WarningAmber
+import com.projeto.mamaecontente.ui.theme.WarningContainer
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.CaixaUiState
 import com.projeto.mamaecontente.ui.viewmodel.CaixaViewModel
 import com.projeto.mamaecontente.util.FormatUtils
@@ -128,6 +135,7 @@ fun FiadoListScreen(
                         )
                     }
                 } else {
+                    val totalFiado = remember(fiados) { fiados.sumOf { it.valorOriginal } }
                     LazyColumn(
                         modifier = Modifier
                             .padding(padding)
@@ -135,6 +143,41 @@ fun FiadoListScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        item(key = "fiado_summary") {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = WarningContainer),
+                                border = BorderStroke(1.dp, WarningAmber)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Total a receber",
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = FormatUtils.formatarMoeda(totalFiado),
+                                            fontSize = 24.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = OnWarningContainer
+                                        )
+                                    }
+                                    StatusPill(
+                                        text = "${fiados.size} em aberto",
+                                        containerColor = White,
+                                        contentColor = OnWarningContainer
+                                    )
+                                }
+                            }
+                        }
                         items(fiados, key = { it.vendaId }) { fiado ->
                             FiadoCard(
                                 fiado = fiado,

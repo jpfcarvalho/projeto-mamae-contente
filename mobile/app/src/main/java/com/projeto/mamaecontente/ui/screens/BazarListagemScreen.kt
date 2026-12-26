@@ -26,7 +26,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +55,7 @@ import com.projeto.mamaecontente.domain.model.StatusEventoBazar
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
+import com.projeto.mamaecontente.ui.components.TopActionPill
 import com.projeto.mamaecontente.ui.viewmodel.BazarUiState
 import com.projeto.mamaecontente.ui.viewmodel.BazarViewModel
 import kotlinx.coroutines.delay
@@ -78,14 +78,16 @@ fun BazarListagemScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             DefaultTopAppBar(
-                title = "Bazar e Eventos",
-                navController = navController
+                title = "Bazares",
+                navController = navController,
+                actions = {
+                    TopActionPill(
+                        label = "Novo",
+                        icon = Icons.Default.Add,
+                        onClick = { navController.navigate(Screen.BazarCadastro.route) }
+                    )
+                }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { navController.navigate(Screen.BazarCadastro.route) }) {
-                Icon(Icons.Default.Add, contentDescription = "Novo Evento")
-            }
         }
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
