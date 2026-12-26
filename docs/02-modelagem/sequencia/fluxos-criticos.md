@@ -92,3 +92,40 @@ sequenceDiagram
         API-->>App: 200 OK (Kit entregue)
     end
 ```
+
+---
+
+## 4. PDV Offline-First & Sincronização Idempotente (Fase 3)
+
+```mermaid
+sequenceDiagram
+    actor Voluntaria
+    participant App as PDV / BazarRepositoryImpl
+    participant Room as Room (Cache + Outbox)
+    participant WM as WorkManager (SyncVendasWorker)
+    participant API as VendaServiceImpl (Backend)
+    participant DB as Oracle (PESSIMISTIC_WRITE + UK)
+
+    Voluntaria->>App: Finaliza venda (sem internet / modo avião)
+    App->>App: Gera clientRequestId (UUID) + dataVendaCliente
+    App->>API: POST /api/eventos/{eventoId}/vendas ou /api/vendas/avulsas (falha com IOException)
+    App->>Room: Transação atômica: insere PendingVenda (PENDENTE) + baixa ArtesanatoCache
+    App->>WM: Agenda SyncVendasWorker (NetworkType.CONNECTED + backoff)
+    App-->>Voluntaria: "Venda salva offline. Será sincronizada automaticamente."
+
+    Note over WM,API: Internet restabelecida
+    WM->>Room: Lê vendas PENDENTE/SINCRONIZANDO sob Mutex
+    WM->>API: POST /api/eventos/{eventoId}/vendas ou /api/vendas/avulsas (com clientRequestId + dataVendaCliente)
+    API->>DB: Verifica client_request_id UNIQUE (idempotência)
+    alt Já sincronizada (retry concorrente)
+        API-->>WM: 200 OK (VendaDTO existente, sem duplicar)
+        WM->>Room: Remove item do Outbox
+    else Evento OCORRENDO ou FINALIZADO com dataVendaCliente <= dataFim e estoque suficiente
+        API->>DB: SELECT FOR UPDATE (ordem crescente) + baixa estoque + salva Venda
+        API-->>WM: 200 OK
+        WM->>Room: Remove item do Outbox
+    else Estoque insuficiente ou evento já finalizado após dataFim
+        API-->>WM: 409 Conflict (ConflitoNegocioException)
+        WM->>Room: Marca status = CONFLITO + mensagem para revisão em PendingVendasScreen
+    end
+```

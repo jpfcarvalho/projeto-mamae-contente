@@ -95,6 +95,9 @@ fun ComercialNavigation(
                 composable(Screen.VendaAvulsa.route) {
                     VendaAvulsaScreen(navController = navController)
                 }
+                composable(Screen.VendasPendentes.route) {
+                    PendingVendasScreen(navController = navController)
+                }
                 composable(
                     route = "${Screen.Caixa.route}?openDoacao={openDoacao}",
                     arguments = listOf(navArgument("openDoacao") {

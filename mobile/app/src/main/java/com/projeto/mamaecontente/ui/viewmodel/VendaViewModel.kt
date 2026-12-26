@@ -22,6 +22,7 @@ sealed class VendaUiState {
     object Idle : VendaUiState()
     object Loading : VendaUiState()
     object Success : VendaUiState()
+    data class SuccessOffline(val message: String) : VendaUiState()
     data class SuccessList(val vendas: List<Venda>) : VendaUiState()
     data class Error(val message: String) : VendaUiState()
 }
@@ -158,9 +159,13 @@ class VendaViewModel @Inject constructor(
             )
 
             repository.realizarVendaAvulsa(venda)
-                .onSuccess {
+                .onSuccess { salva ->
                     _carrinho.value = emptyList()
-                    _uiState.value = VendaUiState.Success
+                    _uiState.value = if (salva.id == null) {
+                        VendaUiState.SuccessOffline("Venda salva offline. Será sincronizada automaticamente.")
+                    } else {
+                        VendaUiState.Success
+                    }
                 }
                 .onFailure { _uiState.value = VendaUiState.Error(it.message ?: "Erro ao realizar venda avulsa") }
         }
@@ -189,9 +194,13 @@ class VendaViewModel @Inject constructor(
             )
 
             repository.realizarVenda(eventoId, venda)
-                .onSuccess { 
+                .onSuccess { salva ->
                     _carrinho.value = emptyList()
-                    _uiState.value = VendaUiState.Success
+                    _uiState.value = if (salva.id == null) {
+                        VendaUiState.SuccessOffline("Venda salva offline. Será sincronizada automaticamente.")
+                    } else {
+                        VendaUiState.Success
+                    }
                 }
                 .onFailure { _uiState.value = VendaUiState.Error(it.message ?: "Erro ao realizar venda") }
         }
