@@ -60,6 +60,12 @@ public class AdminUserController {
         return ResponseEntity.ok().build();
     }
 
+    @PostMapping("/{id}/logout")
+    public ResponseEntity<Void> revokeSessions(@PathVariable String id) {
+        service.revokeSessions(id);
+        return ResponseEntity.noContent().build();
+    }
+
     record CreateUserRequest(String username, String email, String firstName, String lastName, String password) {}
     record UpdateUserRequest(String email, String firstName, String lastName, boolean enabled) {}
 }
