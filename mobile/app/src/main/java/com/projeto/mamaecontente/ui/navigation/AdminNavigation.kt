@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Scaffold
@@ -20,15 +22,22 @@ import androidx.navigation.navArgument
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.BottomNavBar
 import com.projeto.mamaecontente.ui.components.BottomNavItem
+import com.projeto.mamaecontente.ui.screens.admin.AdminAuditScreen
+import com.projeto.mamaecontente.ui.screens.admin.AdminDashboardScreen
 import com.projeto.mamaecontente.ui.screens.admin.AdminPermissionsListScreen
 import com.projeto.mamaecontente.ui.screens.admin.AdminPermissionsScreen
 import com.projeto.mamaecontente.ui.screens.admin.AdminUserFormScreen
 import com.projeto.mamaecontente.ui.screens.admin.AdminUserListScreen
+import com.projeto.mamaecontente.ui.viewmodel.AdminAuditViewModel
+import com.projeto.mamaecontente.ui.viewmodel.AdminDashboardViewModel
+import com.projeto.mamaecontente.ui.viewmodel.AdminRolePresetsViewModel
 import com.projeto.mamaecontente.ui.viewmodel.AdminUserListViewModel
 
 val adminBottomNavItems = listOf(
-    BottomNavItem("Usuários", Icons.Default.People, Screen.AdminUserList.route),
-    BottomNavItem("Permissões", Icons.Default.Security, Screen.AdminPermissionsList.route)
+    BottomNavItem("Resumo", Icons.Default.Dashboard, Screen.AdminDashboard.route),
+    BottomNavItem("Voluntários", Icons.Default.People, Screen.AdminUserList.route),
+    BottomNavItem("Perfis", Icons.Default.Security, Screen.AdminPermissionsList.route),
+    BottomNavItem("Auditoria", Icons.Default.History, Screen.AdminAudit.route)
 )
 
 @Composable
@@ -42,10 +51,20 @@ fun AdminNavigation(onExit: () -> Unit) {
     }
 
     Scaffold(
-        bottomBar = { BottomNavBar(navController = navController, items = adminBottomNavItems, startRoute = adminBottomNavItems.first().route) }
+        bottomBar = {
+            BottomNavBar(
+                navController = navController,
+                items = adminBottomNavItems,
+                startRoute = adminBottomNavItems.first().route
+            )
+        }
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             NavHost(navController = navController, startDestination = adminBottomNavItems.first().route) {
+                composable(Screen.AdminDashboard.route) {
+                    val viewModel: AdminDashboardViewModel = hiltViewModel()
+                    AdminDashboardScreen(navController = navController, viewModel = viewModel)
+                }
                 composable(Screen.AdminUserList.route) {
                     val viewModel: AdminUserListViewModel = hiltViewModel()
                     AdminUserListScreen(
@@ -55,13 +74,18 @@ fun AdminNavigation(onExit: () -> Unit) {
                     )
                 }
                 composable(Screen.AdminPermissionsList.route) {
-                    AdminPermissionsListScreen(navController = navController)
+                    val viewModel: AdminRolePresetsViewModel = hiltViewModel()
+                    AdminPermissionsListScreen(navController = navController, viewModel = viewModel)
+                }
+                composable(Screen.AdminAudit.route) {
+                    val viewModel: AdminAuditViewModel = hiltViewModel()
+                    AdminAuditScreen(navController = navController, viewModel = viewModel)
                 }
                 composable(
                     route = "${Screen.AdminUserForm.route}/{userId}",
                     arguments = listOf(navArgument("userId") { type = NavType.StringType })
-                ) { backStackEntry ->
-                    val userId = backStackEntry.arguments?.getString("userId")
+                ) { entry ->
+                    val userId = entry.arguments?.getString("userId")
                     val viewModel: com.projeto.mamaecontente.ui.viewmodel.AdminUserFormViewModel = hiltViewModel()
                     AdminUserFormScreen(navController = navController, userId = userId, viewModel = viewModel)
                 }
@@ -72,8 +96,8 @@ fun AdminNavigation(onExit: () -> Unit) {
                 composable(
                     route = "${Screen.AdminPermissions.route}/{userId}",
                     arguments = listOf(navArgument("userId") { type = NavType.StringType })
-                ) { backStackEntry ->
-                    val userId = backStackEntry.arguments?.getString("userId") ?: return@composable
+                ) { entry ->
+                    val userId = entry.arguments?.getString("userId") ?: return@composable
                     val viewModel: com.projeto.mamaecontente.ui.viewmodel.AdminPermissionsViewModel = hiltViewModel()
                     AdminPermissionsScreen(navController = navController, userId = userId, viewModel = viewModel)
                 }

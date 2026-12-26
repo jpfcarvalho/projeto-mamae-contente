@@ -29,6 +29,9 @@ class AdminUserListViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<AdminUserListUiState>(AdminUserListUiState.Idle)
     val uiState: StateFlow<AdminUserListUiState> = _uiState.asStateFlow()
 
+    private val _actionMessage = MutableStateFlow<String?>(null)
+    val actionMessage: StateFlow<String?> = _actionMessage.asStateFlow()
+
     private var loadJob: Job? = null
 
     fun loadUsers() {
@@ -43,6 +46,23 @@ class AdminUserListViewModel @Inject constructor(
                     _uiState.value = AdminUserListUiState.Error(formatAdminError(e))
                 }
         }
+    }
+
+    fun revokeUserSessions(userId: String, displayName: String) {
+        viewModelScope.launch {
+            repository.revokeSessions(userId)
+                .onSuccess {
+                    _actionMessage.value = "Sessão de $displayName encerrada com sucesso."
+                    loadUsers()
+                }
+                .onFailure { e ->
+                    _actionMessage.value = formatAdminError(e)
+                }
+        }
+    }
+
+    fun clearActionMessage() {
+        _actionMessage.value = null
     }
 
     internal fun formatAdminError(error: Throwable): String {

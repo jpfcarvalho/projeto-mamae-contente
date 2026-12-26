@@ -97,5 +97,10 @@ class AdminUserFormViewModelTest {
             lastResetPassword = newPassword
             return resetPasswordResult
         }
+        override suspend fun revokeSessions(id: String): Result<Unit> = Result.success(Unit)
+        override suspend fun getDashboard() = Result.success(com.projeto.mamaecontente.domain.model.AdminDashboard())
+        override suspend fun listRolePresets() = Result.success(emptyList<com.projeto.mamaecontente.domain.model.RolePreset>())
+        override suspend fun listAudit(modulo: String?, acao: String?, busca: String?, page: Int, size: Int) =
+            Result.success(com.projeto.mamaecontente.data.remote.PageResponse<com.projeto.mamaecontente.domain.model.AuditEntry>(emptyList()))
     }
 }
