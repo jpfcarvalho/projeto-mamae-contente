@@ -3,6 +3,8 @@ package com.projeto.mamaecontente.data.sync
 import com.google.gson.Gson
 import com.projeto.mamaecontente.data.local.ArtesanatoCacheDao
 import com.projeto.mamaecontente.data.local.ArtesanatoCacheEntity
+import com.projeto.mamaecontente.data.local.EventoBazarCacheDao
+import com.projeto.mamaecontente.data.local.EventoBazarCacheEntity
 import com.projeto.mamaecontente.data.local.LocalTransactionRunner
 import com.projeto.mamaecontente.data.local.PendingVendaDao
 import com.projeto.mamaecontente.data.local.PendingVendaEntity
@@ -55,7 +57,7 @@ class OfflinePdvSyncTest {
         val scheduler = FakeSyncScheduler()
         val api = FakeEventoBazarApi(onRealizarVenda = { _, _ -> throw IOException("No network") })
 
-        val repo = BazarRepositoryImpl(api, pendingDao, cacheDao, directTx, scheduler, gson)
+        val repo = BazarRepositoryImpl(api, pendingDao, cacheDao, InMemoryEventoBazarCacheDao(), directTx, scheduler, gson)
         val venda = Venda(
             formaPagamento = FormaPagamento.PIX,
             nomeCliente = "Maria",
@@ -91,7 +93,7 @@ class OfflinePdvSyncTest {
             onRealizarVendaAvulsa = { throw http409 }
         )
 
-        val repo = BazarRepositoryImpl(api, pendingDao, cacheDao, directTx, scheduler, gson)
+        val repo = BazarRepositoryImpl(api, pendingDao, cacheDao, InMemoryEventoBazarCacheDao(), directTx, scheduler, gson)
         val vendaOnline = Venda(
             formaPagamento = FormaPagamento.PIX,
             itens = listOf(ItemVendaRequest(5L, "Bolsa", 1, 50.0)),
@@ -240,7 +242,8 @@ class OfflinePdvSyncTest {
             mutableListOf(ArtesanatoCacheEntity(5L, "Bolsa", null, 50.0, 1, null))
         )
         val scheduler = FakeSyncScheduler()
-        val repo = OfflineVendaRepositoryImpl(pendingDao, cacheDao, directTx, scheduler, gson)
+        val syncProcessor = OfflineVendaSyncProcessor(pendingDao, FakeEventoBazarApi(), gson)
+        val repo = OfflineVendaRepositoryImpl(pendingDao, cacheDao, directTx, scheduler, syncProcessor, gson)
 
         assertEquals(1, repo.observePendingCount().first())
         assertEquals(1, repo.observePendingVendas().first().size)
@@ -248,13 +251,12 @@ class OfflinePdvSyncTest {
         repo.triggerManualSync()
         assertEquals(1, scheduler.scheduleCalls)
 
+        // retryConflict reseta status e executa sync imediato (0ms), removendo item sincronizado
         repo.retryConflict("uuid-1")
-        assertEquals(PendingVendaStatus.PENDENTE, pendingDao.items.first().status)
-        assertEquals(0, pendingDao.items.first().tentativas)
-        assertNull(pendingDao.items.first().ultimoErro)
-        assertEquals(2, scheduler.scheduleCalls)
-        assertTrue(scheduler.lastReplaceExisting)
+        assertTrue(pendingDao.items.isEmpty())
 
+        // Reinsere item PENDENTE para testar discardPending
+        pendingDao.insert(PendingVendaEntity("uuid-1", null, gson.toJson(v1), 100.0, null, "PIX", PendingVendaStatus.PENDENTE, 0, null))
         repo.discardPending("uuid-1")
         assertTrue(pendingDao.items.isEmpty())
         assertEquals(3, cacheDao.items.first().quantidade)
@@ -272,6 +274,34 @@ class OfflinePdvSyncTest {
         repo.discardPending("uuid-sync")
         assertEquals(1, pendingDao.items.size)
         assertEquals(3, cacheDao.items.first().quantidade)
+    }
+
+    @Test
+    fun `BazarRepositoryImpl popula cache de eventos online e faz fallback em IOException`() = runTest {
+        val eventoDao = InMemoryEventoBazarCacheDao()
+        var failNetwork = false
+        val api = FakeEventoBazarApi(
+            onGetEventos = {
+                if (failNetwork) throw IOException("Offline")
+                PageResponse(
+                    content = listOf(EventoBazar(1L, "Bazar de Natal", "2026-12-20T09:00:00", null, "Sede", StatusEventoBazar.OCORRENDO)),
+                    page = PageMetadata(20, 0, 1, 1)
+                )
+            }
+        )
+        val repo = BazarRepositoryImpl(
+            api, InMemoryPendingVendaDao(), InMemoryArtesanatoCacheDao(), eventoDao, directTx, FakeSyncScheduler(), gson
+        )
+
+        val online = repo.getEventos()
+        assertTrue(online.isSuccess)
+        assertEquals(1, eventoDao.items.size)
+
+        failNetwork = true
+        val offline = repo.getEventos()
+        assertTrue(offline.isSuccess)
+        assertEquals("Bazar de Natal", offline.getOrThrow().first().nome)
+        assertEquals(StatusEventoBazar.OCORRENDO, offline.getOrThrow().first().status)
     }
 
     private fun httpException(code: Int, body: String): HttpException =
@@ -335,11 +365,20 @@ class OfflinePdvSyncTest {
         }
     }
 
+    private class InMemoryEventoBazarCacheDao(
+        val items: MutableList<EventoBazarCacheEntity> = mutableListOf()
+    ) : EventoBazarCacheDao {
+        override suspend fun getAll(): List<EventoBazarCacheEntity> = items.toList()
+        override suspend fun insertAll(items: List<EventoBazarCacheEntity>) { this.items.addAll(items) }
+        override suspend fun clearAll() { items.clear() }
+    }
+
     private class FakeEventoBazarApi(
+        private val onGetEventos: suspend () -> PageResponse<EventoBazar> = { throw UnsupportedOperationException() },
         private val onRealizarVenda: suspend (Long, Venda) -> Venda = { _, v -> v.copy(id = 1L) },
         private val onRealizarVendaAvulsa: suspend (Venda) -> Venda = { v -> v.copy(id = 2L) }
     ) : EventoBazarApiService {
-        override suspend fun getEventos(page: Int, size: Int): PageResponse<EventoBazar> = throw UnsupportedOperationException()
+        override suspend fun getEventos(page: Int, size: Int): PageResponse<EventoBazar> = onGetEventos()
         override suspend fun getEventoById(id: Long): EventoBazar = throw UnsupportedOperationException()
         override suspend fun createEvento(evento: EventoBazar): EventoBazar = throw UnsupportedOperationException()
         override suspend fun updateEvento(id: Long, evento: EventoBazar): EventoBazar = throw UnsupportedOperationException()

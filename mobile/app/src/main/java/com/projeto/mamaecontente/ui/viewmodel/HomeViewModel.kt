@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.projeto.mamaecontente.data.local.PendingVendaStatus
 import com.projeto.mamaecontente.data.repository.ArtesanatoRepository
+import com.projeto.mamaecontente.data.repository.BazarRepository
 import com.projeto.mamaecontente.data.repository.CaixaRepository
 import com.projeto.mamaecontente.data.repository.OfflineVendaRepository
 import com.projeto.mamaecontente.domain.model.CaixaConsolidado
@@ -42,6 +43,7 @@ sealed class HomeUiState {
 class HomeViewModel @Inject constructor(
     private val caixaRepository: CaixaRepository,
     private val artesanatoRepository: ArtesanatoRepository,
+    private val bazarRepository: BazarRepository,
     private val offlineVendaRepository: OfflineVendaRepository
 ) : ViewModel() {
 
@@ -69,6 +71,7 @@ class HomeViewModel @Inject constructor(
             val artesanatoResult = artesanatoRepository.getArtesanatos()
 
             consolidadoResult.onSuccess { consolidado ->
+                launch { bazarRepository.getEventos() }
                 val pendentesAtuais = offlineVendaRepository.observePendingVendas().first()
                 if (pendentesAtuais.any { it.status == PendingVendaStatus.PENDENTE }) {
                     offlineVendaRepository.triggerManualSync()
