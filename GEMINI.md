@@ -35,7 +35,7 @@ Ao delegar tarefas via `invoke_subagent`, escolha o modelo adequado ao custo e c
 * **Figma (`figma_figma`):** validação visual, Design System oficial e prototipação de telas do projeto.
 * **Chrome DevTools (`chrome-devtools`):** inspeção/debug do Console Keycloak (`localhost:8081`), Actuator/Swagger/Nginx e cookies/OAuth2.
 * **Docker MCP (`docker`):** gestão e logs da stack local (`oracle-db`, `keycloak`, `backend`, `nginx`).
-* **Oracle SQLcl MCP (`oracle-sqlcl`):** inspeção de schema real no Oracle 23c, validação das migrations Flyway (`V1`–`V7`) e integridade de dados.
+* **Oracle SQLcl MCP (`oracle-sqlcl`):** inspeção de schema real no Oracle 23c, validação das migrations Flyway (`V1`–`V9`) e integridade de dados.
 
 ## 4. Limites de Qualidade e Segurança
 
