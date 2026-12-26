@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -110,6 +111,7 @@ public class EnversAuditQueryGateway implements AuditQueryGateway {
             ));
         }
 
+        Collections.reverse(entries);
         return entries;
     }
 
@@ -151,7 +153,8 @@ public class EnversAuditQueryGateway implements AuditQueryGateway {
                 if (!Objects.equals(prev.getQuantidade(), a.getQuantidade())) {
                     changes.add("Estoque: " + prev.getQuantidade() + " > " + a.getQuantidade());
                 }
-                if (prev.getPreco() != null && a.getPreco() != null && prev.getPreco().compareTo(a.getPreco()) != 0) {
+                if ((prev.getPreco() == null) != (a.getPreco() == null)
+                        || (prev.getPreco() != null && prev.getPreco().compareTo(a.getPreco()) != 0)) {
                     changes.add("Preço: " + moeda(prev.getPreco()) + " > " + moeda(a.getPreco()));
                 }
                 if (!Objects.equals(prev.getNome(), a.getNome())) {

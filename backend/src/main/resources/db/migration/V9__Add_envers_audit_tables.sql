@@ -80,7 +80,7 @@ CREATE TABLE item_doacao_aud (
     nome VARCHAR2(100),
     categoria VARCHAR2(50),
     tamanho VARCHAR2(15),
-    genero VARCHAR2(1),
+    genero CHAR(1),
     quantidade_estoque NUMBER(10),
     url_imagem VARCHAR2(255),
     PRIMARY KEY (id, rev)
