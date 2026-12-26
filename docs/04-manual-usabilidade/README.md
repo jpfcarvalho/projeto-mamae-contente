@@ -44,8 +44,8 @@
 * **Gestantes:** cadastre e acompanhe gestantes beneficiárias (nome, contato, endereço, data prevista do parto e observações).
 * **Kits de Enxoval:**
   1. Crie um kit vinculado a uma gestante (status inicial `MONTAGEM`).
-  2. Adicione os itens do estoque de doação — o estoque é baixado automaticamente.
-  3. Ao entregar o kit à mãe, toque em **Entregar Kit** (o app bloqueia a entrega de kits vazios para evitar erros).
+  2. Toque em **+ Adicionar** para buscar e selecionar itens diretamente do estoque de doações (com visualização de categoria, tamanho, gênero e saldo disponível) — o estoque é baixado automaticamente.
+  3. Ao entregar o kit à mãe, toque em **Entregar Kit** e confirme no diálogo de segurança (o app bloqueia a entrega de kits vazios e oculta a exclusão após entregue).
 
 ---
 
@@ -73,5 +73,6 @@
 * **Comercial — Dashboard do Caixa (`R$ 1.250,00`, Formas de Pagamento, Fiado e Extrato):** ![Caixa Dashboard](./evidencias/05-caixa-dashboard.png)
 * **ONG — Estoque de Doações:** ![ONG Doações](./evidencias/06-ong-doacoes.png)
 * **ONG — Gestantes:** ![ONG Gestantes](./evidencias/07-ong-gestantes.png)
-* **ONG — Kits e Detalhe do Kit:** ![ONG Kits](./evidencias/08-ong-kits.png) ![ONG Kit Detail](./evidencias/09-ong-kit-detail.png)
+* **ONG — Kits, Detalhe do Kit e Seletor de Itens:** ![ONG Kits](./evidencias/08-ong-kits.png) ![ONG Kit Detail](./evidencias/09-ong-kit-detail.png) ![ONG Adicionar Item](./evidencias/10-ong-kit-adicionar-item.png)
+* **Homologação Real via USB (`usbDebug`):** validada com `adb reverse tcp:8080/8081` + Keycloak 26 + Backend Spring Boot 3.4 + Oracle 26ai.
 * **Fluxo E2E automatizado (Maestro):** [`mobile/.maestro/smoke-mock-flow.yaml`](../../mobile/.maestro/smoke-mock-flow.yaml)
