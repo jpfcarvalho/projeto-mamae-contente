@@ -80,15 +80,11 @@ fun AdminUserFormScreen(
     val uiState by viewModel.uiState.collectAsState()
     val presets by viewModel.presets.collectAsState()
     val presetsError by viewModel.presetsError.collectAsState()
+    val hasPendingCreatedUser by viewModel.hasPendingCreatedUser.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val isEditing = userId != null
     val isSaving = uiState is AdminUserFormUiState.Saving
-
-    LaunchedEffect(presets) {
-        if (!isEditing && selectedPresetKey == null && presets.isNotEmpty()) {
-            selectedPresetKey = presets.first().code
-        }
-    }
+    val inputsEditable = !isSaving && !hasPendingCreatedUser
 
     LaunchedEffect(userId) {
         if (userId != null) viewModel.loadUser(userId)
@@ -122,7 +118,11 @@ fun AdminUserFormScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             WarmBottomActionBar(
-                text = if (isEditing) "Salvar Alterações" else "Criar Voluntário",
+                text = when {
+                    isEditing -> "Salvar Alterações"
+                    hasPendingCreatedUser -> "Reaplicar Perfil de Acesso"
+                    else -> "Criar Voluntário"
+                },
                 enabled = isFormValid && uiState !is AdminUserFormUiState.Saving,
                 onClick = {
                     val presetRoles = presets.firstOrNull { it.code == selectedPresetKey }?.roles.orEmpty()
@@ -153,7 +153,7 @@ fun AdminUserFormScreen(
                     value = nome,
                     onValueChange = { nome = it },
                     placeholder = "Ex: Beatriz",
-                    enabled = !isSaving,
+                    enabled = inputsEditable,
                     modifier = Modifier.weight(1f)
                 )
                 WarmLabeledTextField(
@@ -161,7 +161,7 @@ fun AdminUserFormScreen(
                     value = sobrenome,
                     onValueChange = { sobrenome = it },
                     placeholder = "Ex: Almeida",
-                    enabled = !isSaving,
+                    enabled = inputsEditable,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -174,7 +174,7 @@ fun AdminUserFormScreen(
                     emailError = it.isNotBlank() && !it.matches(EMAIL_REGEX)
                 },
                 placeholder = "beatriz@mamaecontente.org",
-                enabled = !isSaving,
+                enabled = inputsEditable,
                 isError = emailError,
                 errorMessage = if (emailError) "E-mail inválido" else null
             )
@@ -185,7 +185,7 @@ fun AdminUserFormScreen(
                     value = username,
                     onValueChange = { username = it },
                     placeholder = "beatriz.almeida",
-                    enabled = !isSaving
+                    enabled = inputsEditable
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -197,7 +197,7 @@ fun AdminUserFormScreen(
                             passwordError = it.isNotBlank() && confirmPassword.isNotBlank() && it != confirmPassword
                             confirmPasswordError = confirmPassword.isNotBlank() && it != confirmPassword
                         },
-                        enabled = !isSaving,
+                        enabled = inputsEditable,
                         visualTransformation = PasswordVisualTransformation(),
                         isError = passwordError,
                         errorMessage = if (passwordError) "Senhas não conferem" else null,
@@ -211,7 +211,7 @@ fun AdminUserFormScreen(
                             confirmPasswordError = it.isNotBlank() && password != it
                             passwordError = password.isNotBlank() && password != it
                         },
-                        enabled = !isSaving,
+                        enabled = inputsEditable,
                         visualTransformation = PasswordVisualTransformation(),
                         isError = confirmPasswordError,
                         errorMessage = if (confirmPasswordError) "Senhas não conferem" else null,

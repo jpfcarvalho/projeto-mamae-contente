@@ -341,8 +341,11 @@ private fun FiadoCard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = TextPrimary,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = FormatUtils.formatarMoeda(fiado.valorOriginal),
                     fontWeight = FontWeight.ExtraBold,

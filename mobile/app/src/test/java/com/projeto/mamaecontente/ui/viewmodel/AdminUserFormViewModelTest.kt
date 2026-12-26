@@ -143,6 +143,7 @@ class AdminUserFormViewModelTest {
         advanceUntilIdle()
 
         assertFalse(successCalled)
+        assertTrue(viewModel.hasPendingCreatedUser.value)
         assertEquals(1, fakeRepo.createUserCalls)
         val errorState = viewModel.uiState.value
         assertTrue(errorState is AdminUserFormUiState.Error)
@@ -161,6 +162,7 @@ class AdminUserFormViewModelTest {
         advanceUntilIdle()
 
         assertTrue(successCalled)
+        assertFalse(viewModel.hasPendingCreatedUser.value)
         assertEquals(1, fakeRepo.createUserCalls)
         assertEquals("new-99", fakeRepo.lastAssignedUserId)
         assertEquals(listOf("ONG"), fakeRepo.lastAssignedRoles)

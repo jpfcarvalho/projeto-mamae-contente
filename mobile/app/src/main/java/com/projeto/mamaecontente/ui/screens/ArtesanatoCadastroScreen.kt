@@ -191,7 +191,11 @@ fun ArtesanatoCadastroScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(132.dp)
-                    .clickable {
+                    .clickable(
+                        enabled = uiState !is ArtesanatoUiState.Loading,
+                        role = androidx.compose.ui.semantics.Role.Button,
+                        onClickLabel = if (currentPhoto != null) "Alterar foto do artesanato" else "Adicionar foto do artesanato"
+                    ) {
                         photoPickerLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
@@ -204,7 +208,7 @@ fun ArtesanatoCadastroScreen(
                     Box(modifier = Modifier.fillMaxSize()) {
                         AsyncImage(
                             model = currentPhoto,
-                            contentDescription = "Foto do artesanato",
+                            contentDescription = "Alterar foto do artesanato",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
