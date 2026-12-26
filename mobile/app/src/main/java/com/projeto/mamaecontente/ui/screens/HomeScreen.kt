@@ -81,6 +81,7 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val pendingSummary by viewModel.pendingSummary.collectAsState()
+    val isNetworkOnline by viewModel.isOnline.collectAsState()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -93,7 +94,7 @@ fun HomeScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val isOfflineState = (uiState as? HomeUiState.Error)?.isOffline == true
+    val isOfflineState = !isNetworkOnline || (uiState as? HomeUiState.Error)?.isOffline == true
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,

@@ -9,11 +9,14 @@ import com.projeto.mamaecontente.data.repository.CaixaRepository
 import com.projeto.mamaecontente.data.repository.OfflineVendaRepository
 import com.projeto.mamaecontente.domain.model.CaixaConsolidado
 import com.projeto.mamaecontente.domain.model.FiadoItem
+import com.projeto.mamaecontente.network.NetworkMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -44,11 +47,16 @@ class HomeViewModel @Inject constructor(
     private val caixaRepository: CaixaRepository,
     private val artesanatoRepository: ArtesanatoRepository,
     private val bazarRepository: BazarRepository,
-    private val offlineVendaRepository: OfflineVendaRepository
+    private val offlineVendaRepository: OfflineVendaRepository,
+    private val networkMonitor: NetworkMonitor
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Idle)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    val isOnline: StateFlow<Boolean> = networkMonitor.isOnline
+
+    private var loadJob: Job? = null
 
     val pendingSummary: StateFlow<PendingSummary> = offlineVendaRepository
         .observePendingVendas()
@@ -62,9 +70,28 @@ class HomeViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PendingSummary())
 
-    fun carregarDados() {
+    init {
         viewModelScope.launch {
-            _uiState.value = HomeUiState.Loading
+            networkMonitor.isOnline
+                .drop(1)
+                .collect { online ->
+                    if (online) {
+                        val hasPending = offlineVendaRepository.observePendingVendas().first()
+                            .any { it.status == PendingVendaStatus.PENDENTE }
+                        if (_uiState.value is HomeUiState.Error || hasPending) {
+                            carregarDados(silent = _uiState.value is HomeUiState.Success)
+                        }
+                    }
+                }
+        }
+    }
+
+    fun carregarDados(silent: Boolean = false) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            if (!silent || _uiState.value !is HomeUiState.Success) {
+                _uiState.value = HomeUiState.Loading
+            }
 
             val consolidadoResult = caixaRepository.getConsolidado()
             val fiadosResult = caixaRepository.getFiados()

@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,9 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.VolunteerActivism
@@ -45,8 +47,20 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.DoacaoFinanceira
+import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
+import com.projeto.mamaecontente.ui.components.StatusPill
+import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.components.WarmFilterChip
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
+import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
+import com.projeto.mamaecontente.ui.theme.SuccessGreen
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoFinanceiraListUiState
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoFinanceiraListViewModel
 import com.projeto.mamaecontente.util.FormatUtils
@@ -70,6 +84,7 @@ fun DoacaoFinanceiraListScreen(
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             var searchQuery by remember { mutableStateOf("") }
             var debouncedQuery by remember { mutableStateOf("") }
+            var selectedForma by remember { mutableStateOf<FormaPagamento?>(null) }
 
             LaunchedEffect(searchQuery) {
                 delay(300)
@@ -79,21 +94,43 @@ fun DoacaoFinanceiraListScreen(
             SearchBar(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "Buscar doação..."
+                placeholder = "Buscar por doador..."
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            var lastDoacoes by remember { mutableStateOf<List<DoacaoFinanceira>>(emptyList()) }
-            if (uiState is DoacaoFinanceiraListUiState.Success) {
-                lastDoacoes = (uiState as DoacaoFinanceiraListUiState.Success).doacoes
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item(key = "all") {
+                    WarmFilterChip(
+                        label = "Todas",
+                        selected = selectedForma == null,
+                        onClick = { selectedForma = null }
+                    )
+                }
+                items(FormaPagamento.entries, key = { it.name }) { forma ->
+                    WarmFilterChip(
+                        label = forma.displayName,
+                        selected = selectedForma == forma,
+                        onClick = { selectedForma = if (selectedForma == forma) null else forma }
+                    )
+                }
             }
 
-            val filteredDoacoes = remember(lastDoacoes, debouncedQuery) {
-                if (debouncedQuery.isBlank()) lastDoacoes
-                else lastDoacoes.filter { d ->
-                    d.nomeDoador?.contains(debouncedQuery, ignoreCase = true) == true ||
-                    d.formaPagamento.displayName.contains(debouncedQuery, ignoreCase = true)
+            var lastDoacoes by remember { mutableStateOf<List<DoacaoFinanceira>>(emptyList()) }
+            LaunchedEffect(uiState) {
+                if (uiState is DoacaoFinanceiraListUiState.Success) {
+                    lastDoacoes = (uiState as DoacaoFinanceiraListUiState.Success).doacoes
+                }
+            }
+
+            val filteredDoacoes = remember(lastDoacoes, debouncedQuery, selectedForma) {
+                lastDoacoes.filter { d ->
+                    val matchQuery = debouncedQuery.isBlank() ||
+                        d.nomeDoador?.contains(debouncedQuery, ignoreCase = true) == true ||
+                        d.formaPagamento.displayName.contains(debouncedQuery, ignoreCase = true)
+                    val matchForma = selectedForma == null || d.formaPagamento == selectedForma
+                    matchQuery && matchForma
                 }
             }
 
@@ -113,20 +150,35 @@ fun DoacaoFinanceiraListScreen(
                     }
                     uiState is DoacaoFinanceiraListUiState.Error -> {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text((uiState as DoacaoFinanceiraListUiState.Error).message, color = MaterialTheme.colorScheme.error)
+                            WarmEmptyState(
+                                icon = Icons.Default.VolunteerActivism,
+                                title = "Erro ao carregar doações",
+                                message = (uiState as DoacaoFinanceiraListUiState.Error).message,
+                                actionLabel = "Tentar novamente",
+                                onAction = { viewModel.carregarDoacoes() }
+                            )
                         }
                     }
                     else -> {
                         if (filteredDoacoes.isEmpty()) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.VolunteerActivism, contentDescription = null,
-                                        modifier = Modifier.size(64.dp),
-                                        tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.3f))
-                                    Spacer(Modifier.height(16.dp))
-                                    Text("Nenhuma doação financeira encontrada.",
-                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f))
-                                }
+                                WarmEmptyState(
+                                    icon = Icons.Default.VolunteerActivism,
+                                    title = "Nenhuma doação encontrada",
+                                    message = if (selectedForma != null || debouncedQuery.isNotBlank()) {
+                                        "Ajuste os filtros para ver outras doações."
+                                    } else {
+                                        "As doações financeiras registradas aparecerão aqui."
+                                    },
+                                    actionLabel = if (selectedForma != null || debouncedQuery.isNotBlank()) "Limpar filtros" else null,
+                                    onAction = if (selectedForma != null || debouncedQuery.isNotBlank()) {
+                                        {
+                                            searchQuery = ""
+                                            debouncedQuery = ""
+                                            selectedForma = null
+                                        }
+                                    } else null
+                                )
                             }
                         } else {
                             LazyColumn(
@@ -134,7 +186,7 @@ fun DoacaoFinanceiraListScreen(
                                 contentPadding = PaddingValues(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                items(filteredDoacoes, key = { it.id ?: 0 }) { doacao ->
+                                items(filteredDoacoes, key = { it.id ?: it.hashCode() }) { doacao ->
                                     DoacaoFinanceiraCard(
                                         doacao = doacao,
                                         onDeleteClick = { deleteId = doacao.id }
@@ -176,7 +228,7 @@ fun DoacaoFinanceiraListScreen(
                 TextButton(onClick = {
                     deleteId?.let { viewModel.deletarDoacao(it) }
                     deleteId = null
-                }) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Excluir", color = ErrorTerracotta) }
             },
             dismissButton = {
                 TextButton(onClick = { deleteId = null }) { Text("Cancelar") }
@@ -189,8 +241,9 @@ fun DoacaoFinanceiraListScreen(
 private fun DoacaoFinanceiraCard(doacao: DoacaoFinanceira, onDeleteClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = White),
+        border = BorderStroke(1.dp, WarmOutline)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -199,26 +252,43 @@ private fun DoacaoFinanceiraCard(doacao: DoacaoFinanceira, onDeleteClick: () -> 
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    FormatUtils.formatarMoeda(doacao.valor),
+                    text = FormatUtils.formatarMoeda(doacao.valor),
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 20.sp,
-                    color = MaterialTheme.colorScheme.primary
+                    color = SuccessGreen
                 )
-                Spacer(Modifier.height(4.dp))
-                Row {
-                    Text(doacao.formaPagamento.displayName, fontSize = 13.sp)
-                    doacao.nomeDoador?.let {
-                        Text(" • $it", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatusPill(
+                        text = doacao.formaPagamento.displayName,
+                        containerColor = PrimaryContainerWarm,
+                        contentColor = BrownPrimary
+                    )
+                    Text(
+                        text = doacao.nomeDoador?.takeIf { it.isNotBlank() } ?: "Doador anônimo",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextPrimary
+                    )
                 }
                 doacao.dataHora?.let {
-                    Text(FormatUtils.formatarDataISO(it), fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = FormatUtils.formatarDataISO(it),
+                        fontSize = 12.sp,
+                        color = TextMutedBrown
+                    )
                 }
             }
             IconButton(onClick = onDeleteClick) {
-                Icon(Icons.Default.Delete, contentDescription = "Deletar",
-                    tint = MaterialTheme.colorScheme.error)
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "Excluir doação",
+                    tint = ErrorTerracotta
+                )
             }
         }
     }

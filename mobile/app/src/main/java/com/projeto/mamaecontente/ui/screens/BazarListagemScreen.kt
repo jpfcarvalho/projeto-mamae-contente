@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,13 +14,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -31,7 +35,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -46,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -55,7 +59,20 @@ import com.projeto.mamaecontente.domain.model.StatusEventoBazar
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
+import com.projeto.mamaecontente.ui.components.StatusPill
 import com.projeto.mamaecontente.ui.components.TopActionPill
+import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.components.WarmFilterChip
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.InfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.OnInfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
+import com.projeto.mamaecontente.ui.theme.SuccessContainer
+import com.projeto.mamaecontente.ui.theme.SuccessGreen
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.BazarUiState
 import com.projeto.mamaecontente.ui.viewmodel.BazarViewModel
 import kotlinx.coroutines.delay
@@ -93,6 +110,7 @@ fun BazarListagemScreen(
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             var searchQuery by remember { mutableStateOf("") }
             var debouncedQuery by remember { mutableStateOf("") }
+            var selectedStatus by remember { mutableStateOf<StatusEventoBazar?>(null) }
 
             LaunchedEffect(searchQuery) {
                 delay(300)
@@ -102,20 +120,63 @@ fun BazarListagemScreen(
             SearchBar(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "Buscar evento..."
+                placeholder = "Buscar bazar por nome ou local..."
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            var lastEventos by remember { mutableStateOf<List<EventoBazar>>(emptyList()) }
-            if (uiState is BazarUiState.Success) {
-                lastEventos = (uiState as BazarUiState.Success).eventos
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item(key = "status_all") {
+                    WarmFilterChip(
+                        label = "Todos",
+                        selected = selectedStatus == null,
+                        onClick = { selectedStatus = null }
+                    )
+                }
+                item(key = "status_ocorrendo") {
+                    WarmFilterChip(
+                        label = "Ocorrendo",
+                        selected = selectedStatus == StatusEventoBazar.OCORRENDO,
+                        onClick = {
+                            selectedStatus = if (selectedStatus == StatusEventoBazar.OCORRENDO) null else StatusEventoBazar.OCORRENDO
+                        }
+                    )
+                }
+                item(key = "status_agendado") {
+                    WarmFilterChip(
+                        label = "Agendados",
+                        selected = selectedStatus == StatusEventoBazar.AGENDADO,
+                        onClick = {
+                            selectedStatus = if (selectedStatus == StatusEventoBazar.AGENDADO) null else StatusEventoBazar.AGENDADO
+                        }
+                    )
+                }
+                item(key = "status_finalizado") {
+                    WarmFilterChip(
+                        label = "Finalizados",
+                        selected = selectedStatus == StatusEventoBazar.FINALIZADO,
+                        onClick = {
+                            selectedStatus = if (selectedStatus == StatusEventoBazar.FINALIZADO) null else StatusEventoBazar.FINALIZADO
+                        }
+                    )
+                }
             }
 
-            val filteredEventos = remember(lastEventos, debouncedQuery) {
-                if (debouncedQuery.isBlank()) lastEventos
-                else lastEventos.filter { evento ->
-                    evento.nome.contains(debouncedQuery, ignoreCase = true)
+            var lastEventos by remember { mutableStateOf<List<EventoBazar>>(emptyList()) }
+            LaunchedEffect(uiState) {
+                if (uiState is BazarUiState.Success) {
+                    lastEventos = (uiState as BazarUiState.Success).eventos
+                }
+            }
+
+            val filteredEventos = remember(lastEventos, debouncedQuery, selectedStatus) {
+                lastEventos.filter { evento ->
+                    val matchQuery = debouncedQuery.isBlank() ||
+                        evento.nome.contains(debouncedQuery, ignoreCase = true) ||
+                        (evento.local?.contains(debouncedQuery, ignoreCase = true) == true)
+                    val matchStatus = selectedStatus == null || evento.status == selectedStatus
+                    matchQuery && matchStatus
                 }
             }
 
@@ -135,17 +196,35 @@ fun BazarListagemScreen(
                     }
                     uiState is BazarUiState.Error -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = (uiState as BazarUiState.Error).message,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(16.dp)
+                            WarmEmptyState(
+                                icon = Icons.Default.Storefront,
+                                title = "Não foi possível carregar",
+                                message = (uiState as BazarUiState.Error).message,
+                                actionLabel = "Tentar novamente",
+                                onAction = { viewModel.getEventos() }
                             )
                         }
                     }
                     else -> {
                         if (filteredEventos.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("Nenhum evento encontrado.")
+                                WarmEmptyState(
+                                    icon = Icons.Default.Storefront,
+                                    title = "Nenhum bazar encontrado",
+                                    message = if (selectedStatus != null || debouncedQuery.isNotBlank()) {
+                                        "Tente ajustar os filtros ou limpar a busca."
+                                    } else {
+                                        "Crie um novo bazar para iniciar as vendas no PDV."
+                                    },
+                                    actionLabel = if (selectedStatus != null || debouncedQuery.isNotBlank()) "Limpar filtros" else null,
+                                    onAction = if (selectedStatus != null || debouncedQuery.isNotBlank()) {
+                                        {
+                                            searchQuery = ""
+                                            debouncedQuery = ""
+                                            selectedStatus = null
+                                        }
+                                    } else null
+                                )
                             }
                         } else {
                             LazyColumn(
@@ -200,14 +279,21 @@ fun EventoCard(
     onVendaClick: () -> Unit,
     onFinishClick: () -> Unit
 ) {
-
-    val displayFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy - HH:mm") }
+    val displayFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy • HH:mm") }
     val isoFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
+    val dataFormatada = remember(evento.dataInicio) {
+        try {
+            LocalDateTime.parse(evento.dataInicio, isoFormatter).format(displayFormatter)
+        } catch (_: Exception) {
+            evento.dataInicio.replace("T", " ")
+        }
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = White),
+        border = BorderStroke(1.dp, WarmOutline)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -215,32 +301,45 @@ fun EventoCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = evento.nome,
-                        fontSize = 18.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     IconButton(onClick = onEditClick) {
-                        Icon(Icons.Default.Edit, contentDescription = "Editar", modifier = Modifier.size(18.dp))
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Editar bazar",
+                            tint = TextMutedBrown,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 StatusChip(status = evento.status)
             }
-            
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(text = "Local: ${evento.local ?: "Não informado"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-            val dataFormatada = remember(evento.dataInicio) {
-                try {
-                    LocalDateTime.parse(evento.dataInicio, isoFormatter).format(displayFormatter)
-                } catch (e: Exception) {
-                    evento.dataInicio.replace("T", " ")
-                }
-            }
-            Text(text = "Início: $dataFormatada", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Local: ${evento.local ?: "Não informado"}",
+                fontSize = 13.sp,
+                color = TextMutedBrown
+            )
+            Text(
+                text = "Início: $dataFormatada",
+                fontSize = 13.sp,
+                color = TextMutedBrown
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -250,8 +349,12 @@ fun EventoCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (evento.status) {
                         StatusEventoBazar.AGENDADO -> {
-                            Button(onClick = onStartClick) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null)
+                            Button(
+                                onClick = onStartClick,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary)
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("Iniciar Bazar")
                             }
@@ -259,26 +362,39 @@ fun EventoCard(
                         StatusEventoBazar.OCORRENDO -> {
                             Button(
                                 onClick = onVendaClick,
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary)
                             ) {
-                                Icon(Icons.Default.ShoppingCart, contentDescription = null)
+                                Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("PDV")
+                                Text("Abrir PDV")
                             }
-                            OutlinedButton(onClick = onFinishClick) {
-                                Text("Encerrar")
+                            OutlinedButton(
+                                onClick = onFinishClick,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, WarmOutline)
+                            ) {
+                                Text("Encerrar", color = TextPrimary)
                             }
                         }
                         StatusEventoBazar.FINALIZADO -> {
-                            OutlinedButton(onClick = onStartClick) {
-                                Text("Reabrir")
+                            OutlinedButton(
+                                onClick = onStartClick,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, WarmOutline)
+                            ) {
+                                Text("Reabrir", color = TextPrimary)
                             }
                         }
                     }
                 }
-                
+
                 IconButton(onClick = onHistoryClick) {
-                    Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Histórico de Vendas", tint = MaterialTheme.colorScheme.primary)
+                    Icon(
+                        Icons.AutoMirrored.Filled.List,
+                        contentDescription = "Histórico de Vendas",
+                        tint = BrownPrimary
+                    )
                 }
             }
         }
@@ -287,22 +403,10 @@ fun EventoCard(
 
 @Composable
 fun StatusChip(status: StatusEventoBazar) {
-    val color = when (status) {
-        StatusEventoBazar.AGENDADO -> MaterialTheme.colorScheme.tertiary
-        StatusEventoBazar.OCORRENDO -> MaterialTheme.colorScheme.primary
-        StatusEventoBazar.FINALIZADO -> MaterialTheme.colorScheme.onSurfaceVariant
+    val (label, bg, fg) = when (status) {
+        StatusEventoBazar.OCORRENDO -> Triple("Ocorrendo", SuccessContainer, SuccessGreen)
+        StatusEventoBazar.AGENDADO -> Triple("Agendado", InfoBlueContainer, OnInfoBlueContainer)
+        StatusEventoBazar.FINALIZADO -> Triple("Finalizado", PrimaryContainerWarm, TextMutedBrown)
     }
-    Surface(
-        color = color.copy(alpha = 0.1f),
-        shape = MaterialTheme.shapes.small,
-        border = androidx.compose.foundation.BorderStroke(1.dp, color)
-    ) {
-        Text(
-            text = status.name,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            fontSize = 12.sp,
-            color = color,
-            fontWeight = FontWeight.Bold
-        )
-    }
+    StatusPill(text = label, containerColor = bg, contentColor = fg)
 }

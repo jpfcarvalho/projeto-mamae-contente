@@ -1,5 +1,7 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,17 +18,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -47,7 +48,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -60,7 +61,22 @@ import com.projeto.mamaecontente.domain.model.Tamanho
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
+import com.projeto.mamaecontente.ui.components.StatusPill
 import com.projeto.mamaecontente.ui.components.TopActionPill
+import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.components.WarmFilterChip
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.ErrorContainerWarm
+import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
+import com.projeto.mamaecontente.ui.theme.OnWarningContainer
+import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
+import com.projeto.mamaecontente.ui.theme.SuccessContainer
+import com.projeto.mamaecontente.ui.theme.SuccessGreen
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.WarningContainer
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoUiState
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
 import kotlinx.coroutines.delay
@@ -169,40 +185,29 @@ fun DoacaoListagemScreen(
                 }
                 items(categoriasDisponiveis, key = { "cat_${it.lowercase()}" }) { categoria ->
                     val selected = selectedCategoria.equals(categoria, ignoreCase = true)
-                    FilterChip(
+                    WarmFilterChip(
+                        label = categoria,
                         selected = selected,
-                        onClick = { selectedCategoria = if (selected) null else categoria },
-                        label = { Text(categoria) },
-                        leadingIcon = if (selected) {
-                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                        } else null
+                        onClick = { selectedCategoria = if (selected) null else categoria }
                     )
                 }
                 items(Genero.entries, key = { "gen_${it.name}" }) { genero ->
                     val selected = selectedGenero == genero
-                    FilterChip(
+                    WarmFilterChip(
+                        label = genero.descricao,
                         selected = selected,
-                        onClick = { selectedGenero = if (selected) null else genero },
-                        label = { Text(genero.descricao) },
-                        leadingIcon = if (selected) {
-                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                        } else null
+                        onClick = { selectedGenero = if (selected) null else genero }
                     )
                 }
                 items(Tamanho.entries, key = { "tam_${it.name}" }) { tamanho ->
                     val selected = selectedTamanho == tamanho
-                    FilterChip(
+                    WarmFilterChip(
+                        label = tamanho.descricao,
                         selected = selected,
-                        onClick = { selectedTamanho = if (selected) null else tamanho },
-                        label = { Text(tamanho.descricao) },
-                        leadingIcon = if (selected) {
-                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                        } else null
+                        onClick = { selectedTamanho = if (selected) null else tamanho }
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(4.dp))
 
             val pullToRefreshState = rememberPullToRefreshState()
 
@@ -222,40 +227,41 @@ fun DoacaoListagemScreen(
                     }
                     is DoacaoUiState.Error -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.padding(16.dp)
-                            ) {
-                                Text(
-                                    text = (uiState as DoacaoUiState.Error).message,
-                                    color = MaterialTheme.colorScheme.error,
-                                    textAlign = TextAlign.Center
-                                )
-                                Button(onClick = { viewModel.getDoacoes() }) {
-                                    Text("Tentar novamente")
-                                }
-                            }
+                            WarmEmptyState(
+                                icon = Icons.Default.Inventory2,
+                                title = "Erro ao carregar doações",
+                                message = (uiState as DoacaoUiState.Error).message,
+                                actionLabel = "Tentar novamente",
+                                onAction = { viewModel.getDoacoes() }
+                            )
                         }
                     }
                     else -> {
                         if (filteredDoacoes.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = if (hasActiveFilters) {
-                                        "Nenhum item encontrado para os filtros selecionados."
+                                WarmEmptyState(
+                                    icon = Icons.Default.Inventory2,
+                                    title = "Nenhum item encontrado",
+                                    message = if (hasActiveFilters) {
+                                        "Nenhum item corresponde aos filtros selecionados."
                                     } else {
-                                        "Nenhum item de doação encontrado."
+                                        "Cadastre itens recebidos para montar os kits de enxoval."
                                     },
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(16.dp)
+                                    actionLabel = if (hasActiveFilters) "Limpar filtros" else null,
+                                    onAction = if (hasActiveFilters) {
+                                        {
+                                            searchQuery = ""
+                                            debouncedQuery = ""
+                                            selectedCategoria = null
+                                            selectedGenero = null
+                                            selectedTamanho = null
+                                        }
+                                    } else null
                                 )
                             }
                         } else {
                             LazyColumn(
-                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                                contentPadding = PaddingValues(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(filteredDoacoes, key = { it.id ?: it.hashCode() }) { doacao ->
@@ -298,66 +304,76 @@ fun DoacaoListagemScreen(
 
 @Composable
 fun DoacaoItemCard(doacao: ItemDoacao, onClick: () -> Unit) {
+    val (qtyLabel, qtyBg, qtyFg) = when {
+        doacao.quantidadeEstoque <= 0 -> Triple("Esgotado", ErrorContainerWarm, ErrorTerracotta)
+        doacao.quantidadeEstoque < 3 -> Triple("Baixo • ${doacao.quantidadeEstoque}", WarningContainer, OnWarningContainer)
+        else -> Triple("${doacao.quantidadeEstoque} un.", SuccessContainer, SuccessGreen)
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = White),
+        border = BorderStroke(1.dp, WarmOutline)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(doacao.urlImagem)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            Box(
                 modifier = Modifier
-                    .size(80.dp)
-                    .clip(MaterialTheme.shapes.medium)
-            )
+                    .size(68.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(PrimaryContainerWarm),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Inventory2,
+                    contentDescription = null,
+                    tint = BrownPrimary.copy(alpha = 0.6f),
+                    modifier = Modifier.size(28.dp)
+                )
+                if (!doacao.urlImagem.isNullOrBlank()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(doacao.urlImagem)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = doacao.nome,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = doacao.nome,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Cat: ${doacao.categoria} | Gênero: ${doacao.genero.descricao}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = buildString {
+                        append(doacao.categoria)
+                        append(" • ")
+                        append(doacao.genero.descricao)
+                        doacao.tamanho?.let { append(" • ${it.descricao}") }
+                    },
+                    fontSize = 12.sp,
+                    color = TextMutedBrown,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                doacao.tamanho?.let {
-                    Text(
-                        text = "Tam: ${it.descricao}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "Qtd",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "${doacao.quantidadeEstoque}",
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
+                Spacer(modifier = Modifier.height(6.dp))
+                StatusPill(text = qtyLabel, containerColor = qtyBg, contentColor = qtyFg)
             }
         }
     }
