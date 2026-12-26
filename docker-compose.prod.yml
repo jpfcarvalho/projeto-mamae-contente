@@ -1,0 +1,135 @@
+# ==============================================================================
+# Docker Compose de Produção Multi-Instância — Projeto Mamãe Contente (OCI ARM64)
+# ==============================================================================
+# Uso com Oracle Autonomous Database (ADB Always Free):
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+#
+# Uso com Oracle Free local em container na própria VM (ARM64/AMD64):
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile local-oracle up -d
+#
+# Escalar instâncias do backend dinamicamente:
+#   BACKEND_REPLICAS=3 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+# ==============================================================================
+
+services:
+  backend:
+    image: ghcr.io/jpfcarvalho/projeto-mamae-contente/backend:master
+    restart: unless-stopped
+    stop_grace_period: 35s
+    expose:
+      - "8080"
+    deploy:
+      replicas: ${BACKEND_REPLICAS:-2}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
+      - DB_POOL_MAX=${DB_POOL_MAX:-5}
+      - DB_POOL_MIN_IDLE=${DB_POOL_MIN_IDLE:-2}
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET}
+      - KEYCLOAK_ISSUER_URI=https://${AUTH_DOMAIN}/realms/mamae-contente
+      - KEYCLOAK_ADMIN_URL=http://keycloak:8080
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health/readiness || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - app-network
+
+  oracle-db:
+    image: gvenzl/oracle-free:23-slim-faststart
+    profiles: ["local-oracle"]
+    restart: unless-stopped
+    environment:
+      - ORACLE_PASSWORD=${ORACLE_PASSWORD}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
+    networks:
+      - app-network
+
+  keycloak-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: ${KC_DB_USERNAME:-keycloak}
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD}
+    volumes:
+      - keycloak-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${KC_DB_USERNAME:-keycloak} -d keycloak"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: start
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: ${KC_DB_USERNAME:-keycloak}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+      KC_HOSTNAME: https://${AUTH_DOMAIN}
+      KC_HOSTNAME_STRICT: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - API_DOMAIN=${API_DOMAIN}
+      - AUTH_DOMAIN=${AUTH_DOMAIN}
+      - NGINX_ENVSUBST_FILTER=^(API_DOMAIN|AUTH_DOMAIN)$
+    volumes:
+      - ./nginx/conf.d/prod.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/certbot/www:/var/www/certbot:ro
+      - ./nginx/certbot/conf:/etc/letsencrypt:ro
+    depends_on:
+      - backend
+      - keycloak
+    networks:
+      - app-network
+
+  certbot:
+    image: certbot/certbot:latest
+    profiles: ["certbot"]
+    volumes:
+      - ./nginx/certbot/www:/var/www/certbot
+      - ./nginx/certbot/conf:/etc/letsencrypt
+
+volumes:
+  oracle-data:
+  keycloak-data:
+
+networks:
+  app-network:
+    driver: bridge

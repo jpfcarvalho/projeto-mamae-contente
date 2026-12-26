@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.jetbrains.kotlin.android)
@@ -10,6 +12,19 @@ jacoco {
     toolVersion = "0.8.12"
 }
 
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
+}
+
+fun resolveProdConfig(key: String, defaultValue: String): String {
+    return (project.findProperty(key) as? String)
+        ?: System.getenv(key)
+        ?: defaultValue
+}
+
 android {
     namespace = "com.projeto.mamaecontente"
     compileSdk = 34
@@ -18,8 +33,8 @@ android {
         applicationId = "com.projeto.mamaecontente"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -27,13 +42,30 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            val storeFilePath = keystoreProperties.getProperty("storeFile") ?: System.getenv("KEYSTORE_FILE")
+            if (!storeFilePath.isNullOrBlank()) {
+                storeFile = rootProject.file(storeFilePath)
+                storePassword = keystoreProperties.getProperty("storePassword") ?: System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = keystoreProperties.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS")
+                keyPassword = keystoreProperties.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            val releaseSigning = signingConfigs.findByName("release")
+            if (releaseSigning?.storeFile != null) {
+                signingConfig = releaseSigning
+            }
         }
     }
     compileOptions {
@@ -78,8 +110,10 @@ android {
         }
         create("prod") {
             dimension = "environment"
-            buildConfigField("String", "BASE_URL", "\"https://api.mamaecontente.org.br/\"")
-            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.mamaecontente.org.br\"")
+            val prodBaseUrl = resolveProdConfig("PROD_BASE_URL", "https://api-mamaecontente.duckdns.org/")
+            val prodKeycloakUrl = resolveProdConfig("PROD_KEYCLOAK_URL", "https://auth-mamaecontente.duckdns.org")
+            buildConfigField("String", "BASE_URL", "\"$prodBaseUrl\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"$prodKeycloakUrl\"")
             buildConfigField("boolean", "USE_MOCK", "false")
         }
     }
