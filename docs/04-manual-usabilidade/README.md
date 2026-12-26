@@ -92,7 +92,7 @@
 
 ## 7. Evidências v2.0 — Paridade Completa, PDV/Carrinho & Homologação E2E Real (Galaxy S24+)
 
-* **Ambiente validado (Fase 6 — Onda 6.3):** `app-usb-debug.apk` no **Galaxy S24+ (`RQCY205QYWB`)** via `adb reverse tcp:8080/8081` contra **Backend Spring Boot 3.4 + Oracle local (`Flyway V9` Envers `_aud`) + Keycloak 26 (`eventsEnabled=true`, `view-events`)**.
+* **Ambiente validado (Fase 6 — Onda 6.3):** `app-usb-debug.apk` no **Galaxy S24+ físico via USB** via `adb reverse tcp:8080/8081` contra **Backend Spring Boot 3.4 + Oracle local (`Flyway V9` Envers `_aud`) + Keycloak 26 (`eventsEnabled=true`, `view-events`)**, complementado por auditoria visual completa no emulador `Pixel 8 Pro API 35` (`mockDebug`).
 * **Login v2.0 (logo oficial circular) & Seleção de Módulo:** ![Login v2.0](./evidencias/15-v2-login.png) ![Seleção de Módulo v2.0](./evidencias/16-v2-selecao-modulo.png)
 * **Home Comercial v2.0 (com `NetworkMonitor` auto-refresh) & Caixa Dashboard v2.0 (aba `Caixa` destacada na barra inferior):** ![Home v2.0](./evidencias/21-v2-home-comercial.png) ![Caixa v2.0](./evidencias/22-v2-caixa-dashboard.png)
 * **Comercial v2.0 — Fiados, Estoque e Bazares (cards brancos + chips de filtro `WarmFilterChip`):** ![Fiados v2.0](./evidencias/23-v2-fiados.png) ![Estoque v2.0](./evidencias/24-v2-estoque.png) ![Bazares v2.0](./evidencias/25-v2-bazares.png)
