@@ -1,0 +1,28 @@
+appId: com.projeto.mamaecontente
+---
+# E2E ONG v2.0 (flavor mockDebug)
+# Valida Login -> ONG -> Doações -> Gestantes -> Kits -> Detalhes do Kit -> BottomSheet Adicionar Item
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Close app"
+    optional: true
+- assertVisible: "Mamãe Contente"
+- tapOn: "Usuário ou e-mail"
+- inputText: "admin"
+- tapOn: "Senha"
+- inputText: "123456"
+- tapOn: "Entrar"
+- assertVisible: "Escolha o módulo que deseja acessar agora"
+- tapOn: "Módulo ONG"
+- assertVisible: "Doações"
+- tapOn: "Gestantes"
+- assertVisible: "Gestantes"
+- tapOn: "Kits"
+- assertVisible: "Kits Enxoval"
+- tapOn: "Kit Enxoval #.*"
+- assertVisible: "Adicionar Item"
+- tapOn: "Adicionar Item"
+- assertVisible: "Adicionar Item ao Kit #.*"
+- back
+- assertNotVisible: "Adicionar Item ao Kit #.*"

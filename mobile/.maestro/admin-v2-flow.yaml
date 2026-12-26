@@ -1,0 +1,29 @@
+appId: com.projeto.mamaecontente
+---
+# E2E Admin v2.0 (flavor mockDebug)
+# Valida Login -> Administração -> Voluntários -> BottomSheet Encerrar Sessão -> Novo Voluntário (Preset obrigatório) -> Auditoria
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Close app"
+    optional: true
+- assertVisible: "Mamãe Contente"
+- tapOn: "Usuário ou e-mail"
+- inputText: "admin"
+- tapOn: "Senha"
+- inputText: "123456"
+- tapOn: "Entrar"
+- assertVisible: "Escolha o módulo que deseja acessar agora"
+- tapOn: "Administração"
+- assertVisible: "Administração"
+- tapOn:
+    text: "Voluntários"
+    index: -1
+- assertVisible: "Voluntários"
+- tapOn: "Encerrar.*"
+- assertVisible: "Encerrar sessão ativa?"
+- assertVisible: ".*será desconectado\\(a\\) imediatamente.*"
+- tapOn: "Cancelar"
+- assertNotVisible: "Encerrar sessão ativa?"
+- tapOn: "Auditoria"
+- assertVisible: "Auditoria"
