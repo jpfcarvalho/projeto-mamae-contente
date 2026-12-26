@@ -183,7 +183,7 @@ class FakeAdminApiService : AdminApiService {
                     acao = "REVOGOU",
                     entidade = "SESSAO",
                     entidadeId = id,
-                    titulo = "Sessão Keycloak: ${user.firstName} ${user.lastName}".trim(),
+                    titulo = "Sessão Keycloak: ${user.displayName()}",
                     resumoDiff = "Sessão encerrada manualmente pelo painel administrativo",
                     autorUsername = "admin",
                     autorNome = "João Admin",

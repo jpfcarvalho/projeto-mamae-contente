@@ -6,6 +6,7 @@ import com.projeto.mamaecontente.data.repository.AdminRepository
 import com.projeto.mamaecontente.domain.model.AuditEntry
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,11 +31,16 @@ class AdminAuditViewModel @Inject constructor(
 
     private var loadJob: Job? = null
 
-    fun loadAudit() {
-        val current = _uiState.value
+    fun loadAudit(debounceMs: Long = 0L) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _uiState.value = current.copy(isLoading = true, error = null)
+            if (debounceMs > 0L) {
+                delay(debounceMs)
+            }
+            val current = _uiState.value
+            if (current.entries.isEmpty()) {
+                _uiState.value = current.copy(isLoading = true, error = null)
+            }
             repository.listAudit(
                 modulo = current.selectedModulo,
                 busca = current.searchQuery.trim().ifBlank { null },
@@ -57,12 +63,12 @@ class AdminAuditViewModel @Inject constructor(
 
     fun selectModulo(modulo: String) {
         if (_uiState.value.selectedModulo == modulo) return
-        _uiState.value = _uiState.value.copy(selectedModulo = modulo)
-        loadAudit()
+        _uiState.value = _uiState.value.copy(selectedModulo = modulo, entries = emptyList())
+        loadAudit(debounceMs = 0L)
     }
 
     fun updateSearch(query: String) {
         _uiState.value = _uiState.value.copy(searchQuery = query)
-        loadAudit()
+        loadAudit(debounceMs = 300L)
     }
 }

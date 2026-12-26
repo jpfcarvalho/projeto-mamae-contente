@@ -39,9 +39,9 @@ class AdminUserFormViewModel @Inject constructor(
                 .onSuccess { user ->
                     _uiState.value = AdminUserFormUiState.Loaded(
                         user = user,
-                        nome = user.firstName,
-                        sobrenome = user.lastName,
-                        email = user.email
+                        nome = user.firstName.orEmpty(),
+                        sobrenome = user.lastName.orEmpty(),
+                        email = user.email.orEmpty()
                     )
                 }
                 .onFailure { e ->

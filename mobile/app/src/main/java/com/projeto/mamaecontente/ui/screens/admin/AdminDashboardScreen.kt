@@ -1,7 +1,6 @@
 package com.projeto.mamaecontente.ui.screens.admin
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -213,15 +213,14 @@ fun AdminDashboardScreen(
                             fontWeight = FontWeight.SemiBold,
                             color = TextPrimary
                         )
-                        Text(
-                            text = "Ver tudo >",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = BrownPrimary,
-                            modifier = Modifier
-                                .clickable { navController.navigate(Screen.AdminAudit.route) }
-                                .padding(horizontal = 4.dp, vertical = 6.dp)
-                        )
+                        TextButton(onClick = { navController.navigate(Screen.AdminAudit.route) }) {
+                            Text(
+                                text = "Ver tudo >",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = BrownPrimary
+                            )
+                        }
                     }
 
                     if (dash.atividadeRecente.isEmpty()) {

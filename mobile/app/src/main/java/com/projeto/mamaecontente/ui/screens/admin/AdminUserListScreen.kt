@@ -1,6 +1,7 @@
 package com.projeto.mamaecontente.ui.screens.admin
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,12 +10,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -172,11 +173,11 @@ fun AdminUserListScreen(
                     }
                     val q = searchQuery.trim()
                     val matchesQuery = q.isEmpty() ||
-                        u.firstName.contains(q, ignoreCase = true) ||
-                        u.lastName.contains(q, ignoreCase = true) ||
+                        u.firstName.orEmpty().contains(q, ignoreCase = true) ||
+                        u.lastName.orEmpty().contains(q, ignoreCase = true) ||
                         u.username.contains(q, ignoreCase = true) ||
-                        u.email.contains(q, ignoreCase = true) ||
-                        (u.presetName?.contains(q, ignoreCase = true) == true)
+                        u.email.orEmpty().contains(q, ignoreCase = true) ||
+                        u.presetName.orEmpty().contains(q, ignoreCase = true)
                     matchesFilter && matchesQuery
                 }
 
@@ -197,7 +198,12 @@ fun AdminUserListScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         FilterChip(
                             selected = selectedFilter == UserFilter.TODOS,
                             onClick = { selectedFilter = UserFilter.TODOS },
@@ -241,7 +247,7 @@ fun AdminUserListScreen(
     }
 
     userPendingLogout?.let { target ->
-        val fullName = "${target.firstName} ${target.lastName}".trim().ifBlank { target.username }
+        val fullName = target.displayName()
         AlertDialog(
             onDismissRequest = { userPendingLogout = null },
             icon = {
@@ -302,7 +308,7 @@ private fun VolunteerSessionCard(
     onEditAccess: () -> Unit,
     onRequestLogout: () -> Unit
 ) {
-    val fullName = "${user.firstName} ${user.lastName}".trim().ifBlank { user.username }
+    val fullName = user.displayName()
     val preset = user.presetName?.takeIf { it.isNotBlank() } ?: "Sem perfil"
     val lastLoginText = user.lastLoginAt?.let { "Último login: ${formatAuditShortTime(it)}" }
         ?: "Sem registro de login"
@@ -333,7 +339,7 @@ private fun VolunteerSessionCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = user.email.ifBlank { "@${user.username}" },
+                        text = user.email?.takeIf { it.isNotBlank() } ?: "@${user.username}",
                         fontSize = 12.sp,
                         color = TextMutedBrown,
                         maxLines = 1,

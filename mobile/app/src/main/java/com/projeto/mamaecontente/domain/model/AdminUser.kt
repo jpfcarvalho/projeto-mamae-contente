@@ -11,9 +11,9 @@ data class UserSession(
 data class AdminUser(
     val id: String = "",
     val username: String = "",
-    val email: String = "",
-    val firstName: String = "",
-    val lastName: String = "",
+    val email: String? = null,
+    val firstName: String? = null,
+    val lastName: String? = null,
     val enabled: Boolean = true,
     val roles: List<String> = emptyList(),
     val online: Boolean = false,
@@ -22,7 +22,12 @@ data class AdminUser(
     val lastAccessAt: String? = null,
     val presetName: String? = null,
     val activeSessions: List<UserSession> = emptyList()
-)
+) {
+    fun displayName(): String =
+        listOfNotNull(firstName?.trim()?.takeIf { it.isNotEmpty() }, lastName?.trim()?.takeIf { it.isNotEmpty() })
+            .joinToString(" ")
+            .ifBlank { username }
+}
 
 data class RolePreset(
     val code: String = "",

@@ -122,6 +122,29 @@ class AdminGovernanceViewModelsTest {
         assertNull(vm.actionMessage.value)
     }
 
+    @Test
+    fun `AdminUser displayName trata campos nulos do Gson sem NPE`() {
+        val nullFieldsUser = AdminUser(id = "9", username = "voluntaria.nova", email = null, firstName = null, lastName = null)
+        assertEquals("voluntaria.nova", nullFieldsUser.displayName())
+
+        val partialUser = AdminUser(id = "10", username = "ana", firstName = "Ana", lastName = null)
+        assertEquals("Ana", partialUser.displayName())
+    }
+
+    @Test
+    fun `AdminAuditViewModel debounce evita multiplas chamadas imediatas durante digitacao`() = runTest {
+        val repo = FakeGovernanceAdminRepo()
+        val vm = AdminAuditViewModel(repo)
+
+        vm.updateSearch("f")
+        vm.updateSearch("fr")
+        vm.updateSearch("fralda")
+        advanceUntilIdle()
+
+        assertEquals(1, repo.auditCallsCount)
+        assertEquals("fralda", repo.lastAuditBusca)
+    }
+
     private class FakeGovernanceAdminRepo(
         private val usersResult: Result<List<AdminUser>> = Result.success(emptyList()),
         private val dashboardResult: Result<AdminDashboard> = Result.success(AdminDashboard()),
@@ -132,6 +155,7 @@ class AdminGovernanceViewModelsTest {
         var lastAuditModulo: String? = null
         var lastAuditBusca: String? = null
         var lastRevokedUserId: String? = null
+        var auditCallsCount: Int = 0
 
         override suspend fun listUsers() = usersResult
         override suspend fun getUser(id: String) = Result.failure<AdminUser>(UnsupportedOperationException())
@@ -147,6 +171,7 @@ class AdminGovernanceViewModelsTest {
         override suspend fun getDashboard() = dashboardResult
         override suspend fun listRolePresets() = presetsResult
         override suspend fun listAudit(modulo: String?, acao: String?, busca: String?, page: Int, size: Int): Result<PageResponse<AuditEntry>> {
+            auditCallsCount++
             lastAuditModulo = modulo
             lastAuditBusca = busca
             return auditResult
