@@ -135,7 +135,7 @@ fun FiadoListScreen(
                         )
                     }
                 } else {
-                    val totalFiado = fiados.sumOf { it.valorOriginal }
+                    val totalFiado = remember(fiados) { fiados.sumOf { it.valorOriginal } }
                     LazyColumn(
                         modifier = Modifier
                             .padding(padding)

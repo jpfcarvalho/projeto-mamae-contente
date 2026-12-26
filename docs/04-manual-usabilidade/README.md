@@ -94,6 +94,8 @@
 
 * **Login v2.0 & Seleção de Módulo:** ![Login v2.0](./evidencias/15-v2-login.png) ![Seleção de Módulo v2.0](./evidencias/16-v2-selecao-modulo.png)
 * **Home Comercial v2.0 & Caixa Dashboard v2.0 (`+ Lançar` na TopAppBar, sem FAB sobreposto):** ![Home v2.0](./evidencias/21-v2-home-comercial.png) ![Caixa v2.0](./evidencias/22-v2-caixa-dashboard.png)
+* **Comercial v2.0 — Fiados, Estoque e Bazares (`TopActionPill` e card `Total a receber`):** ![Fiados v2.0](./evidencias/23-v2-fiados.png) ![Estoque v2.0](./evidencias/24-v2-estoque.png) ![Bazares v2.0](./evidencias/25-v2-bazares.png)
+* **ONG v2.0 — Doações, Gestantes e Kits Enxoval (`TopActionPill`, cards brancos e `StatusPill`):** ![ONG Doações v2.0](./evidencias/26-v2-ong-doacoes.png) ![ONG Gestantes v2.0](./evidencias/27-v2-ong-gestantes.png) ![ONG Kits v2.0](./evidencias/28-v2-ong-kits.png)
 * **Novo Módulo Administrativo (4 Abas — Painel, Voluntários/Sessões, Perfis e Auditoria `_aud`):**
   * Painel Admin: ![Painel Admin](./evidencias/17-v2-admin-painel.png)
   * Voluntários & Sessões: ![Voluntários & Sessões](./evidencias/18-v2-admin-voluntarios.png)
