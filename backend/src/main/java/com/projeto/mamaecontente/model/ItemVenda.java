@@ -2,10 +2,12 @@ package com.projeto.mamaecontente.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 
 @Entity
+@Audited
 @Table(name = "item_venda")
 @Getter
 @Setter

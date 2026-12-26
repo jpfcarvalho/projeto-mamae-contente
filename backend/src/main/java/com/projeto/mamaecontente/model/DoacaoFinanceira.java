@@ -3,10 +3,12 @@ package com.projeto.mamaecontente.model;
 import com.projeto.mamaecontente.model.enums.FormaPagamento;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.envers.Audited;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
+@Audited
 @Table(name = "doacao_financeira")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)

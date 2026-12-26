@@ -2,9 +2,11 @@ package com.projeto.mamaecontente.ong.gestante;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.envers.Audited;
 import java.time.LocalDate;
 
 @Entity
+@Audited
 @Table(name = "gestante")
 @Getter
 @Setter

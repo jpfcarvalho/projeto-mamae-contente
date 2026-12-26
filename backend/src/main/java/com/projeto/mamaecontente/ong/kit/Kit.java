@@ -4,10 +4,12 @@ import com.projeto.mamaecontente.model.enums.StatusKit;
 import com.projeto.mamaecontente.ong.gestante.Gestante;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.envers.Audited;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
+@Audited
 @Table(name = "kit")
 @Getter
 @Setter
