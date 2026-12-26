@@ -52,10 +52,12 @@ import com.projeto.mamaecontente.ui.theme.OnInfoBlueContainer
 import com.projeto.mamaecontente.ui.theme.SuccessContainer
 import com.projeto.mamaecontente.ui.theme.SuccessGreen
 import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
 import com.projeto.mamaecontente.ui.theme.WarmOutline
 import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.KitListUiState
 import com.projeto.mamaecontente.ui.viewmodel.KitListViewModel
+import com.projeto.mamaecontente.util.FormatUtils
 import kotlinx.coroutines.delay
 
 private enum class KitFiltro(val label: String) {
@@ -196,6 +198,12 @@ fun KitListScreen(
                             ) {
                                 items(filteredList, key = { it.id }) { kit ->
                                     val isEntregue = kit.status == "ENTREGUE"
+                                    val itensText = if (kit.itens.size == 1) "1 item adicionado" else "${kit.itens.size} itens adicionados"
+                                    val rodapeText = if (isEntregue && !kit.dataEntrega.isNullOrBlank()) {
+                                        "$itensText • Entregue ${FormatUtils.formatarDataSimples(kit.dataEntrega)}"
+                                    } else {
+                                        itensText
+                                    }
                                     Card(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -204,27 +212,37 @@ fun KitListScreen(
                                         colors = CardDefaults.cardColors(containerColor = White),
                                         border = BorderStroke(1.dp, WarmOutline)
                                     ) {
-                                        Row(
+                                        Column(
                                             modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Column(modifier = Modifier.weight(1f)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
                                                 Text(
-                                                    text = kit.gestanteNome,
+                                                    text = "Kit Enxoval #${kit.id}",
                                                     style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.Bold
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = TextPrimary,
+                                                    modifier = Modifier.weight(1f)
                                                 )
-                                                Text(
-                                                    text = if (kit.itens.size == 1) "1 item" else "${kit.itens.size} itens",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = TextMutedBrown
+                                                StatusPill(
+                                                    text = if (isEntregue) "Entregue" else "Em montagem",
+                                                    containerColor = if (isEntregue) SuccessContainer else InfoBlueContainer,
+                                                    contentColor = if (isEntregue) SuccessGreen else OnInfoBlueContainer
                                                 )
                                             }
-                                            StatusPill(
-                                                text = if (isEntregue) "Entregue" else "Em montagem",
-                                                containerColor = if (isEntregue) SuccessContainer else InfoBlueContainer,
-                                                contentColor = if (isEntregue) SuccessGreen else OnInfoBlueContainer
+                                            Text(
+                                                text = "Gestante: ${kit.gestanteNome}",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = TextPrimary
+                                            )
+                                            Text(
+                                                text = rodapeText,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = TextMutedBrown
                                             )
                                         }
                                     }

@@ -7,7 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,16 +22,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -58,19 +52,20 @@ import com.projeto.mamaecontente.domain.model.ItemDoacao
 import com.projeto.mamaecontente.domain.model.Tamanho
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.ImageSelector
-import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.components.WarmBottomActionBar
+import com.projeto.mamaecontente.ui.components.WarmFilterChip
+import com.projeto.mamaecontente.ui.components.WarmLabeledTextField
 import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
-import com.projeto.mamaecontente.ui.theme.TextMutedBrown
 import com.projeto.mamaecontente.ui.theme.TextPrimary
-import com.projeto.mamaecontente.ui.theme.WarmOutline
-import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoEvent
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoUiState
 import com.projeto.mamaecontente.ui.viewmodel.DoacaoViewModel
 import com.projeto.mamaecontente.util.UriUtils
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val CATEGORIAS_DOACAO = listOf("Fraldas", "Roupas", "Higiene", "Enxoval")
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DoacaoCadastroScreen(
     navController: NavController,
@@ -81,15 +76,13 @@ fun DoacaoCadastroScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     var nome by remember { mutableStateOf("") }
-    var categoria by remember { mutableStateOf("") }
+    var categoria by remember { mutableStateOf("Fraldas") }
+    var customCategoria by remember { mutableStateOf(false) }
     var tamanho by remember { mutableStateOf<Tamanho?>(null) }
     var genero by remember { mutableStateOf(Genero.U) }
     var quantidade by remember { mutableStateOf("") }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     var remoteImageUrl by remember { mutableStateOf("") }
-
-    var expandedTamanho by remember { mutableStateOf(false) }
-    var expandedGenero by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val isEditMode = doacaoId != null
@@ -127,6 +120,7 @@ fun DoacaoCadastroScreen(
                     val item = event.doacao
                     nome = item.nome
                     categoria = item.categoria
+                    customCategoria = CATEGORIAS_DOACAO.none { it.equals(item.categoria, ignoreCase = true) }
                     tamanho = item.tamanho
                     genero = item.genero
                     quantidade = item.quantidadeEstoque.toString()
@@ -148,155 +142,16 @@ fun DoacaoCadastroScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             DefaultTopAppBar(
-                title = if (isEditMode) "Editar Doação" else "Nova Doação",
+                title = if (isEditMode) "Editar Doação" else "Nova Doação (Item)",
                 navController = navController
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = White),
-                border = BorderStroke(1.dp, WarmOutline)
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        text = "Dados do item doado",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
-                    )
-
-                    OutlinedTextField(
-                        value = nome,
-                        onValueChange = { nome = it },
-                        label = { Text("Nome do item") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    OutlinedTextField(
-                        value = categoria,
-                        onValueChange = {
-                            categoria = it
-                            if (!it.contains("Roupa", ignoreCase = true)) {
-                                tamanho = null
-                            }
-                        },
-                        label = { Text("Categoria (ex: Roupas, Fraldas)") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    if (categoria.contains("Roupa", ignoreCase = true)) {
-                        ExposedDropdownMenuBox(
-                            expanded = expandedTamanho,
-                            onExpandedChange = { expandedTamanho = it }
-                        ) {
-                            OutlinedTextField(
-                                value = tamanho?.descricao ?: "Selecione o tamanho",
-                                onValueChange = {},
-                                label = { Text("Tamanho") },
-                                readOnly = true,
-                                modifier = Modifier.menuAnchor().fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedTamanho) }
-                            )
-                            ExposedDropdownMenu(
-                                expanded = expandedTamanho,
-                                onDismissRequest = { expandedTamanho = false }
-                            ) {
-                                Tamanho.entries.forEach { t ->
-                                    DropdownMenuItem(
-                                        text = { Text(t.descricao) },
-                                        onClick = {
-                                            tamanho = t
-                                            expandedTamanho = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ExposedDropdownMenuBox(
-                            expanded = expandedGenero,
-                            onExpandedChange = { expandedGenero = it },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            OutlinedTextField(
-                                value = genero.descricao,
-                                onValueChange = {},
-                                label = { Text("Gênero") },
-                                readOnly = true,
-                                modifier = Modifier.menuAnchor().fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedGenero) }
-                            )
-                            ExposedDropdownMenu(
-                                expanded = expandedGenero,
-                                onDismissRequest = { expandedGenero = false }
-                            ) {
-                                Genero.entries.forEach { g ->
-                                    DropdownMenuItem(
-                                        text = { Text(g.descricao) },
-                                        onClick = {
-                                            genero = g
-                                            expandedGenero = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        OutlinedTextField(
-                            value = quantidade,
-                            onValueChange = { if (it.all { char -> char.isDigit() }) quantidade = it },
-                            label = { Text("Qtd. estoque") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
-                    }
-
-                    Text(
-                        text = "Foto do item (opcional)",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = TextMutedBrown
-                    )
-                    ImageSelector(
-                        imageUri = imageUri?.toString() ?: remoteImageUrl,
-                        onImageSelected = {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
-                    )
-                }
-            }
-
-            if (uiState is DoacaoUiState.Loading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-            } else {
-                Button(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (uiState !is DoacaoUiState.Loading) {
+                WarmBottomActionBar(
+                    text = if (isEditMode) "Salvar Alterações" else "Salvar Item no Estoque",
+                    enabled = isFormValid,
                     onClick = {
                         val imagePart = imageUri?.let { uri ->
                             UriUtils.uriToMultipart(context, uri, "file")
@@ -316,33 +171,158 @@ fun DoacaoCadastroScreen(
                         } else {
                             viewModel.addDoacao(novaDoacao, imagePart)
                         }
-                    },
-                    enabled = isFormValid,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
+                    }
+                )
+            }
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            WarmLabeledTextField(
+                label = "Nome do item *",
+                value = nome,
+                onValueChange = { nome = it },
+                placeholder = "Ex: Fralda Descartável RN"
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Categoria *",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TextPrimary
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
-                        text = if (isEditMode) "Salvar Alterações" else "Cadastrar Doação",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
+                    CATEGORIAS_DOACAO.forEach { cat ->
+                        val selected = !customCategoria && categoria.equals(cat, ignoreCase = true)
+                        WarmFilterChip(
+                            label = cat,
+                            selected = selected,
+                            onClick = {
+                                customCategoria = false
+                                categoria = cat
+                                if (!cat.contains("Roupa", ignoreCase = true)) {
+                                    tamanho = null
+                                }
+                            }
+                        )
+                    }
+                    WarmFilterChip(
+                        label = "Outra",
+                        selected = customCategoria,
+                        onClick = {
+                            customCategoria = true
+                            if (CATEGORIAS_DOACAO.any { it.equals(categoria, ignoreCase = true) }) {
+                                categoria = ""
+                            }
+                        }
                     )
                 }
+                if (customCategoria) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    WarmLabeledTextField(
+                        label = "Informe a categoria *",
+                        value = categoria,
+                        onValueChange = { categoria = it },
+                        placeholder = "Ex: Brinquedos, Carrinhos"
+                    )
+                }
+            }
 
-                if (isEditMode) {
-                    OutlinedButton(
-                        onClick = { showDeleteDialog = true },
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, ErrorTerracotta),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorTerracotta)
-                    ) {
-                        Text("Excluir Item", fontWeight = FontWeight.SemiBold)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Gênero",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TextPrimary
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Genero.entries.forEach { g ->
+                        WarmFilterChip(
+                            label = g.descricao,
+                            selected = genero == g,
+                            onClick = { genero = g }
+                        )
                     }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val tamanhoObrigatorio = categoria.contains("Roupa", ignoreCase = true)
+                Text(
+                    text = if (tamanhoObrigatorio) "Tamanho *" else "Tamanho (opcional)",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TextPrimary
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Tamanho.entries.forEach { t ->
+                        val selected = tamanho == t
+                        WarmFilterChip(
+                            label = t.descricao,
+                            selected = selected,
+                            onClick = { tamanho = if (selected && !tamanhoObrigatorio) null else t }
+                        )
+                    }
+                }
+            }
+
+            WarmLabeledTextField(
+                label = "Quantidade recebida *",
+                value = quantidade,
+                onValueChange = { if (it.all { char -> char.isDigit() }) quantidade = it },
+                placeholder = "Ex: 15",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Foto do item (opcional)",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TextPrimary
+                )
+                ImageSelector(
+                    imageUri = imageUri?.toString() ?: remoteImageUrl,
+                    onImageSelected = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }
+                )
+            }
+
+            if (uiState is DoacaoUiState.Loading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+            }
+
+            if (isEditMode && uiState !is DoacaoUiState.Loading) {
+                OutlinedButton(
+                    onClick = { showDeleteDialog = true },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, ErrorTerracotta),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorTerracotta)
+                ) {
+                    Text("Excluir Item", fontWeight = FontWeight.SemiBold)
                 }
             }
 

@@ -21,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -35,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -70,6 +71,8 @@ import com.projeto.mamaecontente.ui.components.WarmEmptyState
 import com.projeto.mamaecontente.ui.theme.BrownPrimary
 import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
 import com.projeto.mamaecontente.ui.theme.OnWarningContainer
+import com.projeto.mamaecontente.ui.theme.SuccessContainer
+import com.projeto.mamaecontente.ui.theme.SuccessGreen
 import com.projeto.mamaecontente.ui.theme.TextMutedBrown
 import com.projeto.mamaecontente.ui.theme.TextPrimary
 import com.projeto.mamaecontente.ui.theme.WarmOutline
@@ -333,20 +336,19 @@ private fun FiadoCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = fiado.nomeCliente ?: "Cliente não informado",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    StatusPill(
-                        text = "Em aberto",
-                        containerColor = WarningContainer,
-                        contentColor = OnWarningContainer
-                    )
-                }
+                Text(
+                    text = fiado.nomeCliente ?: "Cliente não informado",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = FormatUtils.formatarMoeda(fiado.valorOriginal),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 17.sp,
+                    color = OnWarningContainer
+                )
                 IconButton(onClick = onDeleteClick) {
                     Icon(
                         Icons.Default.Delete,
@@ -354,38 +356,34 @@ private fun FiadoCard(
                         tint = ErrorTerracotta
                     )
                 }
-                Text(
-                    text = FormatUtils.formatarMoeda(fiado.valorOriginal),
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 18.sp,
-                    color = BrownPrimary
-                )
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            fiado.eventoNome?.let { nome ->
+            val subtitulo = listOfNotNull(
+                fiado.data?.let { FormatUtils.formatarDataISO(it) },
+                fiado.eventoNome
+            ).joinToString(" • ")
+            if (subtitulo.isNotBlank()) {
                 Text(
-                    text = "Evento: $nome",
-                    fontSize = 13.sp,
-                    color = TextMutedBrown
-                )
-            }
-            fiado.data?.let { data ->
-                Text(
-                    text = "Data: ${FormatUtils.formatarDataISO(data)}",
+                    text = subtitulo,
                     fontSize = 13.sp,
                     color = TextMutedBrown
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            Button(
+            OutlinedButton(
                 onClick = onQuitarClick,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary)
+                border = BorderStroke(1.dp, SuccessGreen),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = SuccessContainer,
+                    contentColor = SuccessGreen
+                )
             ) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Confirmar Pagamento (Quitar)")
+                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Marcar como pago", fontWeight = FontWeight.SemiBold)
             }
         }
     }

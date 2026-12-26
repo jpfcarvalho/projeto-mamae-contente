@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.projeto.mamaecontente.data.repository.AdminRepository
 import com.projeto.mamaecontente.domain.model.AdminUser
 import com.projeto.mamaecontente.domain.model.CreateUserRequest
+import com.projeto.mamaecontente.domain.model.RolePreset
 import com.projeto.mamaecontente.domain.model.UpdateUserRequest
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +30,22 @@ class AdminUserFormViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<AdminUserFormUiState>(AdminUserFormUiState.Idle)
     val uiState: StateFlow<AdminUserFormUiState> = _uiState.asStateFlow()
 
+    private val _presets = MutableStateFlow<List<RolePreset>>(emptyList())
+    val presets: StateFlow<List<RolePreset>> = _presets.asStateFlow()
+
     private var currentUserId: String? = null
+
+    init {
+        loadPresets()
+    }
+
+    private fun loadPresets() {
+        viewModelScope.launch {
+            repository.listRolePresets().onSuccess { list ->
+                _presets.value = list
+            }
+        }
+    }
 
     fun loadUser(userId: String) {
         currentUserId = userId
@@ -50,7 +66,15 @@ class AdminUserFormViewModel @Inject constructor(
         }
     }
 
-    fun saveUser(nome: String, sobrenome: String, email: String, username: String, password: String, onSuccess: () -> Unit) {
+    fun saveUser(
+        nome: String,
+        sobrenome: String,
+        email: String,
+        username: String,
+        password: String,
+        presetRoles: List<String> = emptyList(),
+        onSuccess: () -> Unit
+    ) {
         viewModelScope.launch {
             _uiState.value = AdminUserFormUiState.Saving
             val userId = currentUserId
@@ -60,7 +84,12 @@ class AdminUserFormViewModel @Inject constructor(
                     .onFailure { e -> _uiState.value = AdminUserFormUiState.Error(e.message ?: "Erro ao salvar") }
             } else {
                 repository.createUser(CreateUserRequest(username, email, nome, sobrenome, password))
-                    .onSuccess { onSuccess() }
+                    .onSuccess { created ->
+                        if (presetRoles.isNotEmpty()) {
+                            repository.assignRoles(created.id, presetRoles)
+                        }
+                        onSuccess()
+                    }
                     .onFailure { e -> _uiState.value = AdminUserFormUiState.Error(e.message ?: "Erro ao criar") }
             }
         }

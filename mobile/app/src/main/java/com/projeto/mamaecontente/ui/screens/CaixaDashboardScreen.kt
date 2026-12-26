@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +14,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -20,20 +23,21 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +45,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,9 +61,14 @@ import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.ExtratoItem
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.ui.Screen
+import com.projeto.mamaecontente.ui.components.CurrencyVisualTransformation
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.TopActionPill
+import com.projeto.mamaecontente.ui.components.WarmFilterChip
+import com.projeto.mamaecontente.ui.components.WarmLabeledTextField
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
 import com.projeto.mamaecontente.ui.theme.OnWarningContainer
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
 import com.projeto.mamaecontente.ui.theme.TextPrimary
 import com.projeto.mamaecontente.ui.theme.WarmOutline
 import com.projeto.mamaecontente.ui.theme.WarningAmber
@@ -78,7 +88,15 @@ fun CaixaDashboardScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
-    var showDoacaoDialog by remember { mutableStateOf(openDoacaoAutomatically) }
+    var hasConsumedAutoOpen by rememberSaveable { mutableStateOf(false) }
+    var showDoacaoDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(openDoacaoAutomatically) {
+        if (openDoacaoAutomatically && !hasConsumedAutoOpen) {
+            showDoacaoDialog = true
+            hasConsumedAutoOpen = true
+        }
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -408,6 +426,7 @@ private fun ExtratoRow(item: ExtratoItem) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun DoacaoDialog(
     onDismiss: () -> Unit,
@@ -416,64 +435,106 @@ private fun DoacaoDialog(
     var valorText by remember { mutableStateOf("") }
     var selectedForma by remember { mutableStateOf(FormaPagamento.PIX) }
     var nomeDoador by remember { mutableStateOf("") }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val valorDouble = (valorText.toDoubleOrNull() ?: 0.0) / 100.0
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text("Registrar Doação") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedTextField(
-                    value = valorText,
-                    onValueChange = { valorText = it.filter { c -> c.isDigit() } },
-                    label = { Text("Valor") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    visualTransformation = com.projeto.mamaecontente.ui.components.CurrencyVisualTransformation()
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.background
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Nova Doação Financeira",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
                 )
-                OutlinedTextField(
-                    value = nomeDoador,
-                    onValueChange = { nomeDoador = it },
-                    label = { Text("Nome do Doador (Opcional)") },
-                    singleLine = true
+                Text(
+                    text = "O valor entra imediatamente no total do Caixa e no extrato.",
+                    fontSize = 13.sp,
+                    color = TextMutedBrown
                 )
-                Text("Forma de Pagamento", fontWeight = FontWeight.Bold)
-                FormaPagamento.entries.forEach { forma ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable { selectedForma = forma },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
+            }
+
+            WarmLabeledTextField(
+                label = "Valor da doação (R$) *",
+                value = valorText,
+                onValueChange = { valorText = it.filter { c -> c.isDigit() } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                visualTransformation = CurrencyVisualTransformation()
+            )
+
+            WarmLabeledTextField(
+                label = "Nome do doador (opcional)",
+                value = nomeDoador,
+                onValueChange = { nomeDoador = it },
+                placeholder = "Ex: Ana Cláudia Martins"
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Forma de Recebimento",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TextPrimary
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    FormaPagamento.entries.forEach { forma ->
+                        WarmFilterChip(
+                            label = forma.displayName,
                             selected = selectedForma == forma,
                             onClick = { selectedForma = forma }
                         )
-                        Text(forma.displayName, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }
-        },
-        confirmButton = {
-            androidx.compose.material3.Button(
-                onClick = {
-                    val valor = (valorText.toDoubleOrNull() ?: 0.0) / 100.0
-                    if (valor > 0) {
-                        onConfirm(valor, selectedForma, nomeDoador.ifBlank { null })
-                    }
-                }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Confirmar")
-            }
-        },
-        dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                OutlinedButton(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, WarmOutline),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = White),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
+                    Text("Cancelar", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                }
+                Button(
+                    onClick = {
+                        if (valorDouble > 0) {
+                            onConfirm(valorDouble, selectedForma, nomeDoador.trim().ifBlank { null })
+                        }
+                    },
+                    enabled = valorDouble > 0,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary, contentColor = White),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
+                    Text("Registrar Doação", fontWeight = FontWeight.SemiBold)
+                }
             }
         }
-    )
+    }
 }
 

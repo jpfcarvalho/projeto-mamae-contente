@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -17,10 +20,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -47,10 +52,13 @@ import com.projeto.mamaecontente.ui.components.StatusPill
 import com.projeto.mamaecontente.ui.components.TopActionPill
 import com.projeto.mamaecontente.ui.components.WarmEmptyState
 import com.projeto.mamaecontente.ui.components.WarmFilterChip
+import com.projeto.mamaecontente.ui.theme.InfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.OnInfoBlueContainer
 import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
 import com.projeto.mamaecontente.ui.theme.SuccessContainer
 import com.projeto.mamaecontente.ui.theme.SuccessGreen
 import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
 import com.projeto.mamaecontente.ui.theme.WarmOutline
 import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.GestanteListUiState
@@ -199,10 +207,20 @@ fun GestanteListScreen(
                             ) {
                                 items(filteredList, key = { it.id }) { gestante ->
                                     val kits = kitsPorGestante[gestante.id].orEmpty()
-                                    val kitsLabel = when (kits.size) {
-                                        0 -> "Sem kits"
-                                        1 -> "1 kit (${kits.first().status})"
-                                        else -> "${kits.size} kits"
+                                    val entreguesCount = kits.count { it.status == "ENTREGUE" }
+                                    val montagemCount = kits.count { it.status != "ENTREGUE" }
+                                    val (kitsLabel, kitsBg, kitsFg) = when {
+                                        kits.isEmpty() -> Triple("Sem kits ainda", PrimaryContainerWarm, TextMutedBrown)
+                                        montagemCount > 0 -> Triple(
+                                            if (montagemCount == 1) "1 kit em montagem" else "$montagemCount kits em montagem",
+                                            InfoBlueContainer,
+                                            OnInfoBlueContainer
+                                        )
+                                        else -> Triple(
+                                            if (entreguesCount == 1) "1 kit entregue" else "$entreguesCount kits entregues",
+                                            SuccessContainer,
+                                            SuccessGreen
+                                        )
                                     }
                                     Card(
                                         modifier = Modifier
@@ -212,37 +230,52 @@ fun GestanteListScreen(
                                         colors = CardDefaults.cardColors(containerColor = White),
                                         border = BorderStroke(1.dp, WarmOutline)
                                     ) {
-                                        Column(
-                                            modifier = Modifier.padding(16.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        Row(
+                                            modifier = Modifier.padding(14.dp).fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 Text(
                                                     text = gestante.nome,
                                                     style = MaterialTheme.typography.titleMedium,
                                                     fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier.weight(1f)
+                                                    color = TextPrimary
+                                                )
+                                                if (!gestante.contato.isNullOrBlank()) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Phone,
+                                                            contentDescription = null,
+                                                            tint = TextMutedBrown,
+                                                            modifier = Modifier.size(14.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Text(
+                                                            text = gestante.contato,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = TextMutedBrown
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Column(
+                                                horizontalAlignment = Alignment.End,
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                StatusPill(
+                                                    text = "DPP: ${FormatUtils.formatarDataSimples(gestante.dataPrevistaParto)}",
+                                                    containerColor = PrimaryContainerWarm,
+                                                    contentColor = TextPrimary
                                                 )
                                                 StatusPill(
                                                     text = kitsLabel,
-                                                    containerColor = if (kits.isEmpty()) PrimaryContainerWarm else SuccessContainer,
-                                                    contentColor = if (kits.isEmpty()) TextMutedBrown else SuccessGreen
-                                                )
-                                            }
-                                            Text(
-                                                text = "Parto previsto: ${FormatUtils.formatarDataSimples(gestante.dataPrevistaParto)}",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = TextMutedBrown
-                                            )
-                                            if (!gestante.contato.isNullOrBlank()) {
-                                                Text(
-                                                    text = "Contato: ${gestante.contato}",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = TextMutedBrown
+                                                    containerColor = kitsBg,
+                                                    contentColor = kitsFg
                                                 )
                                             }
                                         }

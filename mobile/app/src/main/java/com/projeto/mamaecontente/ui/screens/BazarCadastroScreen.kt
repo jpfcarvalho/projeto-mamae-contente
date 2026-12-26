@@ -1,6 +1,5 @@
 package com.projeto.mamaecontente.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,21 +11,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -43,18 +36,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.EventoBazar
 import com.projeto.mamaecontente.domain.model.StatusEventoBazar
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.components.WarmBottomActionBar
+import com.projeto.mamaecontente.ui.components.WarmLabeledTextField
 import com.projeto.mamaecontente.ui.theme.BrownPrimary
-import com.projeto.mamaecontente.ui.theme.TextPrimary
-import com.projeto.mamaecontente.ui.theme.WarmOutline
-import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.BazarEvent
 import com.projeto.mamaecontente.ui.viewmodel.BazarUiState
 import com.projeto.mamaecontente.ui.viewmodel.BazarViewModel
@@ -121,110 +111,12 @@ fun BazarCadastroScreen(
                 navController = navController
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = White),
-                border = BorderStroke(1.dp, WarmOutline)
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        text = "Informações do evento",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
-                    )
-
-                    OutlinedTextField(
-                        value = nome,
-                        onValueChange = { nome = it },
-                        label = { Text("Nome do bazar (ex: Bazar de Natal)") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    OutlinedTextField(
-                        value = local,
-                        onValueChange = { local = it },
-                        label = { Text("Local / Endereço") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    val dataExibida = remember(dataInicio) {
-                        try {
-                            LocalDateTime.parse(dataInicio, isoFormatter).format(displayFormatter)
-                        } catch (_: Exception) {
-                            dataInicio.replace("T", " ")
-                        }
-                    }
-
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = dataExibida,
-                            onValueChange = {},
-                            label = { Text("Data de início") },
-                            readOnly = true,
-                            trailingIcon = {
-                                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = BrownPrimary)
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clickable(
-                                    role = Role.Button,
-                                    onClickLabel = "Selecionar data de início"
-                                ) { showDatePicker = true }
-                        )
-                    }
-                }
-            }
-
-            if (showDatePicker) {
-                DatePickerDialog(
-                    onDismissRequest = { showDatePicker = false },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            datePickerState.selectedDateMillis?.let { millis ->
-                                val selectedDate = Instant.ofEpochMilli(millis)
-                                    .atZone(ZoneId.systemDefault())
-                                    .toLocalDateTime()
-                                dataInicio = selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
-                            }
-                            showDatePicker = false
-                        }) { Text("Confirmar") }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showDatePicker = false }) { Text("Cancelar") }
-                    }
-                ) {
-                    DatePicker(state = datePickerState)
-                }
-            }
-
-            if (uiState is BazarUiState.Loading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-            } else {
-                Button(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (uiState !is BazarUiState.Loading) {
+                WarmBottomActionBar(
+                    text = if (isEditMode) "Salvar Alterações" else "Criar Bazar",
+                    enabled = nome.isNotBlank() && dataInicio.isNotBlank(),
                     onClick = {
                         val evento = EventoBazar(
                             id = eventoId,
@@ -238,23 +130,90 @@ fun BazarCadastroScreen(
                         } else {
                             viewModel.createEvento(evento)
                         }
-                    },
-                    enabled = nome.isNotBlank() && dataInicio.isNotBlank(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    Text(
-                        text = if (isEditMode) "Salvar Alterações" else "Criar Bazar",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    }
+                )
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            WarmLabeledTextField(
+                label = "Nome do evento *",
+                value = nome,
+                onValueChange = { nome = it },
+                placeholder = "Ex: Bazar de Outono 2027"
+            )
+
+            val dataExibida = remember(dataInicio) {
+                try {
+                    LocalDateTime.parse(dataInicio, isoFormatter).format(displayFormatter)
+                } catch (_: Exception) {
+                    dataInicio.replace("T", " ")
                 }
             }
 
+            Box(modifier = Modifier.fillMaxWidth()) {
+                WarmLabeledTextField(
+                    label = "Data de início *",
+                    value = dataExibida,
+                    onValueChange = {},
+                    readOnly = true,
+                    trailingIcon = {
+                        Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = BrownPrimary)
+                    }
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "Selecionar data de início"
+                        ) { showDatePicker = true }
+                )
+            }
+
+            WarmLabeledTextField(
+                label = "Local / Observações",
+                value = local,
+                onValueChange = { local = it },
+                placeholder = "Ex: Salão Paroquial • 09h às 17h",
+                singleLine = false
+            )
+
+            if (uiState is BazarUiState.Loading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        val selectedDate = Instant.ofEpochMilli(millis)
+                            .atZone(ZoneId.systemDefault())
+                            .toLocalDateTime()
+                        dataInicio = selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                    }
+                    showDatePicker = false
+                }) { Text("Confirmar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancelar") }
+            }
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 }

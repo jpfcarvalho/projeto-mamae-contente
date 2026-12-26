@@ -19,8 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -58,7 +55,9 @@ import androidx.navigation.NavController
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.StatusPill
+import com.projeto.mamaecontente.ui.components.WarmBottomActionBar
 import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.components.WarmLabeledTextField
 import com.projeto.mamaecontente.ui.theme.BrownPrimary
 import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
 import com.projeto.mamaecontente.ui.theme.InfoBlueContainer
@@ -131,7 +130,20 @@ fun GestanteFormScreen(
                 navController = navController
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (!(isEditing && !hasLoadedInitialData)) {
+                WarmBottomActionBar(
+                    text = if (isEditing) "Salvar Alterações" else "Salvar Gestante",
+                    enabled = !isSaving && nome.isNotBlank() && dataPartoIso.isNotBlank(),
+                    onClick = {
+                        viewModel.save(gestanteId, nome.trim(), endereco.trim(), contato.trim(), dataPartoIso, observacoes.trim()) {
+                            navController.popBackStack()
+                        }
+                    }
+                )
+            }
+        }
     ) { paddingValues ->
         if (isEditing && !hasLoadedInitialData && uiState is GestanteFormUiState.Loading) {
             Box(
@@ -168,84 +180,58 @@ fun GestanteFormScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = White),
-                border = BorderStroke(1.dp, WarmOutline)
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        text = "Dados da gestante",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
-                    )
+            WarmLabeledTextField(
+                label = "Nome completo *",
+                value = nome,
+                onValueChange = { if (!isSaving) nome = it },
+                placeholder = "Ex: Camila Oliveira"
+            )
 
-                    OutlinedTextField(
-                        value = nome,
-                        onValueChange = { if (!isSaving) nome = it },
-                        label = { Text("Nome completo") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+            WarmLabeledTextField(
+                label = "Telefone / WhatsApp",
+                value = contato,
+                onValueChange = { if (!isSaving) contato = it },
+                placeholder = "Ex: (11) 99123-0044"
+            )
 
-                    OutlinedTextField(
-                        value = endereco,
-                        onValueChange = { if (!isSaving) endereco = it },
-                        label = { Text("Endereço") },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    OutlinedTextField(
-                        value = contato,
-                        onValueChange = { if (!isSaving) contato = it },
-                        label = { Text("Telefone / WhatsApp") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = FormatUtils.formatarDataSimples(dataPartoIso),
-                            onValueChange = {},
-                            readOnly = true,
-                            enabled = !isSaving,
-                            label = { Text("Data Prevista do Parto") },
-                            placeholder = { Text("Selecionar data (dd/MM/aaaa)") },
-                            trailingIcon = {
-                                Icon(Icons.Default.DateRange, contentDescription = null, tint = BrownPrimary)
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clickable(
-                                    enabled = !isSaving,
-                                    role = Role.Button,
-                                    onClickLabel = "Selecionar data prevista do parto"
-                                ) { showDatePicker = true }
-                        )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                WarmLabeledTextField(
+                    label = "Data Prevista do Parto (DPP) *",
+                    value = FormatUtils.formatarDataSimples(dataPartoIso),
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = !isSaving,
+                    placeholder = "Selecionar data (dd/MM/aaaa)",
+                    trailingIcon = {
+                        Icon(Icons.Default.DateRange, contentDescription = null, tint = BrownPrimary)
                     }
-
-                    OutlinedTextField(
-                        value = observacoes,
-                        onValueChange = { if (!isSaving) observacoes = it },
-                        label = { Text("Observações") },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable(
+                            enabled = !isSaving,
+                            role = Role.Button,
+                            onClickLabel = "Selecionar data prevista do parto"
+                        ) { showDatePicker = true }
+                )
             }
+
+            WarmLabeledTextField(
+                label = "Endereço",
+                value = endereco,
+                onValueChange = { if (!isSaving) endereco = it },
+                placeholder = "Ex: Bairro Centro",
+                singleLine = false
+            )
+
+            WarmLabeledTextField(
+                label = "Observações",
+                value = observacoes,
+                onValueChange = { if (!isSaving) observacoes = it },
+                placeholder = "Ex: Pré-natal ativo",
+                singleLine = false
+            )
 
             if (isEditing) {
                 Card(
@@ -290,7 +276,7 @@ fun GestanteFormScreen(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = "Kit #${kit.id}",
+                                                text = "Kit Enxoval #${kit.id}",
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 14.sp,
                                                 color = TextPrimary
@@ -316,24 +302,6 @@ fun GestanteFormScreen(
 
             if (isSaving) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-
-            Button(
-                onClick = {
-                    viewModel.save(gestanteId, nome.trim(), endereco.trim(), contato.trim(), dataPartoIso, observacoes.trim()) {
-                        navController.popBackStack()
-                    }
-                },
-                enabled = !isSaving && nome.isNotBlank() && dataPartoIso.isNotBlank(),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                Text(
-                    text = if (isEditing) "Salvar Alterações" else "Cadastrar Gestante",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
             }
 
             if (isEditing) {

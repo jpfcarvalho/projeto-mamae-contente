@@ -5,7 +5,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,22 +16,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +46,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -49,16 +55,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import coil.compose.AsyncImage
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import com.projeto.mamaecontente.ui.components.CurrencyVisualTransformation
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
-import com.projeto.mamaecontente.ui.components.ImageSelector
+import com.projeto.mamaecontente.ui.components.WarmBottomActionBar
+import com.projeto.mamaecontente.ui.components.WarmLabeledTextField
 import com.projeto.mamaecontente.ui.theme.BrownPrimary
 import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
-import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
 import com.projeto.mamaecontente.ui.theme.TextPrimary
-import com.projeto.mamaecontente.ui.theme.WarmOutline
-import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoEvent
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoUiState
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
@@ -132,6 +138,8 @@ fun ArtesanatoCadastroScreen(
         }
     }
 
+    val currentPhoto = imageUri?.toString() ?: remoteImageUrl.takeIf { it.isNotBlank() }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -140,94 +148,12 @@ fun ArtesanatoCadastroScreen(
                 navController = navController
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = White),
-                border = BorderStroke(1.dp, WarmOutline)
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        text = "Dados da peça",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
-                    )
-
-                    OutlinedTextField(
-                        value = nome,
-                        onValueChange = { nome = it },
-                        label = { Text("Nome do artesanato") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    OutlinedTextField(
-                        value = categoria,
-                        onValueChange = { categoria = it },
-                        label = { Text("Descrição / Categoria") },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = preco,
-                            onValueChange = { preco = it.filter { char -> char.isDigit() } },
-                            label = { Text("Preço") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            visualTransformation = CurrencyVisualTransformation()
-                        )
-                        OutlinedTextField(
-                            value = quantidade,
-                            onValueChange = { quantidade = it.filter { char -> char.isDigit() } },
-                            label = { Text("Quantidade") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
-                    }
-
-                    Text(
-                        text = "Foto da peça (opcional)",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = TextMutedBrown
-                    )
-                    ImageSelector(
-                        imageUri = imageUri?.toString() ?: remoteImageUrl,
-                        onImageSelected = {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
-                    )
-                }
-            }
-
-            if (uiState is ArtesanatoUiState.Loading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-            } else {
-                Button(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (uiState !is ArtesanatoUiState.Loading) {
+                WarmBottomActionBar(
+                    text = if (isEditMode) "Salvar Alterações" else "Salvar Artesanato",
+                    enabled = isFormValid,
                     onClick = {
                         val imagePart = imageUri?.let { uri ->
                             UriUtils.uriToMultipart(context, uri, "file")
@@ -247,33 +173,115 @@ fun ArtesanatoCadastroScreen(
                         } else {
                             viewModel.addArtesanato(item, imagePart)
                         }
+                    }
+                )
+            }
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(132.dp)
+                    .clickable {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
                     },
-                    enabled = isFormValid,
+                shape = RoundedCornerShape(16.dp),
+                color = PrimaryContainerWarm,
+                border = BorderStroke(1.dp, BrownPrimary)
+            ) {
+                if (currentPhoto != null) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        AsyncImage(
+                            model = currentPhoto,
+                            contentDescription = "Foto do artesanato",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(16.dp))
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PhotoCamera,
+                            contentDescription = null,
+                            tint = BrownPrimary,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Adicionar foto do artesanato",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = TextPrimary
+                        )
+                    }
+                }
+            }
+
+            WarmLabeledTextField(
+                label = "Nome do artesanato *",
+                value = nome,
+                onValueChange = { nome = it },
+                placeholder = "Ex: Manta de Tricô Bebê"
+            )
+
+            WarmLabeledTextField(
+                label = "Descrição *",
+                value = categoria,
+                onValueChange = { categoria = it },
+                placeholder = "Ex: Lã antialérgica bege • 90x90cm",
+                singleLine = false
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                WarmLabeledTextField(
+                    label = "Preço unitário (R$) *",
+                    value = preco,
+                    onValueChange = { preco = it.filter { char -> char.isDigit() } },
+                    modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    visualTransformation = CurrencyVisualTransformation()
+                )
+                WarmLabeledTextField(
+                    label = "Quantidade inicial *",
+                    value = quantidade,
+                    onValueChange = { quantidade = it.filter { char -> char.isDigit() } },
+                    modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            }
+
+            if (uiState is ArtesanatoUiState.Loading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+            }
+
+            if (isEditMode && uiState !is ArtesanatoUiState.Loading) {
+                OutlinedButton(
+                    onClick = { showDeleteDialog = true },
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
+                    border = BorderStroke(1.dp, ErrorTerracotta),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .height(50.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorTerracotta)
                 ) {
-                    Text(
-                        text = if (isEditMode) "Salvar Alterações" else "Cadastrar Artesanato",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                if (isEditMode) {
-                    OutlinedButton(
-                        onClick = { showDeleteDialog = true },
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, ErrorTerracotta),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorTerracotta)
-                    ) {
-                        Text("Excluir Artesanato", fontWeight = FontWeight.SemiBold)
-                    }
+                    Text("Excluir Artesanato", fontWeight = FontWeight.SemiBold)
                 }
             }
 
