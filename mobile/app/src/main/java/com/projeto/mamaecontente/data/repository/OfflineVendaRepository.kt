@@ -6,6 +6,8 @@ import com.projeto.mamaecontente.data.local.LocalTransactionRunner
 import com.projeto.mamaecontente.data.local.PendingVendaDao
 import com.projeto.mamaecontente.data.local.PendingVendaEntity
 import com.projeto.mamaecontente.data.local.PendingVendaStatus
+import com.projeto.mamaecontente.data.sync.OfflineVendaSyncProcessor
+import com.projeto.mamaecontente.data.sync.SyncBatchResult
 import com.projeto.mamaecontente.data.sync.SyncScheduler
 import com.projeto.mamaecontente.domain.model.Venda
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +18,7 @@ interface OfflineVendaRepository {
     fun observePendingVendas(): Flow<List<PendingVendaEntity>>
     fun observePendingCount(): Flow<Int>
     fun triggerManualSync()
+    suspend fun syncNow(): SyncBatchResult
     suspend fun retryConflict(clientRequestId: String)
     suspend fun discardPending(clientRequestId: String)
 }
@@ -26,6 +29,7 @@ class OfflineVendaRepositoryImpl @Inject constructor(
     private val artesanatoCacheDao: ArtesanatoCacheDao,
     private val transactionRunner: LocalTransactionRunner,
     private val syncScheduler: SyncScheduler,
+    private val syncProcessor: OfflineVendaSyncProcessor,
     private val gson: Gson
 ) : OfflineVendaRepository {
 
@@ -37,6 +41,14 @@ class OfflineVendaRepositoryImpl @Inject constructor(
         syncScheduler.scheduleSync(replaceExisting = true)
     }
 
+    override suspend fun syncNow(): SyncBatchResult {
+        val result = syncProcessor.syncAll()
+        if (result.needsRetry) {
+            syncScheduler.scheduleSync(replaceExisting = false)
+        }
+        return result
+    }
+
     override suspend fun retryConflict(clientRequestId: String) {
         pendingVendaDao.updateStatus(
             clientRequestId = clientRequestId,
@@ -44,7 +56,7 @@ class OfflineVendaRepositoryImpl @Inject constructor(
             tentativas = 0,
             ultimoErro = null
         )
-        syncScheduler.scheduleSync(replaceExisting = true)
+        syncNow()
     }
 
     override suspend fun discardPending(clientRequestId: String) {

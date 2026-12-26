@@ -37,8 +37,8 @@
 * **Doações Financeiras:** registre doações em dinheiro/PIX e acompanhe a listagem com busca e *pull-to-refresh*.
 
 ### Modo Offline e Vendas Pendentes (PDV sem Internet)
-* **Vender sem internet:** mesmo sem sinal ou em Modo Avião, o app usa o catálogo salvo no aparelho para registrar vendas normalmente e exibe o aviso *"Venda salva offline. Será sincronizada automaticamente."*
-* **Sincronização automática:** assim que a internet voltar, o app envia as vendas pendentes em segundo plano sem risco de duplicar vendas ou baixar estoque duas vezes.
+* **Vender sem internet (Avulsa e Bazar):** mesmo sem sinal ou em Modo Avião, o app usa o catálogo de artesanatos e a lista de bazares salvos no aparelho (acessíveis pelos atalhos **Venda Rápida (Offline)** e **Bazares (PDV Offline)** na tela inicial offline) para registrar vendas normalmente e exibe o aviso *"Venda salva offline. Será sincronizada automaticamente."*
+* **Sincronização automática e manual instantânea:** assim que a internet voltar, o app envia as vendas pendentes em segundo plano sem risco de duplicar vendas ou baixar estoque duas vezes; o botão **Sincronizar agora** executa o envio imediatamente.
 * **Tela Vendas Pendentes:** acessível pelo alerta na tela **Início** (ou na tela offline). Exibe vendas `PENDENTE`, `SINCRONIZANDO` ou `CONFLITO` (ex.: se o último item foi vendido por outro caixa), com botões **Sincronizar agora**, **Reenviar** e **Descartar**.
 
 ---

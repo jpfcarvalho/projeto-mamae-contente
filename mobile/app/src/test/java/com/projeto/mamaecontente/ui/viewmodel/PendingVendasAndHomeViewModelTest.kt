@@ -3,12 +3,19 @@ package com.projeto.mamaecontente.ui.viewmodel
 import com.projeto.mamaecontente.data.local.PendingVendaEntity
 import com.projeto.mamaecontente.data.local.PendingVendaStatus
 import com.projeto.mamaecontente.data.repository.ArtesanatoRepository
+import com.projeto.mamaecontente.data.repository.BazarRepository
 import com.projeto.mamaecontente.data.repository.CaixaRepository
 import com.projeto.mamaecontente.data.repository.OfflineVendaRepository
+import com.projeto.mamaecontente.data.sync.SyncBatchResult
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import com.projeto.mamaecontente.domain.model.CaixaConsolidado
+import com.projeto.mamaecontente.domain.model.EventoBazar
 import com.projeto.mamaecontente.domain.model.ExtratoItem
 import com.projeto.mamaecontente.domain.model.FiadoItem
+import com.projeto.mamaecontente.domain.model.FormaPagamento
+import com.projeto.mamaecontente.domain.model.StatusEventoBazar
+import com.projeto.mamaecontente.domain.model.StatusPagamento
+import com.projeto.mamaecontente.domain.model.Venda
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -55,7 +62,8 @@ class PendingVendasAndHomeViewModelTest {
         assertEquals(1, vm.pendingVendas.value.size)
 
         vm.sincronizarAgora()
-        assertEquals(1, repo.manualSyncCalls)
+        advanceUntilIdle()
+        assertEquals(1, repo.syncNowCalls)
 
         vm.reenviarConflito("uuid-1")
         advanceUntilIdle()
@@ -73,7 +81,7 @@ class PendingVendasAndHomeViewModelTest {
     fun `HomeViewModel aciona sync a frio quando ha PENDENTE e ignora quando so ha CONFLITO ou fila vazia`() = runTest(testDispatcher) {
         // Sem coletor prévio (cold): deve ler do repositório e disparar sync para PENDENTE
         val offlinePend = FakeOfflineVendaRepo(listOf(PendingVendaEntity("uuid-1", 1L, "{}", 30.0, null, "PIX", PendingVendaStatus.PENDENTE)))
-        val vmPend = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), offlinePend)
+        val vmPend = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), FakeBazarRepo(), offlinePend)
         vmPend.carregarDados()
         advanceUntilIdle()
         assertTrue(vmPend.uiState.value is HomeUiState.Success)
@@ -81,14 +89,14 @@ class PendingVendasAndHomeViewModelTest {
 
         // Apenas CONFLITO: nao deve disparar sync redundante
         val offlineConf = FakeOfflineVendaRepo(listOf(PendingVendaEntity("uuid-2", 1L, "{}", 30.0, null, "PIX", PendingVendaStatus.CONFLITO)))
-        val vmConf = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), offlineConf)
+        val vmConf = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), FakeBazarRepo(), offlineConf)
         vmConf.carregarDados()
         advanceUntilIdle()
         assertEquals(0, offlineConf.manualSyncCalls)
 
         // Fila vazia: nao dispara sync
         val offlineEmpty = FakeOfflineVendaRepo(emptyList())
-        val vmEmpty = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), offlineEmpty)
+        val vmEmpty = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), FakeBazarRepo(), offlineEmpty)
         vmEmpty.carregarDados()
         advanceUntilIdle()
         assertEquals(0, offlineEmpty.manualSyncCalls)
@@ -98,14 +106,14 @@ class PendingVendasAndHomeViewModelTest {
     fun `HomeViewModel diferencia IOException (isOffline=true) de erro HTTP (isOffline=false) sem disparar sync`() = runTest(testDispatcher) {
         val offlineRepo = FakeOfflineVendaRepo(listOf(PendingVendaEntity("uuid-1", 1L, "{}", 30.0, null, "PIX")))
 
-        val vmIo = HomeViewModel(FakeCaixaRepo(Result.failure(IOException("No net"))), FakeArtesanatoRepo(), offlineRepo)
+        val vmIo = HomeViewModel(FakeCaixaRepo(Result.failure(IOException("No net"))), FakeArtesanatoRepo(), FakeBazarRepo(), offlineRepo)
         vmIo.carregarDados()
         advanceUntilIdle()
         val ioState = vmIo.uiState.value as HomeUiState.Error
         assertTrue(ioState.isOffline)
         assertEquals(0, offlineRepo.manualSyncCalls)
 
-        val vmHttp = HomeViewModel(FakeCaixaRepo(Result.failure(RuntimeException("HTTP 500"))), FakeArtesanatoRepo(), offlineRepo)
+        val vmHttp = HomeViewModel(FakeCaixaRepo(Result.failure(RuntimeException("HTTP 500"))), FakeArtesanatoRepo(), FakeBazarRepo(), offlineRepo)
         vmHttp.carregarDados()
         advanceUntilIdle()
         val httpState = vmHttp.uiState.value as HomeUiState.Error
@@ -116,17 +124,34 @@ class PendingVendasAndHomeViewModelTest {
     private class FakeOfflineVendaRepo(initial: List<PendingVendaEntity>) : OfflineVendaRepository {
         private val flow = MutableStateFlow(initial)
         var manualSyncCalls = 0
+        var syncNowCalls = 0
         var lastRetriedId: String? = null
         var lastDiscardedId: String? = null
 
         override fun observePendingVendas(): Flow<List<PendingVendaEntity>> = flow
         override fun observePendingCount(): Flow<Int> = flow.map { it.size }
         override fun triggerManualSync() { manualSyncCalls++ }
+        override suspend fun syncNow(): SyncBatchResult {
+            syncNowCalls++
+            return SyncBatchResult(0, 0, false)
+        }
         override suspend fun retryConflict(clientRequestId: String) { lastRetriedId = clientRequestId }
         override suspend fun discardPending(clientRequestId: String) {
             lastDiscardedId = clientRequestId
             flow.value = flow.value.filterNot { it.clientRequestId == clientRequestId }
         }
+    }
+
+    private class FakeBazarRepo : BazarRepository {
+        override suspend fun getEventos(): Result<List<EventoBazar>> = Result.success(emptyList())
+        override suspend fun getEventoById(id: Long): Result<EventoBazar> = Result.failure(UnsupportedOperationException())
+        override suspend fun createEvento(evento: EventoBazar): Result<EventoBazar> = Result.success(evento)
+        override suspend fun updateEvento(id: Long, evento: EventoBazar): Result<EventoBazar> = Result.success(evento)
+        override suspend fun updateStatusEvento(id: Long, status: StatusEventoBazar): Result<EventoBazar> = Result.failure(UnsupportedOperationException())
+        override suspend fun getVendasEvento(eventoId: Long): Result<List<Venda>> = Result.success(emptyList())
+        override suspend fun realizarVenda(eventoId: Long, venda: Venda): Result<Venda> = Result.success(venda)
+        override suspend fun realizarVendaAvulsa(venda: Venda): Result<Venda> = Result.success(venda)
+        override suspend fun updateStatusPagamento(eventoId: Long, vendaId: Long, status: StatusPagamento, formaPagamento: FormaPagamento?): Result<Venda> = Result.failure(UnsupportedOperationException())
     }
 
     private class FakeCaixaRepo(

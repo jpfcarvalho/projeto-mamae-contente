@@ -283,6 +283,12 @@ fun HomeScreen(
                             Text("Venda Rápida (Offline)")
                         }
                         OutlinedButton(
+                            onClick = { navController.navigate(Screen.BazarListagem.route) },
+                            modifier = Modifier.fillMaxWidth().height(50.dp)
+                        ) {
+                            Text("Bazares (PDV Offline)")
+                        }
+                        OutlinedButton(
                             onClick = { navController.navigate(Screen.VendasPendentes.route) },
                             modifier = Modifier.fillMaxWidth().height(50.dp)
                         ) {

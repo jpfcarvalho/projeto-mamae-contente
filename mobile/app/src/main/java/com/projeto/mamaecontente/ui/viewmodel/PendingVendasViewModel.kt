@@ -21,7 +21,9 @@ class PendingVendasViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun sincronizarAgora() {
-        offlineVendaRepository.triggerManualSync()
+        viewModelScope.launch {
+            offlineVendaRepository.syncNow()
+        }
     }
 
     fun reenviarConflito(clientRequestId: String) {
