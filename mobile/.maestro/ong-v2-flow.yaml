@@ -1,6 +1,6 @@
 appId: com.projeto.mamaecontente
 ---
-# E2E ONG v2.0 (flavor mockDebug)
+# E2E ONG v2.0 (flavor mockDebug — credenciais fictícias)
 # Valida Login -> ONG -> Doações -> Gestantes -> Kits -> Detalhes do Kit -> BottomSheet Adicionar Item
 - launchApp:
     clearState: true
@@ -15,7 +15,7 @@ appId: com.projeto.mamaecontente
 - tapOn: "Entrar"
 - assertVisible: "Escolha o módulo que deseja acessar agora"
 - tapOn: "Módulo ONG"
-- assertVisible: "Doações"
+- assertVisible: "Estoque de Doações"
 - tapOn: "Gestantes"
 - assertVisible: "Gestantes"
 - tapOn: "Kits"

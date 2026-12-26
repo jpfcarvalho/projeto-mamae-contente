@@ -1,7 +1,7 @@
 appId: com.projeto.mamaecontente
 ---
-# E2E Admin v2.0 (flavor mockDebug)
-# Valida Login -> Administração -> Voluntários -> BottomSheet Encerrar Sessão -> Novo Voluntário (Preset obrigatório) -> Auditoria
+# E2E Admin v2.0 (flavor mockDebug — credenciais fictícias)
+# Valida Login -> Administração -> Voluntários -> BottomSheet Encerrar Sessão (texto neutro) -> Auditoria de Dados
 - launchApp:
     clearState: true
 - tapOn:
@@ -16,6 +16,7 @@ appId: com.projeto.mamaecontente
 - assertVisible: "Escolha o módulo que deseja acessar agora"
 - tapOn: "Administração"
 - assertVisible: "Administração"
+# Seleciona a aba inferior "Voluntários" (index -1 evita o KPI do dashboard)
 - tapOn:
     text: "Voluntários"
     index: -1
@@ -26,4 +27,4 @@ appId: com.projeto.mamaecontente
 - tapOn: "Cancelar"
 - assertNotVisible: "Encerrar sessão ativa?"
 - tapOn: "Auditoria"
-- assertVisible: "Auditoria"
+- assertVisible: "Auditoria de Dados"

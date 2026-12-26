@@ -138,17 +138,19 @@ class ArtesanatoAndDoacaoViewModelsTest {
         vm.updateArtesanato(5L, item, null)
         advanceUntilIdle()
         assertEquals(5L, repo.lastUpdatedId)
-        assertTrue(events.contains(ArtesanatoEvent.SuccessSave))
+        assertEquals(listOf(ArtesanatoEvent.SuccessSave), events)
 
+        events.clear()
         vm.deleteArtesanato(5L)
         advanceUntilIdle()
         assertEquals(5L, repo.lastDeletedId)
-        assertTrue(events.contains(ArtesanatoEvent.SuccessDelete))
+        assertEquals(listOf(ArtesanatoEvent.SuccessDelete), events)
 
+        events.clear()
         repo.deleteResult = Result.failure(RuntimeException("Vinculado a venda"))
         vm.deleteArtesanato(5L)
         advanceUntilIdle()
-        assertEquals(ArtesanatoEvent.Error("Vinculado a venda"), events.last())
+        assertEquals(listOf(ArtesanatoEvent.Error("Vinculado a venda")), events)
         job.cancel()
     }
 
@@ -185,28 +187,36 @@ class ArtesanatoAndDoacaoViewModelsTest {
 
         vm.getDoacaoById(3L)
         advanceUntilIdle()
-        assertEquals(DoacaoEvent.SuccessItem(item), events.last())
+        assertEquals(listOf(DoacaoEvent.SuccessItem(item)), events)
 
+        events.clear()
         vm.addDoacao(item, fakeImagePart())
         advanceUntilIdle()
         assertEquals("https://cdn.ong/fralda.jpg", repo.lastAdded?.urlImagem)
-        assertEquals(DoacaoEvent.SuccessSave, events.last())
+        assertEquals(listOf(DoacaoEvent.SuccessSave), events)
 
+        events.clear()
         vm.updateDoacao(3L, item, null)
         advanceUntilIdle()
         assertEquals(3L, repo.lastUpdatedId)
-        assertEquals(DoacaoEvent.SuccessSave, events.last())
+        assertEquals(1, repo.updateCalls)
+        assertEquals(listOf(DoacaoEvent.SuccessSave), events)
 
+        events.clear()
         vm.deleteDoacao(3L)
         advanceUntilIdle()
         assertEquals(3L, repo.lastDeletedId)
-        assertEquals(DoacaoEvent.SuccessDelete, events.last())
+        assertEquals(listOf(DoacaoEvent.SuccessDelete), events)
 
+        events.clear()
+        repo.updateCalls = 0
         uploader.result = Result.failure(RuntimeException("Upload falhou"))
         vm.updateDoacao(3L, item, fakeImagePart())
         advanceUntilIdle()
-        assertTrue(events.last() is DoacaoEvent.Error)
-        assertTrue((events.last() as DoacaoEvent.Error).message.contains("Upload falhou"))
+        assertEquals(0, repo.updateCalls)
+        assertEquals(1, events.size)
+        assertTrue(events.single() is DoacaoEvent.Error)
+        assertTrue((events.single() as DoacaoEvent.Error).message.contains("Upload falhou"))
         job.cancel()
     }
 
@@ -253,6 +263,7 @@ class ArtesanatoAndDoacaoViewModelsTest {
         var lastTamanho: String? = null
         var lastAdded: ItemDoacao? = null
         var lastUpdatedId: Long? = null
+        var updateCalls: Int = 0
         var lastDeletedId: Long? = null
 
         override suspend fun getDoacoes(categoria: String?, tamanho: String?): Result<List<ItemDoacao>> {
@@ -266,6 +277,7 @@ class ArtesanatoAndDoacaoViewModelsTest {
             return Result.success(doacao.copy(id = 20L))
         }
         override suspend fun updateDoacao(id: Long, doacao: ItemDoacao): Result<ItemDoacao> {
+            updateCalls++
             lastUpdatedId = id
             return Result.success(doacao)
         }

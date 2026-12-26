@@ -1,7 +1,7 @@
 appId: com.projeto.mamaecontente
 ---
-# E2E Comercial v2.0 (flavor mockDebug)
-# Valida Login -> Comercial -> Caixa -> Modal Doação -> Subtela Doações -> Voltar (regressão) -> Fiados -> Estoque -> Bazares
+# E2E Comercial v2.0 (flavor mockDebug — credenciais fictícias)
+# Valida Login -> Comercial -> Caixa -> Modal Doação -> Subtela Doações -> Voltar (regressão) -> Estoque -> Bazares
 - launchApp:
     clearState: true
 - tapOn:
