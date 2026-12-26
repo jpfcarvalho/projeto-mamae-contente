@@ -16,10 +16,13 @@ import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusEventoBazar
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
+import com.projeto.mamaecontente.network.NetworkMonitor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -81,7 +84,7 @@ class PendingVendasAndHomeViewModelTest {
     fun `HomeViewModel aciona sync a frio quando ha PENDENTE e ignora quando so ha CONFLITO ou fila vazia`() = runTest(testDispatcher) {
         // Sem coletor prévio (cold): deve ler do repositório e disparar sync para PENDENTE
         val offlinePend = FakeOfflineVendaRepo(listOf(PendingVendaEntity("uuid-1", 1L, "{}", 30.0, null, "PIX", PendingVendaStatus.PENDENTE)))
-        val vmPend = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), FakeBazarRepo(), offlinePend)
+        val vmPend = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), FakeBazarRepo(), offlinePend, FakeNetworkMonitor(true))
         vmPend.carregarDados()
         advanceUntilIdle()
         assertTrue(vmPend.uiState.value is HomeUiState.Success)
@@ -89,14 +92,14 @@ class PendingVendasAndHomeViewModelTest {
 
         // Apenas CONFLITO: nao deve disparar sync redundante
         val offlineConf = FakeOfflineVendaRepo(listOf(PendingVendaEntity("uuid-2", 1L, "{}", 30.0, null, "PIX", PendingVendaStatus.CONFLITO)))
-        val vmConf = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), FakeBazarRepo(), offlineConf)
+        val vmConf = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), FakeBazarRepo(), offlineConf, FakeNetworkMonitor(true))
         vmConf.carregarDados()
         advanceUntilIdle()
         assertEquals(0, offlineConf.manualSyncCalls)
 
         // Fila vazia: nao dispara sync
         val offlineEmpty = FakeOfflineVendaRepo(emptyList())
-        val vmEmpty = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), FakeBazarRepo(), offlineEmpty)
+        val vmEmpty = HomeViewModel(FakeCaixaRepo(), FakeArtesanatoRepo(), FakeBazarRepo(), offlineEmpty, FakeNetworkMonitor(true))
         vmEmpty.carregarDados()
         advanceUntilIdle()
         assertEquals(0, offlineEmpty.manualSyncCalls)
@@ -106,19 +109,56 @@ class PendingVendasAndHomeViewModelTest {
     fun `HomeViewModel diferencia IOException (isOffline=true) de erro HTTP (isOffline=false) sem disparar sync`() = runTest(testDispatcher) {
         val offlineRepo = FakeOfflineVendaRepo(listOf(PendingVendaEntity("uuid-1", 1L, "{}", 30.0, null, "PIX")))
 
-        val vmIo = HomeViewModel(FakeCaixaRepo(Result.failure(IOException("No net"))), FakeArtesanatoRepo(), FakeBazarRepo(), offlineRepo)
+        val vmIo = HomeViewModel(FakeCaixaRepo(Result.failure(IOException("No net"))), FakeArtesanatoRepo(), FakeBazarRepo(), offlineRepo, FakeNetworkMonitor(false))
         vmIo.carregarDados()
         advanceUntilIdle()
         val ioState = vmIo.uiState.value as HomeUiState.Error
         assertTrue(ioState.isOffline)
         assertEquals(0, offlineRepo.manualSyncCalls)
 
-        val vmHttp = HomeViewModel(FakeCaixaRepo(Result.failure(RuntimeException("HTTP 500"))), FakeArtesanatoRepo(), FakeBazarRepo(), offlineRepo)
+        val vmHttp = HomeViewModel(FakeCaixaRepo(Result.failure(RuntimeException("HTTP 500"))), FakeArtesanatoRepo(), FakeBazarRepo(), offlineRepo, FakeNetworkMonitor(true))
         vmHttp.carregarDados()
         advanceUntilIdle()
         val httpState = vmHttp.uiState.value as HomeUiState.Error
         assertFalse(httpState.isOffline)
         assertEquals("HTTP 500", httpState.message)
+    }
+
+    @Test
+    fun `HomeViewModel recarrega automaticamente e sincroniza quando rede volta apos erro offline`() = runTest(testDispatcher) {
+        val networkMonitor = FakeNetworkMonitor(initialOnline = false)
+        val caixaRepo = MutableCaixaRepo(Result.failure(IOException("Sem internet")))
+        val offlineRepo = FakeOfflineVendaRepo(
+            listOf(PendingVendaEntity("uuid-auto", 1L, "{}", 45.0, "Ana", "PIX", PendingVendaStatus.PENDENTE))
+        )
+        val vm = HomeViewModel(caixaRepo, FakeArtesanatoRepo(), FakeBazarRepo(), offlineRepo, networkMonitor)
+
+        vm.carregarDados()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value is HomeUiState.Error)
+        assertEquals(0, offlineRepo.manualSyncCalls)
+
+        // Rede volta e API responde normalmente -> deve recarregar sem acao manual
+        caixaRepo.nextResult = Result.success(
+            CaixaConsolidado(200.0, 50.0, 20.0, 270.0, 150.0, 120.0, 0.0, 0.0, 0.0, 0)
+        )
+        networkMonitor.setOnline(true)
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value is HomeUiState.Success)
+        assertEquals(1, offlineRepo.manualSyncCalls)
+    }
+
+    private class FakeNetworkMonitor(initialOnline: Boolean) : NetworkMonitor {
+        private val flow = MutableStateFlow(initialOnline)
+        override val isOnline: StateFlow<Boolean> = flow.asStateFlow()
+        fun setOnline(online: Boolean) { flow.value = online }
+    }
+
+    private class MutableCaixaRepo(var nextResult: Result<CaixaConsolidado>) : CaixaRepository {
+        override suspend fun getConsolidado(): Result<CaixaConsolidado> = nextResult
+        override suspend fun getFiados(): Result<List<FiadoItem>> = Result.success(emptyList())
+        override suspend fun getExtrato(): Result<List<ExtratoItem>> = Result.success(emptyList())
     }
 
     private class FakeOfflineVendaRepo(initial: List<PendingVendaEntity>) : OfflineVendaRepository {

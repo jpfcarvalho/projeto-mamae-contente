@@ -1,5 +1,7 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,16 +16,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
@@ -42,7 +46,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -51,13 +55,35 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
 import com.projeto.mamaecontente.ui.Screen
-import com.projeto.mamaecontente.util.FormatUtils
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
+import com.projeto.mamaecontente.ui.components.StatusPill
 import com.projeto.mamaecontente.ui.components.TopActionPill
+import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.components.WarmFilterChip
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.ErrorContainerWarm
+import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
+import com.projeto.mamaecontente.ui.theme.OnWarningContainer
+import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
+import com.projeto.mamaecontente.ui.theme.SuccessContainer
+import com.projeto.mamaecontente.ui.theme.SuccessGreen
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.WarningContainer
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoUiState
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
+import com.projeto.mamaecontente.util.FormatUtils
 import kotlinx.coroutines.delay
+
+private enum class EstoqueFiltro(val label: String) {
+    TODOS("Todos"),
+    DISPONIVEL("Disponíveis"),
+    BAIXO("Estoque baixo"),
+    ESGOTADO("Esgotados")
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,6 +121,7 @@ fun ArtesanatoListagemScreen(
         ) {
             var searchQuery by remember { mutableStateOf("") }
             var debouncedQuery by remember { mutableStateOf("") }
+            var selectedFilter by remember { mutableStateOf(EstoqueFiltro.TODOS) }
 
             LaunchedEffect(searchQuery) {
                 delay(300)
@@ -107,11 +134,32 @@ fun ArtesanatoListagemScreen(
                 placeholder = "Buscar artesanato..."
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(EstoqueFiltro.entries, key = { it.name }) { filtro ->
+                    WarmFilterChip(
+                        label = filtro.label,
+                        selected = selectedFilter == filtro,
+                        onClick = { selectedFilter = filtro }
+                    )
+                }
+            }
 
-            val filteredItems = remember(artesanatos, debouncedQuery) {
-                if (debouncedQuery.isBlank()) artesanatos
-                else artesanatos.filter { it.nome.contains(debouncedQuery, ignoreCase = true) }
+            val filteredItems = remember(artesanatos, debouncedQuery, selectedFilter) {
+                artesanatos.filter { item ->
+                    val matchQuery = debouncedQuery.isBlank() ||
+                        item.nome.contains(debouncedQuery, ignoreCase = true) ||
+                        item.descricao.contains(debouncedQuery, ignoreCase = true)
+                    val matchFilter = when (selectedFilter) {
+                        EstoqueFiltro.TODOS -> true
+                        EstoqueFiltro.DISPONIVEL -> item.quantidade >= 3
+                        EstoqueFiltro.BAIXO -> item.quantidade in 1..2
+                        EstoqueFiltro.ESGOTADO -> item.quantidade <= 0
+                    }
+                    matchQuery && matchFilter
+                }
             }
 
             val pullToRefreshState = rememberPullToRefreshState()
@@ -132,29 +180,42 @@ fun ArtesanatoListagemScreen(
                     }
                     is ArtesanatoUiState.Error -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "Erro ao carregar dados: ${(uiState as ArtesanatoUiState.Error).message}",
-                                color = MaterialTheme.colorScheme.error,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(16.dp)
+                            WarmEmptyState(
+                                icon = Icons.Default.Inventory2,
+                                title = "Erro ao carregar estoque",
+                                message = (uiState as ArtesanatoUiState.Error).message,
+                                actionLabel = "Tentar novamente",
+                                onAction = { viewModel.getArtesanatos() }
                             )
                         }
                     }
                     else -> {
                         if (filteredItems.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = "Nenhum artesanato encontrado.",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                                WarmEmptyState(
+                                    icon = Icons.Default.Inventory2,
+                                    title = "Nenhum artesanato encontrado",
+                                    message = if (selectedFilter != EstoqueFiltro.TODOS || debouncedQuery.isNotBlank()) {
+                                        "Nenhum item corresponde aos filtros ativos."
+                                    } else {
+                                        "Cadastre peças de artesanato para vender nos bazares."
+                                    },
+                                    actionLabel = if (selectedFilter != EstoqueFiltro.TODOS || debouncedQuery.isNotBlank()) "Limpar filtros" else null,
+                                    onAction = if (selectedFilter != EstoqueFiltro.TODOS || debouncedQuery.isNotBlank()) {
+                                        {
+                                            searchQuery = ""
+                                            debouncedQuery = ""
+                                            selectedFilter = EstoqueFiltro.TODOS
+                                        }
+                                    } else null
                                 )
                             }
                         } else {
                             LazyColumn(
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                items(filteredItems) { item ->
+                                items(filteredItems, key = { it.id ?: it.hashCode() }) { item ->
                                     ArtesanatoListItem(
                                         item = item,
                                         onClick = { navController.navigate("${Screen.ArtesanatoEdicao.route}/${item.id}") }
@@ -173,14 +234,12 @@ fun ArtesanatoListagemScreen(
                 }
             }
 
-            @OptIn(ExperimentalMaterial3Api::class)
             LaunchedEffect(pullToRefreshState.isRefreshing) {
                 if (pullToRefreshState.isRefreshing) {
                     viewModel.getArtesanatos()
                 }
             }
 
-            @OptIn(ExperimentalMaterial3Api::class)
             LaunchedEffect(uiState) {
                 if (uiState !is ArtesanatoUiState.Loading) {
                     pullToRefreshState.endRefresh()
@@ -195,52 +254,81 @@ fun ArtesanatoListItem(
     item: ArtesanatoItem,
     onClick: () -> Unit
 ) {
+    val (qtyLabel, qtyBg, qtyFg) = when {
+        item.quantidade <= 0 -> Triple("Esgotado", ErrorContainerWarm, ErrorTerracotta)
+        item.quantidade < 3 -> Triple("Baixo • ${item.quantidade} un.", WarningContainer, OnWarningContainer)
+        else -> Triple("${item.quantidade} un.", SuccessContainer, SuccessGreen)
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = White),
+        border = BorderStroke(1.dp, WarmOutline)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(item.urlImagem)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = item.nome,
-                contentScale = ContentScale.Crop,
+            Box(
                 modifier = Modifier
-                    .size(80.dp)
-                    .clip(MaterialTheme.shapes.medium)
-            )
+                    .size(68.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(PrimaryContainerWarm),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Inventory2,
+                    contentDescription = null,
+                    tint = BrownPrimary.copy(alpha = 0.6f),
+                    modifier = Modifier.size(28.dp)
+                )
+                if (!item.urlImagem.isNullOrBlank()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(item.urlImagem)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = item.nome,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.nome,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Quantidade: ${item.quantidade}",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                )
+                if (item.descricao.isNotBlank()) {
+                    Text(
+                        text = item.descricao,
+                        fontSize = 12.sp,
+                        color = TextMutedBrown,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                StatusPill(text = qtyLabel, containerColor = qtyBg, contentColor = qtyFg)
             }
-             Spacer(modifier = Modifier.width(16.dp))
-             Text(
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Text(
                 text = FormatUtils.formatarMoeda(item.preco),
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold
+                fontSize = 16.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = BrownPrimary
             )
         }
     }

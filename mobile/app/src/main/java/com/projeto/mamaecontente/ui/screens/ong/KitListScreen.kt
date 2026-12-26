@@ -2,21 +2,21 @@ package com.projeto.mamaecontente.ui.screens.ong
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -46,15 +45,24 @@ import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
 import com.projeto.mamaecontente.ui.components.StatusPill
 import com.projeto.mamaecontente.ui.components.TopActionPill
+import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.components.WarmFilterChip
 import com.projeto.mamaecontente.ui.theme.InfoBlueContainer
 import com.projeto.mamaecontente.ui.theme.OnInfoBlueContainer
 import com.projeto.mamaecontente.ui.theme.SuccessContainer
 import com.projeto.mamaecontente.ui.theme.SuccessGreen
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
 import com.projeto.mamaecontente.ui.theme.WarmOutline
 import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.KitListUiState
 import com.projeto.mamaecontente.ui.viewmodel.KitListViewModel
 import kotlinx.coroutines.delay
+
+private enum class KitFiltro(val label: String) {
+    TODOS("Todos"),
+    MONTAGEM("Em montagem"),
+    ENTREGUES("Entregues")
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,6 +99,7 @@ fun KitListScreen(
         ) {
             var searchQuery by remember { mutableStateOf("") }
             var debouncedQuery by remember { mutableStateOf("") }
+            var selectedFilter by remember { mutableStateOf(KitFiltro.TODOS) }
 
             LaunchedEffect(searchQuery) {
                 delay(300)
@@ -100,16 +109,35 @@ fun KitListScreen(
             SearchBar(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "Buscar kit..."
+                placeholder = "Buscar kit por gestante..."
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(KitFiltro.entries, key = { it.name }) { filtro ->
+                    WarmFilterChip(
+                        label = filtro.label,
+                        selected = selectedFilter == filtro,
+                        onClick = { selectedFilter = filtro }
+                    )
+                }
+            }
 
-            val filteredList = remember(uiState, debouncedQuery) {
+            val filteredList = remember(uiState, debouncedQuery, selectedFilter) {
                 val state = uiState
                 if (state is KitListUiState.Success) {
-                    if (debouncedQuery.isBlank()) state.list
-                    else state.list.filter { it.gestanteNome.contains(debouncedQuery, ignoreCase = true) }
+                    state.list.filter { kit ->
+                        val matchQuery = debouncedQuery.isBlank() ||
+                            kit.gestanteNome.contains(debouncedQuery, ignoreCase = true)
+                        val matchFilter = when (selectedFilter) {
+                            KitFiltro.TODOS -> true
+                            KitFiltro.MONTAGEM -> kit.status != "ENTREGUE"
+                            KitFiltro.ENTREGUES -> kit.status == "ENTREGUE"
+                        }
+                        matchQuery && matchFilter
+                    }
                 } else emptyList()
             }
 
@@ -131,27 +159,40 @@ fun KitListScreen(
                     }
                     is KitListUiState.Error -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = (uiState as KitListUiState.Error).message,
-                                color = MaterialTheme.colorScheme.error,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(16.dp)
+                            WarmEmptyState(
+                                icon = Icons.Default.CardGiftcard,
+                                title = "Erro ao carregar kits",
+                                message = (uiState as KitListUiState.Error).message,
+                                actionLabel = "Tentar novamente",
+                                onAction = { viewModel.load() }
                             )
                         }
                     }
                     else -> {
                         if (filteredList.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = "Nenhum kit encontrado.",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                                WarmEmptyState(
+                                    icon = Icons.Default.CardGiftcard,
+                                    title = "Nenhum kit encontrado",
+                                    message = if (selectedFilter != KitFiltro.TODOS || debouncedQuery.isNotBlank()) {
+                                        "Ajuste os filtros para ver outros kits."
+                                    } else {
+                                        "Monte um novo kit enxoval para uma gestante cadastrada."
+                                    },
+                                    actionLabel = if (selectedFilter != KitFiltro.TODOS || debouncedQuery.isNotBlank()) "Limpar filtros" else null,
+                                    onAction = if (selectedFilter != KitFiltro.TODOS || debouncedQuery.isNotBlank()) {
+                                        {
+                                            searchQuery = ""
+                                            debouncedQuery = ""
+                                            selectedFilter = KitFiltro.TODOS
+                                        }
+                                    } else null
                                 )
                             }
                         } else {
                             LazyColumn(
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(filteredList, key = { it.id }) { kit ->
                                     val isEntregue = kit.status == "ENTREGUE"
@@ -177,7 +218,7 @@ fun KitListScreen(
                                                 Text(
                                                     text = if (kit.itens.size == 1) "1 item" else "${kit.itens.size} itens",
                                                     style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color = TextMutedBrown
                                                 )
                                             }
                                             StatusPill(

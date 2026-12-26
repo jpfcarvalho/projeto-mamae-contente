@@ -30,9 +30,24 @@ import com.projeto.mamaecontente.ui.viewmodel.GestanteListViewModel
 import com.projeto.mamaecontente.ui.viewmodel.KitListViewModel
 
 val ongBottomNavItems = listOf(
-    BottomNavItem("Doações", Icons.Default.Inventory2, Screen.DoacaoListagem.route),
-    BottomNavItem("Gestantes", Icons.Default.Favorite, Screen.GestanteList.route),
-    BottomNavItem("Kits", Icons.Default.CardGiftcard, Screen.KitList.route)
+    BottomNavItem(
+        label = "Doações",
+        icon = Icons.Default.Inventory2,
+        route = Screen.DoacaoListagem.route,
+        matchRoutes = setOf(Screen.DoacaoCadastro.route, Screen.DoacaoEdicao.route)
+    ),
+    BottomNavItem(
+        label = "Gestantes",
+        icon = Icons.Default.Favorite,
+        route = Screen.GestanteList.route,
+        matchRoutes = setOf(Screen.GestanteForm.route, Screen.GestanteEdicao.route)
+    ),
+    BottomNavItem(
+        label = "Kits",
+        icon = Icons.Default.CardGiftcard,
+        route = Screen.KitList.route,
+        matchRoutes = setOf(Screen.KitForm.route, Screen.KitDetail.route)
+    )
 )
 
 @Composable

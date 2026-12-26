@@ -29,7 +29,9 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import com.projeto.mamaecontente.network.AndroidNetworkMonitor
 import com.projeto.mamaecontente.network.AuthInterceptor
+import com.projeto.mamaecontente.network.NetworkMonitor
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -126,6 +128,11 @@ object AppModule {
     @Provides
     @Singleton
     fun provideSyncScheduler(impl: WorkManagerSyncScheduler): SyncScheduler = impl
+
+    @Provides
+    @Singleton
+    fun provideNetworkMonitor(@ApplicationContext context: Context): NetworkMonitor =
+        AndroidNetworkMonitor(context)
 
     @Provides
     @Singleton

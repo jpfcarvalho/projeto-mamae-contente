@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,11 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -46,11 +47,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.domain.model.StatusPagamento
 import com.projeto.mamaecontente.domain.model.Venda
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
-import com.projeto.mamaecontente.ui.components.StatusPagamentoChip
+import com.projeto.mamaecontente.ui.components.SearchBar
+import com.projeto.mamaecontente.ui.components.StatusPill
 import com.projeto.mamaecontente.ui.components.VendaDetalheContent
+import com.projeto.mamaecontente.ui.components.WarmEmptyState
+import com.projeto.mamaecontente.ui.components.WarmFilterChip
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
+import com.projeto.mamaecontente.ui.theme.OnWarningContainer
+import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
+import com.projeto.mamaecontente.ui.theme.SuccessContainer
+import com.projeto.mamaecontente.ui.theme.SuccessGreen
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.WarningContainer
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.VendaListaUiState
 import com.projeto.mamaecontente.ui.viewmodel.VendaListaViewModel
 import com.projeto.mamaecontente.util.FormatUtils
@@ -67,6 +83,9 @@ fun VendaListaScreen(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var deleteVendaId by remember { mutableStateOf<Long?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedStatus by remember { mutableStateOf<StatusPagamento?>(null) }
+    var selectedForma by remember { mutableStateOf<FormaPagamento?>(null) }
 
     val titulo = if (tipo == "bazar") "Vendas de Bazar" else "Vendas Avulsas"
 
@@ -78,72 +97,133 @@ fun VendaListaScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = { DefaultTopAppBar(title = titulo, navController = navController) }
     ) { padding ->
-        when (val state = uiState) {
-            is VendaListaUiState.Loading -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
-            is VendaListaUiState.Success -> {
-                val vendas = state.vendas
-                if (vendas.isEmpty()) {
-                    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.ShoppingCart, contentDescription = null,
-                                modifier = Modifier.size(64.dp),
-                                tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.3f))
-                            Spacer(Modifier.height(16.dp))
-                            Text("Nenhuma venda encontrada.",
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f))
-                        }
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            when (val state = uiState) {
+                is VendaListaUiState.Loading -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
                     }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize().padding(padding),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(vendas, key = { it.id ?: 0 }) { venda ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                            ) {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(Modifier.weight(1f)) {
-                                            VendaTitulo(venda = venda, onClick = { viewModel.carregarVendaDetalhe(venda.id!!) })
-                                        }
-                                        IconButton(onClick = { deleteVendaId = venda.id }) {
-                                            Icon(Icons.Default.Delete, contentDescription = "Deletar",
-                                                tint = MaterialTheme.colorScheme.error)
-                                        }
+                }
+                is VendaListaUiState.Success -> {
+                    val vendas = state.vendas
+                    if (vendas.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            WarmEmptyState(
+                                icon = Icons.Default.ShoppingCart,
+                                title = "Nenhuma venda registrada",
+                                message = "As vendas aparecerão aqui assim que forem lançadas."
+                            )
+                        }
+                    } else {
+                        SearchBar(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            placeholder = "Buscar por cliente, bazar ou #venda..."
+                        )
+
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            item(key = "all") {
+                                WarmFilterChip(
+                                    label = "Todas",
+                                    selected = selectedStatus == null && selectedForma == null,
+                                    onClick = { selectedStatus = null; selectedForma = null }
+                                )
+                            }
+                            item(key = "pago") {
+                                WarmFilterChip(
+                                    label = "Pagas",
+                                    selected = selectedStatus == StatusPagamento.PAGO,
+                                    onClick = {
+                                        selectedStatus = if (selectedStatus == StatusPagamento.PAGO) null else StatusPagamento.PAGO
                                     }
-                                    Spacer(Modifier.height(8.dp))
-                                    VendaInfo(venda = venda)
+                                )
+                            }
+                            item(key = "fiado") {
+                                WarmFilterChip(
+                                    label = "Fiado",
+                                    selected = selectedStatus == StatusPagamento.PENDENTE,
+                                    onClick = {
+                                        selectedStatus = if (selectedStatus == StatusPagamento.PENDENTE) null else StatusPagamento.PENDENTE
+                                    }
+                                )
+                            }
+                            items(FormaPagamento.entries, key = { it.name }) { forma ->
+                                WarmFilterChip(
+                                    label = forma.displayName,
+                                    selected = selectedForma == forma,
+                                    onClick = { selectedForma = if (selectedForma == forma) null else forma }
+                                )
+                            }
+                        }
+
+                        val filteredVendas = remember(vendas, searchQuery, selectedStatus, selectedForma) {
+                            val q = searchQuery.trim()
+                            vendas.filter { v ->
+                                val matchQ = q.isBlank() ||
+                                    (v.nomeCliente?.contains(q, ignoreCase = true) == true) ||
+                                    (v.eventoNome?.contains(q, ignoreCase = true) == true) ||
+                                    (v.id?.toString()?.contains(q) == true)
+                                val matchStatus = selectedStatus == null || v.statusPagamento == selectedStatus
+                                val matchForma = selectedForma == null || v.formaPagamento == selectedForma
+                                matchQ && matchStatus && matchForma
+                            }
+                        }
+
+                        if (filteredVendas.isEmpty()) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                WarmEmptyState(
+                                    icon = Icons.Default.ShoppingCart,
+                                    title = "Nenhuma venda encontrada",
+                                    message = "Tente alterar ou limpar os filtros selecionados.",
+                                    actionLabel = "Limpar filtros",
+                                    onAction = {
+                                        searchQuery = ""
+                                        selectedStatus = null
+                                        selectedForma = null
+                                    }
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(filteredVendas, key = { it.id ?: it.hashCode() }) { venda ->
+                                    VendaRecenteCard(
+                                        venda = venda,
+                                        onClick = { venda.id?.let { viewModel.carregarVendaDetalhe(it) } },
+                                        onDeleteClick = { deleteVendaId = venda.id }
+                                    )
                                 }
                             }
                         }
                     }
                 }
-            }
-            is VendaListaUiState.Error -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    Text(state.message, color = MaterialTheme.colorScheme.error)
+                is VendaListaUiState.Error -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        WarmEmptyState(
+                            icon = Icons.Default.ShoppingCart,
+                            title = "Erro ao carregar vendas",
+                            message = state.message,
+                            actionLabel = "Tentar novamente",
+                            onAction = { viewModel.carregarVendas(tipo) }
+                        )
+                    }
                 }
+                else -> {}
             }
-            else -> {}
         }
     }
 
     vendaDetalhe?.let { venda ->
         ModalBottomSheet(
             onDismissRequest = { viewModel.limparVendaDetalhe() },
-            sheetState = sheetState
+            sheetState = sheetState,
+            containerColor = White
         ) {
             VendaDetalheContent(venda = venda)
         }
@@ -158,7 +238,7 @@ fun VendaListaScreen(
                 TextButton(onClick = {
                     deleteVendaId?.let { viewModel.deletarVenda(it) }
                     deleteVendaId = null
-                }) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Excluir", color = ErrorTerracotta) }
             },
             dismissButton = {
                 TextButton(onClick = { deleteVendaId = null }) { Text("Cancelar") }
@@ -168,44 +248,82 @@ fun VendaListaScreen(
 }
 
 @Composable
-private fun VendaTitulo(venda: Venda, onClick: () -> Unit) {
-    Column(
+private fun VendaRecenteCard(
+    venda: Venda,
+    onClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    val isPago = venda.statusPagamento == StatusPagamento.PAGO
+    Card(
         modifier = Modifier
-            .let { if (venda.id != null) it.clickable(onClick = onClick) else it }
+            .fillMaxWidth()
+            .clickable(enabled = venda.id != null, onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = White),
+        border = BorderStroke(1.dp, WarmOutline)
     ) {
-        Text(
-            text = "Venda #${venda.id}",
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.primary
-        )
-        venda.eventoNome?.let { nome ->
-            Text("Bazar: $nome", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text("${venda.itens.size} item(ns)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun VendaInfo(venda: Venda) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Column {
-            Text("Cliente: ${venda.nomeCliente ?: "Consumidor Final"}", fontSize = 14.sp)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                StatusPagamentoChip(status = venda.statusPagamento)
-                Spacer(Modifier.width(8.dp))
-                Text(venda.formaPagamento.displayName, fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Venda #${venda.id}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = TextPrimary
+                    )
+                    venda.eventoNome?.let { nome ->
+                        Text("Bazar: $nome", fontSize = 12.sp, color = TextMutedBrown)
+                    }
+                }
+                IconButton(onClick = onDeleteClick) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Excluir venda",
+                        tint = ErrorTerracotta
+                    )
+                }
             }
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                FormatUtils.formatarMoeda(venda.valorPago ?: venda.valorTotal ?: 0.0),
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 18.sp,
-                color = MaterialTheme.colorScheme.primary
-            )
 
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Cliente: ${venda.nomeCliente ?: "Consumidor Final"} • ${venda.itens.size} item(ns)",
+                fontSize = 13.sp,
+                color = TextMutedBrown
+            )
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatusPill(
+                        text = if (isPago) "Pago" else "Fiado",
+                        containerColor = if (isPago) SuccessContainer else WarningContainer,
+                        contentColor = if (isPago) SuccessGreen else OnWarningContainer
+                    )
+                    StatusPill(
+                        text = venda.formaPagamento.displayName,
+                        containerColor = PrimaryContainerWarm,
+                        contentColor = BrownPrimary
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = FormatUtils.formatarMoeda(venda.valorPago ?: venda.valorTotal ?: 0.0),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 17.sp,
+                    color = BrownPrimary
+                )
+            }
         }
     }
 }
