@@ -22,9 +22,11 @@ server {
 
 # API Backend (Multi-Instância via DNS interno do Docker Compose)
 server {
-    listen 443 ssl http2;
+    listen 443 ssl;
+    http2 on;
     server_name ${API_DOMAIN};
 
+    # Certificado SAN único emitido com "-d ${API_DOMAIN} -d ${AUTH_DOMAIN}" (nessa ordem)
     ssl_certificate /etc/letsencrypt/live/${API_DOMAIN}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${API_DOMAIN}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
@@ -52,9 +54,11 @@ server {
 
 # Keycloak 26 (Autenticação OAuth2 / OIDC)
 server {
-    listen 443 ssl http2;
+    listen 443 ssl;
+    http2 on;
     server_name ${AUTH_DOMAIN};
 
+    # Reutiliza o certificado SAN único emitido com "-d ${API_DOMAIN} -d ${AUTH_DOMAIN}"
     ssl_certificate /etc/letsencrypt/live/${API_DOMAIN}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${API_DOMAIN}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;

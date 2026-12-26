@@ -22,8 +22,9 @@ Este guia descreve o passo a passo para colocar o **Projeto Mamãe Contente** em
    * **Shape:** `VM.Standard.A1.Flex` (**Always Free**: até 4 OCPUs e 24 GB RAM — recomendado 2 OCPUs / 12 GB RAM ou 4 OCPUs / 24 GB RAM).
    * **Networking:** marque **Assign a public IPv4 address**.
    * **SSH Keys:** salve a chave privada `.key` para acesso SSH e GitHub Actions (`OCI_SSH_PRIVATE_KEY`).
-3. Libere as portas **80** e **443** na **VCN → Security Lists → Ingress Rules** (`0.0.0.0/0`, TCP `80` e `443`) e no firewall da VM:
+3. Libere as portas **80** e **443** na **VCN → Security Lists → Ingress Rules** (`0.0.0.0/0`, TCP `80` e `443`) e no firewall da VM (confira o número da regra `REJECT` com `sudo iptables -L INPUT --line-numbers` antes de inserir):
    ```bash
+   sudo iptables -L INPUT --line-numbers
    sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
    sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
    sudo netfilter-persistent save
@@ -52,13 +53,18 @@ Este guia descreve o passo a passo para colocar o **Projeto Mamãe Contente** em
    * `BACKEND_REPLICAS=2` (múltiplas instâncias stateless balanceadas pelo Nginx)
    * `DB_POOL_MAX=5` (evita esgotar conexões do Oracle com múltiplas instâncias)
    * Credenciais reais do **Oracle**, **Keycloak** e trio do **Cloudinary** (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`).
-2. Emita o certificado HTTPS gratuito (Let's Encrypt) cobrindo os dois subdomínios:
+2. Emita o certificado HTTPS gratuito (Let's Encrypt) cobrindo os dois subdomínios (emissão inicial com `--standalone` antes de subir o Nginx):
    ```bash
-   docker compose -f docker-compose.prod.yml --profile certbot run --rm -p 80:80 certbot certonly \
+   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile certbot run --rm -p 80:80 certbot certonly \
      --standalone -d api-mamaecontente.duckdns.org -d auth-mamaecontente.duckdns.org \
      --email seu-email@exemplo.com --agree-tos --no-eff-email
    ```
-3. Suba a stack de produção (2 instâncias do Backend + Keycloak + Nginx HTTPS):
+   Para renovação automática após o Nginx estar no ar (agendar no `crontab` mensalmente):
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile certbot run --rm certbot renew --webroot -w /var/www/certbot
+   docker compose -f docker-compose.prod.yml --env-file .env.prod exec nginx nginx -s reload
+   ```
+3. Suba a stack de produção (2 instâncias do Backend + Keycloak/PostgreSQL dedicado + Nginx HTTPS):
    * **Com Oracle Autonomous Database (ADB Always Free):**
      ```bash
      docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
@@ -69,7 +75,7 @@ Este guia descreve o passo a passo para colocar o **Projeto Mamãe Contente** em
      ```
 4. Verifique saúde e escalabilidade:
    ```bash
-   docker compose -f docker-compose.prod.yml ps
+   docker compose -f docker-compose.prod.yml --env-file .env.prod ps
    curl -I https://api-mamaecontente.duckdns.org/actuator/health
    ```
    *(Deve retornar `HTTP/2 200` com `{"status":"UP"}`.)*

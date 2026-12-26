@@ -9,8 +9,8 @@
 # Modelos de Domínio e DTOs (Gson / Retrofit / Room)
 # ------------------------------------------------------------------------------
 -keep class com.projeto.mamaecontente.domain.model.** { *; }
--keep class com.projeto.mamaecontente.data.remote.** { *; }
--keep class com.projeto.mamaecontente.data.local.entity.** { *; }
+-keep class com.projeto.mamaecontente.data.remote.* { *; }
+-keep class com.projeto.mamaecontente.data.local.*Entity { *; }
 
 # Gson TypeToken e campos serializados
 -keep class com.google.gson.reflect.TypeToken { *; }

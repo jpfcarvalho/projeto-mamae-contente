@@ -7,10 +7,16 @@ on:
       - completed
     branches: [ "master" ]
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    env:
+      HAS_OCI_VPS_IP: ${{ secrets.OCI_VPS_IP != '' }}
 
     steps:
     - uses: actions/checkout@v4
@@ -44,7 +50,7 @@ jobs:
         labels: ${{ steps.meta.outputs.labels }}
 
     - name: Deploy to Oracle Cloud (OCI) via SSH
-      if: ${{ secrets.OCI_VPS_IP != '' }}
+      if: env.HAS_OCI_VPS_IP == 'true'
       uses: appleboy/ssh-action@v1.0.3
       with:
         host: ${{ secrets.OCI_VPS_IP }}

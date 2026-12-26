@@ -31,8 +31,5 @@ backend/target/
 local.properties
 mobile/local.properties
 
-# TLS material
-nginx/certs/
-
 # Logs
 *.log
