@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.ui.screens.admin
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,13 +9,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -27,17 +32,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.ui.Screen
-import com.projeto.mamaecontente.ui.components.AppLogo
-import com.projeto.mamaecontente.ui.components.CustomTextField
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
-import com.projeto.mamaecontente.ui.components.PrimaryButton
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.AdminUserFormUiState
 import com.projeto.mamaecontente.ui.viewmodel.AdminUserFormViewModel
 
@@ -95,103 +103,149 @@ fun AdminUserFormScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            AppLogo(modifier = Modifier.height(100.dp).padding(bottom = 24.dp))
-
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = White),
+                border = BorderStroke(1.dp, WarmOutline)
             ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    CustomTextField(value = nome, onValueChange = { nome = it }, label = "Nome")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    CustomTextField(value = sobrenome, onValueChange = { sobrenome = it }, label = "Sobrenome")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    CustomTextField(
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Dados do voluntário",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+
+                    OutlinedTextField(
+                        value = nome,
+                        onValueChange = { nome = it },
+                        label = { Text("Nome") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = sobrenome,
+                        onValueChange = { sobrenome = it },
+                        label = { Text("Sobrenome") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
                         value = email,
                         onValueChange = {
                             email = it
                             emailError = it.isNotBlank() && !it.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"))
                         },
-                        label = "E-mail",
+                        label = { Text("E-mail") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         isError = emailError,
-                        errorMessage = if (emailError) "Email inválido" else null
+                        supportingText = if (emailError) { { Text("E-mail inválido") } } else null,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
 
                     if (!isEditing) {
-                        CustomTextField(value = username, onValueChange = { username = it }, label = "Usuário")
-                        Spacer(modifier = Modifier.height(16.dp))
-                        CustomTextField(
+                        OutlinedTextField(
+                            value = username,
+                            onValueChange = { username = it },
+                            label = { Text("Usuário de login") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
                             value = password,
                             onValueChange = {
                                 password = it
                                 passwordError = it.isNotBlank() && confirmPassword.isNotBlank() && it != confirmPassword
                                 confirmPasswordError = confirmPassword.isNotBlank() && it != confirmPassword
                             },
-                            label = "Senha",
+                            label = { Text("Senha") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             visualTransformation = PasswordVisualTransformation(),
                             isError = passwordError,
-                            errorMessage = if (passwordError) "Senhas não conferem" else null
+                            supportingText = if (passwordError) { { Text("Senhas não conferem") } } else null,
+                            modifier = Modifier.fillMaxWidth()
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        CustomTextField(
+                        OutlinedTextField(
                             value = confirmPassword,
                             onValueChange = {
                                 confirmPassword = it
                                 confirmPasswordError = it.isNotBlank() && password != it
                                 passwordError = password.isNotBlank() && password != it
                             },
-                            label = "Confirmar Senha",
+                            label = { Text("Confirmar Senha") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             visualTransformation = PasswordVisualTransformation(),
                             isError = confirmPasswordError,
-                            errorMessage = if (confirmPasswordError) "Senhas não conferem" else null
+                            supportingText = if (confirmPasswordError) { { Text("Senhas não conferem") } } else null,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
-
             if (uiState is AdminUserFormUiState.Saving) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            Button(
+                onClick = { viewModel.saveUser(nome.trim(), sobrenome.trim(), email.trim(), username.trim(), password) { navController.popBackStack() } },
+                enabled = nome.isNotBlank()
+                    && email.isNotBlank()
+                    && email.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"))
+                    && (isEditing || (username.isNotBlank() && password.isNotBlank() && password == confirmPassword)),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                Text(
+                    text = if (isEditing) "Salvar Alterações" else "Criar Voluntário",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             if (isEditing) {
                 OutlinedButton(
                     onClick = { navController.navigate("${Screen.AdminPermissions.route}/$userId") },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, BrownPrimary),
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
-                    Text("Gerenciar Permissões")
+                    Text("Gerenciar Permissões", color = BrownPrimary, fontWeight = FontWeight.SemiBold)
                 }
-                Spacer(modifier = Modifier.height(16.dp))
-                OutlinedButton(
-                    onClick = { showDeleteDialog = true },
-                    modifier = Modifier.fillMaxWidth().height(50.dp)
-                ) {
-                    Text("Excluir Voluntário", color = MaterialTheme.colorScheme.error)
-                }
-                Spacer(modifier = Modifier.height(16.dp))
                 OutlinedButton(
                     onClick = { showResetPasswordDialog = true },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, WarmOutline),
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
-                    Text("Redefinir Senha")
+                    Text("Redefinir Senha", color = TextPrimary, fontWeight = FontWeight.SemiBold)
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedButton(
+                    onClick = { showDeleteDialog = true },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, ErrorTerracotta),
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Text("Excluir Voluntário", color = ErrorTerracotta, fontWeight = FontWeight.SemiBold)
+                }
             }
 
-            PrimaryButton(
-                text = if (isEditing) "Salvar" else "Criar Voluntário",
-                onClick = { viewModel.saveUser(nome, sobrenome, email, username, password) { navController.popBackStack() } },
-                enabled = nome.isNotBlank()
-                        && email.isNotBlank()
-                        && email.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"))
-                        && (isEditing || (password.isNotBlank() && password == confirmPassword))
-            )
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 
@@ -204,7 +258,7 @@ fun AdminUserFormScreen(
                 TextButton(onClick = {
                     viewModel.deleteUser { navController.popBackStack() }
                     showDeleteDialog = false
-                }) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Excluir", color = ErrorTerracotta) }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) { Text("Cancelar") }
@@ -222,27 +276,33 @@ fun AdminUserFormScreen(
             title = { Text("Redefinir Senha") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CustomTextField(
+                    OutlinedTextField(
                         value = newPassword,
                         onValueChange = {
                             newPassword = it
                             mismatchError = newConfirm.isNotBlank() && it != newConfirm
                         },
-                        label = "Nova Senha",
+                        label = { Text("Nova Senha") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         visualTransformation = PasswordVisualTransformation(),
                         isError = mismatchError,
-                        errorMessage = if (mismatchError) "Senhas não conferem" else null
+                        supportingText = if (mismatchError) { { Text("Senhas não conferem") } } else null,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    CustomTextField(
+                    OutlinedTextField(
                         value = newConfirm,
                         onValueChange = {
                             newConfirm = it
                             mismatchError = newPassword.isNotBlank() && it != newPassword
                         },
-                        label = "Confirmar Senha",
+                        label = { Text("Confirmar Senha") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         visualTransformation = PasswordVisualTransformation(),
                         isError = mismatchError,
-                        errorMessage = if (mismatchError) "Senhas não conferem" else null
+                        supportingText = if (mismatchError) { { Text("Senhas não conferem") } } else null,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             },

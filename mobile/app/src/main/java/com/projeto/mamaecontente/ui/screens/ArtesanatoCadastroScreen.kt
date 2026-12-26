@@ -4,9 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -23,6 +25,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,16 +42,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.domain.model.ArtesanatoItem
-import com.projeto.mamaecontente.ui.components.AppLogo
-import com.projeto.mamaecontente.ui.components.CustomTextField
+import com.projeto.mamaecontente.ui.components.CurrencyVisualTransformation
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.ImageSelector
-import com.projeto.mamaecontente.ui.components.PrimaryButton
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
+import com.projeto.mamaecontente.ui.theme.TextMutedBrown
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoEvent
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoUiState
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
@@ -77,9 +86,9 @@ fun ArtesanatoCadastroScreen(
     val isFormValid by remember {
         derivedStateOf {
             nome.isNotBlank() &&
-            categoria.isNotBlank() &&
-            preco.isNotBlank() &&
-            quantidade.isNotBlank()
+                categoria.isNotBlank() &&
+                preco.isNotBlank() &&
+                quantidade.isNotBlank()
         }
     }
 
@@ -88,7 +97,6 @@ fun ArtesanatoCadastroScreen(
         onResult = { uri -> imageUri = uri }
     )
 
-    // Load data if editing
     LaunchedEffect(artesanatoId) {
         if (artesanatoId != null) {
             viewModel.getArtesanatoById(artesanatoId)
@@ -100,20 +108,20 @@ fun ArtesanatoCadastroScreen(
             when (event) {
                 is ArtesanatoEvent.SuccessSave -> {
                     snackbarHostState.showSnackbar(if (isEditMode) "Artesanato atualizado!" else "Artesanato salvo!")
-                    delay(1000)
+                    delay(800)
                     navController.popBackStack()
                 }
                 is ArtesanatoEvent.SuccessItem -> {
                     val item = event.artesanato
                     nome = item.nome
                     categoria = item.descricao
-                    preco = (item.preco * 100).toInt().toString()
+                    preco = Math.round(item.preco * 100.0).toString()
                     quantidade = item.quantidade.toString()
                     remoteImageUrl = item.urlImagem ?: ""
                 }
                 is ArtesanatoEvent.SuccessDelete -> {
                     snackbarHostState.showSnackbar("Artesanato excluído!")
-                    delay(1000)
+                    delay(800)
                     navController.popBackStack()
                 }
                 is ArtesanatoEvent.Error -> {
@@ -123,12 +131,11 @@ fun ArtesanatoCadastroScreen(
         }
     }
 
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             DefaultTopAppBar(
-                title = if (isEditMode) "Editar Artesanato" else "Cadastro",
+                title = if (isEditMode) "Editar Artesanato" else "Novo Artesanato",
                 navController = navController
             )
         },
@@ -140,42 +147,70 @@ fun ArtesanatoCadastroScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            AppLogo(modifier = Modifier.height(100.dp).padding(bottom = 24.dp))
-
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = White),
+                border = BorderStroke(1.dp, WarmOutline)
             ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    CustomTextField(value = nome, onValueChange = { nome = it }, label = "Nome")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    CustomTextField(value = categoria, onValueChange = { categoria = it }, label = "Descrição")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        CustomTextField(
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Dados da peça",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+
+                    OutlinedTextField(
+                        value = nome,
+                        onValueChange = { nome = it },
+                        label = { Text("Nome do artesanato") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = categoria,
+                        onValueChange = { categoria = it },
+                        label = { Text("Descrição / Categoria") },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(
                             value = preco,
-                            onValueChange = {
-                                preco = it.filter { char -> char.isDigit() }
-                            },
-                            label = "Preço",
+                            onValueChange = { preco = it.filter { char -> char.isDigit() } },
+                            label = { Text("Preço") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            visualTransformation = com.projeto.mamaecontente.ui.components.CurrencyVisualTransformation()
+                            visualTransformation = CurrencyVisualTransformation()
                         )
-                        CustomTextField(
+                        OutlinedTextField(
                             value = quantidade,
-                            onValueChange = {
-                                quantidade = it.filter { char -> char.isDigit() }
-                            },
-                            label = "Quantidade",
+                            onValueChange = { quantidade = it.filter { char -> char.isDigit() } },
+                            label = { Text("Quantidade") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Text(
+                        text = "Foto da peça (opcional)",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextMutedBrown
+                    )
                     ImageSelector(
                         imageUri = imageUri?.toString() ?: remoteImageUrl,
                         onImageSelected = {
@@ -187,13 +222,10 @@ fun ArtesanatoCadastroScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
-
             if (uiState is ArtesanatoUiState.Loading) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             } else {
-                PrimaryButton(
-                    text = if (isEditMode) "Salvar Alterações" else "Salvar",
+                Button(
                     onClick = {
                         val imagePart = imageUri?.let { uri ->
                             UriUtils.uriToMultipart(context, uri, "file")
@@ -202,32 +234,48 @@ fun ArtesanatoCadastroScreen(
                         val quantityInt = quantidade.toIntOrNull() ?: 0
                         val item = ArtesanatoItem(
                             id = artesanatoId,
-                            nome = nome,
-                            descricao = categoria,
+                            nome = nome.trim(),
+                            descricao = categoria.trim(),
                             preco = priceDouble,
                             quantidade = quantityInt,
                             urlImagem = remoteImageUrl
                         )
-                        if (isEditMode) {
-                            viewModel.updateArtesanato(artesanatoId!!, item, imagePart)
+                        if (isEditMode && artesanatoId != null) {
+                            viewModel.updateArtesanato(artesanatoId, item, imagePart)
                         } else {
                             viewModel.addArtesanato(item, imagePart)
                         }
                     },
-                    enabled = isFormValid
-                )
+                    enabled = isFormValid,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Text(
+                        text = if (isEditMode) "Salvar Alterações" else "Cadastrar Artesanato",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
 
                 if (isEditMode) {
-                    Spacer(modifier = Modifier.height(16.dp))
                     OutlinedButton(
                         onClick = { showDeleteDialog = true },
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, ErrorTerracotta),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorTerracotta)
                     ) {
-                        Text("Excluir Item")
+                        Text("Excluir Artesanato", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 
@@ -240,9 +288,9 @@ fun ArtesanatoCadastroScreen(
                 Button(
                     onClick = {
                         showDeleteDialog = false
-                        viewModel.deleteArtesanato(artesanatoId!!)
+                        artesanatoId?.let { viewModel.deleteArtesanato(it) }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(containerColor = ErrorTerracotta)
                 ) {
                     Text("Excluir")
                 }
