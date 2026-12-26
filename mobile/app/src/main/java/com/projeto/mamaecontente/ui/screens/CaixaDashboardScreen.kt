@@ -3,8 +3,10 @@ package com.projeto.mamaecontente.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -124,65 +126,68 @@ fun CaixaDashboardScreen(
                     TotalGeralCard(total = consolidado.totalGeral)
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Card(
-                            modifier = Modifier.weight(1f).clickable {
+                            modifier = Modifier.weight(1f).fillMaxHeight().clickable {
                                 navController.navigate(Screen.BazarVendas.route)
                             },
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                modifier = Modifier.fillMaxSize().padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Text("Bazar", fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Text("Bazar", fontSize = 12.sp, maxLines = 1,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     FormatUtils.formatarMoeda(consolidado.totalBazar),
-                                    fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold, fontSize = 16.sp,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
                         Card(
-                            modifier = Modifier.weight(1f).clickable {
+                            modifier = Modifier.weight(1f).fillMaxHeight().clickable {
                                 navController.navigate(Screen.AvulsaVendas.route)
                             },
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                modifier = Modifier.fillMaxSize().padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Text("Vendas Avulsas", fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Text("Avulsas", fontSize = 12.sp, maxLines = 1,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     FormatUtils.formatarMoeda(consolidado.totalVendaAvulsa),
-                                    fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold, fontSize = 16.sp,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
                         Card(
-                            modifier = Modifier.weight(1f).clickable {
+                            modifier = Modifier.weight(1f).fillMaxHeight().clickable {
                                 navController.navigate(Screen.DoacaoFinanceiraLista.route)
                             },
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                modifier = Modifier.fillMaxSize().padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Text("Doações", fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Text("Doações", fontSize = 12.sp, maxLines = 1,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     FormatUtils.formatarMoeda(consolidado.totalDoacao),
-                                    fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold, fontSize = 16.sp,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }

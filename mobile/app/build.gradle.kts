@@ -61,16 +61,25 @@ android {
         create("mock") {
             dimension = "environment"
             buildConfigField("String", "BASE_URL", "\"http://localhost/\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"http://localhost:8081\"")
             buildConfigField("boolean", "USE_MOCK", "true")
         }
         create("dev") {
             dimension = "environment"
             buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:8080/\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"http://10.0.2.2:8081\"")
+            buildConfigField("boolean", "USE_MOCK", "false")
+        }
+        create("usb") {
+            dimension = "environment"
+            buildConfigField("String", "BASE_URL", "\"http://localhost:8080/\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"http://localhost:8081\"")
             buildConfigField("boolean", "USE_MOCK", "false")
         }
         create("prod") {
             dimension = "environment"
             buildConfigField("String", "BASE_URL", "\"https://api.mamaecontente.org.br/\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.mamaecontente.org.br\"")
             buildConfigField("boolean", "USE_MOCK", "false")
         }
     }

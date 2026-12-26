@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -8,11 +9,13 @@ import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.projeto.mamaecontente.ui.Screen
@@ -37,6 +40,12 @@ fun OngNavigation(
     onExit: () -> Unit
 ) {
     val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val isAtModuleRoot = backStackEntry == null || navController.previousBackStackEntry == null
+
+    BackHandler(enabled = isAtModuleRoot) {
+        onExit()
+    }
 
     Scaffold(
         bottomBar = { BottomNavBar(navController = navController, items = ongBottomNavItems, startRoute = ongBottomNavItems.first().route) }

@@ -160,10 +160,15 @@ fun HomeScreen(
                         }
 
                         if (data.estoqueBaixoCount > 0) {
+                            val estoqueMsg = if (data.estoqueBaixoCount == 1) {
+                                "1 item com estoque crítico"
+                            } else {
+                                "${data.estoqueBaixoCount} itens com estoque crítico"
+                            }
                             AlertCard(
                                 icon = Icons.Default.Warning,
                                 title = "Estoque Baixo",
-                                message = "${data.estoqueBaixoCount} itens com estoque crítico",
+                                message = estoqueMsg,
                                 backgroundColor = MaterialTheme.colorScheme.tertiaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                                 actionLabel = "Ver Estoque",

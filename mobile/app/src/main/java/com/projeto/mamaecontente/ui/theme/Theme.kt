@@ -19,12 +19,22 @@ private val DarkColorScheme = darkColorScheme(
 private val LightColorScheme = lightColorScheme(
     primary = BrownPrimary,
     onPrimary = White,
+    primaryContainer = PrimaryContainerWarm,
+    onPrimaryContainer = TextPrimary,
     secondary = BrownLight,
+    onSecondary = White,
+    secondaryContainer = SecondaryContainerWarm,
+    onSecondaryContainer = TextPrimary,
     tertiary = InfoBlue,
+    onTertiary = White,
+    tertiaryContainer = InfoBlueContainer,
+    onTertiaryContainer = OnInfoBlueContainer,
     background = BackgroundBeige,
     onBackground = TextPrimary,
     surface = CardBackground,
-    onSurface = TextPrimary
+    onSurface = TextPrimary,
+    surfaceVariant = SurfaceVariantWarm,
+    onSurfaceVariant = OnSurfaceVariantBrown
 )
 
 @Composable

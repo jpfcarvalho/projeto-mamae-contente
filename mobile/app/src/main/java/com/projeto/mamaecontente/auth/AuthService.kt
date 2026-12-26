@@ -16,7 +16,8 @@ import java.net.URLEncoder
 object AuthService {
     private var appContext: Context? = null
 
-    private const val TOKEN_URL = "http://10.0.2.2:8081/realms/mamae-contente/protocol/openid-connect/token"
+    private val tokenUrl: String
+        get() = "${BuildConfig.KEYCLOAK_URL}/realms/mamae-contente/protocol/openid-connect/token"
     private const val CLIENT_ID = "mamae-contente-mobile"
 
     fun init(context: Context) {
@@ -37,7 +38,7 @@ object AuthService {
         }
         withContext(Dispatchers.IO) {
             try {
-                val url = URL(TOKEN_URL)
+                val url = URL(tokenUrl)
                 val connection = url.openConnection() as HttpURLConnection
                 connection.requestMethod = "POST"
                 connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
@@ -81,6 +82,7 @@ object AuthService {
             val map: Map<String, Any> = gson.fromJson(errorBody, mapType)
             val errorDescription = map["error_description"] as? String ?: ""
             when {
+                errorDescription.contains("Invalid user credentials", ignoreCase = true) ||
                 errorDescription.contains("Invalid user or credentials", ignoreCase = true) ||
                 errorDescription.contains("Invalid user or password", ignoreCase = true) ->
                     "Usuário ou senha inválidos."

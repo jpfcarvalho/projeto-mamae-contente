@@ -167,7 +167,7 @@ fun KitListScreen(
                                                     fontWeight = FontWeight.Bold
                                                 )
                                                 Text(
-                                                    text = "${kit.itens.size} itens",
+                                                    text = if (kit.itens.size == 1) "1 item" else "${kit.itens.size} itens",
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                                                 )
