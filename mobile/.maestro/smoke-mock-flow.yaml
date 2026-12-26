@@ -3,24 +3,26 @@ appId: com.projeto.mamaecontente
 # Smoke E2E (flavor mockDebug) — Login -> Seleção de Módulo -> Comercial -> Bazar -> Caixa
 - launchApp:
     clearState: true
+- tapOn:
+    text: "Close app"
+    optional: true
 - assertVisible: "Mamãe Contente"
-- tapOn: "Usuário"
+- tapOn: "Usuário ou e-mail"
 - inputText: "admin"
 - tapOn: "Senha"
 - inputText: "123456"
-- hideKeyboard
 - tapOn: "Entrar"
-- assertVisible: "Selecione um módulo"
+- assertVisible: "Escolha o módulo que deseja acessar agora"
 - assertVisible: "Módulo Comercial"
 - assertVisible: "Módulo ONG"
 - assertVisible: "Administração"
 - tapOn: "Módulo Comercial"
 - tapOn: "Vendas"
-- assertVisible: "Bazar e Eventos"
+- assertVisible: "Bazares"
 - assertVisible: "Bazar de Natal"
-- assertVisible: "AGENDADO"
+- assertVisible: "Agendado"
 - assertVisible: "Feira de Verão"
-- assertVisible: "OCORRENDO"
+- assertVisible: "Ocorrendo"
 - tapOn: "Caixa"
 - assertVisible: "Total Geral"
-- assertVisible: "Extrato"
+- assertVisible: "Últimos Lançamentos"

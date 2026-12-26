@@ -1,0 +1,32 @@
+appId: com.projeto.mamaecontente
+---
+# E2E Comercial v2.0 (flavor mockDebug — credenciais fictícias)
+# Valida Login -> Comercial -> Caixa -> Modal Doação -> Subtela Doações -> Voltar (regressão) -> Estoque -> Bazares
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Close app"
+    optional: true
+- assertVisible: "Mamãe Contente"
+- tapOn: "Usuário ou e-mail"
+- inputText: "admin"
+- tapOn: "Senha"
+- inputText: "123456"
+- tapOn: "Entrar"
+- assertVisible: "Escolha o módulo que deseja acessar agora"
+- tapOn: "Módulo Comercial"
+- tapOn: "Caixa"
+- assertVisible: "Total Geral"
+- tapOn: "Lançar"
+- assertVisible: "Nova Doação Financeira"
+- tapOn: "Cancelar"
+- assertNotVisible: "Nova Doação Financeira"
+- tapOn: "Doações"
+- assertVisible: "Doações Financeiras"
+- back
+# Regressão PR #23: voltar de subtela não pode reabrir o modal de doação
+- assertNotVisible: "Nova Doação Financeira"
+- tapOn: "Estoque"
+- assertVisible: "Estoque"
+- tapOn: "Vendas"
+- assertVisible: "Bazares"
