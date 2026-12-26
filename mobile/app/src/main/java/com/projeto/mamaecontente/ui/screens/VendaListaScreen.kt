@@ -254,6 +254,11 @@ private fun VendaRecenteCard(
     onDeleteClick: () -> Unit
 ) {
     val isPago = venda.statusPagamento == StatusPagamento.PAGO
+    val titulo = buildString {
+        append("Venda #${venda.id}")
+        venda.eventoNome?.takeIf { it.isNotBlank() }?.let { append(" • $it") }
+            ?: append(" • Avulsa")
+    }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -262,23 +267,25 @@ private fun VendaRecenteCard(
         colors = CardDefaults.cardColors(containerColor = White),
         border = BorderStroke(1.dp, WarmOutline)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Venda #${venda.id}",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = TextPrimary
-                    )
-                    venda.eventoNome?.let { nome ->
-                        Text("Bazar: $nome", fontSize = 12.sp, color = TextMutedBrown)
-                    }
-                }
+                Text(
+                    text = titulo,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = FormatUtils.formatarMoeda(venda.valorPago ?: venda.valorTotal ?: 0.0),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp,
+                    color = BrownPrimary
+                )
                 IconButton(onClick = onDeleteClick) {
                     Icon(
                         Icons.Default.Delete,
@@ -288,41 +295,34 @@ private fun VendaRecenteCard(
                 }
             }
 
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Cliente: ${venda.nomeCliente ?: "Consumidor Final"} • ${venda.itens.size} item(ns)",
-                fontSize = 13.sp,
-                color = TextMutedBrown
-            )
-            Spacer(Modifier.height(10.dp))
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Text(
+                    text = "${venda.nomeCliente ?: "Consumidor Final"} • ${venda.itens.size} item(ns)",
+                    fontSize = 12.sp,
+                    color = TextMutedBrown,
+                    modifier = Modifier.weight(1f)
+                )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    StatusPill(
-                        text = if (isPago) "Pago" else "Fiado",
-                        containerColor = if (isPago) SuccessContainer else WarningContainer,
-                        contentColor = if (isPago) SuccessGreen else OnWarningContainer
-                    )
+                    if (!isPago) {
+                        StatusPill(
+                            text = "Fiado",
+                            containerColor = WarningContainer,
+                            contentColor = OnWarningContainer
+                        )
+                    }
                     StatusPill(
                         text = venda.formaPagamento.displayName,
                         containerColor = PrimaryContainerWarm,
                         contentColor = BrownPrimary
                     )
                 }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = FormatUtils.formatarMoeda(venda.valorPago ?: venda.valorTotal ?: 0.0),
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 17.sp,
-                    color = BrownPrimary
-                )
             }
         }
     }

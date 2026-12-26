@@ -78,11 +78,10 @@ import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
 import com.projeto.mamaecontente.util.FormatUtils
 import kotlinx.coroutines.delay
 
-private enum class EstoqueFiltro(val label: String) {
-    TODOS("Todos"),
-    DISPONIVEL("Disponíveis"),
-    BAIXO("Estoque baixo"),
-    ESGOTADO("Esgotados")
+private enum class EstoqueFiltro {
+    TODOS,
+    BAIXO,
+    ESGOTADO
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -134,15 +133,33 @@ fun ArtesanatoListagemScreen(
                 placeholder = "Buscar artesanato..."
             )
 
+            val totalCount = artesanatos.size
+            val baixoCount = remember(artesanatos) { artesanatos.count { it.quantidade in 1..2 } }
+            val esgotadoCount = remember(artesanatos) { artesanatos.count { it.quantidade <= 0 } }
+
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(EstoqueFiltro.entries, key = { it.name }) { filtro ->
+                item(key = "todos") {
                     WarmFilterChip(
-                        label = filtro.label,
-                        selected = selectedFilter == filtro,
-                        onClick = { selectedFilter = filtro }
+                        label = "Todos ($totalCount)",
+                        selected = selectedFilter == EstoqueFiltro.TODOS,
+                        onClick = { selectedFilter = EstoqueFiltro.TODOS }
+                    )
+                }
+                item(key = "baixo") {
+                    WarmFilterChip(
+                        label = "Baixo ($baixoCount)",
+                        selected = selectedFilter == EstoqueFiltro.BAIXO,
+                        onClick = { selectedFilter = EstoqueFiltro.BAIXO }
+                    )
+                }
+                item(key = "zerado") {
+                    WarmFilterChip(
+                        label = "Zerado ($esgotadoCount)",
+                        selected = selectedFilter == EstoqueFiltro.ESGOTADO,
+                        onClick = { selectedFilter = EstoqueFiltro.ESGOTADO }
                     )
                 }
             }
@@ -154,7 +171,6 @@ fun ArtesanatoListagemScreen(
                         item.descricao.contains(debouncedQuery, ignoreCase = true)
                     val matchFilter = when (selectedFilter) {
                         EstoqueFiltro.TODOS -> true
-                        EstoqueFiltro.DISPONIVEL -> item.quantidade >= 3
                         EstoqueFiltro.BAIXO -> item.quantidade in 1..2
                         EstoqueFiltro.ESGOTADO -> item.quantidade <= 0
                     }
@@ -256,7 +272,7 @@ fun ArtesanatoListItem(
 ) {
     val (qtyLabel, qtyBg, qtyFg) = when {
         item.quantidade <= 0 -> Triple("Esgotado", ErrorContainerWarm, ErrorTerracotta)
-        item.quantidade < 3 -> Triple("Baixo • ${item.quantidade} un.", WarningContainer, OnWarningContainer)
+        item.quantidade < 3 -> Triple("${item.quantidade} un. (Crítico)", WarningContainer, OnWarningContainer)
         else -> Triple("${item.quantidade} un.", SuccessContainer, SuccessGreen)
     }
 
@@ -274,7 +290,7 @@ fun ArtesanatoListItem(
         ) {
             Box(
                 modifier = Modifier
-                    .size(68.dp)
+                    .size(56.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(PrimaryContainerWarm),
                 contentAlignment = Alignment.Center
@@ -282,8 +298,8 @@ fun ArtesanatoListItem(
                 Icon(
                     imageVector = Icons.Default.Inventory2,
                     contentDescription = null,
-                    tint = BrownPrimary.copy(alpha = 0.6f),
-                    modifier = Modifier.size(28.dp)
+                    tint = BrownPrimary.copy(alpha = 0.65f),
+                    modifier = Modifier.size(24.dp)
                 )
                 if (!item.urlImagem.isNullOrBlank()) {
                     AsyncImage(
@@ -309,27 +325,18 @@ fun ArtesanatoListItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (item.descricao.isNotBlank()) {
-                    Text(
-                        text = item.descricao,
-                        fontSize = 12.sp,
-                        color = TextMutedBrown,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                StatusPill(text = qtyLabel, containerColor = qtyBg, contentColor = qtyFg)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = FormatUtils.formatarMoeda(item.preco),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextMutedBrown
+                )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
-            Text(
-                text = FormatUtils.formatarMoeda(item.preco),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = BrownPrimary
-            )
+            StatusPill(text = qtyLabel, containerColor = qtyBg, contentColor = qtyFg)
         }
     }
 }

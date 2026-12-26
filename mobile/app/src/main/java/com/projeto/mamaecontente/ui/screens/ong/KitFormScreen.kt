@@ -185,20 +185,32 @@ fun KitFormScreen(
                                                 fontWeight = FontWeight.Bold,
                                                 color = TextPrimary
                                             )
-                                            Text(
-                                                text = "Parto previsto: ${FormatUtils.formatarDataSimples(gestante.dataPrevistaParto)}",
-                                                fontSize = 12.sp,
-                                                color = TextMutedBrown
-                                            )
+                                            if (!gestante.contato.isNullOrBlank()) {
+                                                Text(
+                                                    text = gestante.contato,
+                                                    fontSize = 12.sp,
+                                                    color = TextMutedBrown
+                                                )
+                                            }
                                         }
                                         if (loading) {
                                             CircularProgressIndicator(modifier = Modifier.size(24.dp))
                                         } else {
-                                            StatusPill(
-                                                text = "Criar Kit",
-                                                containerColor = PrimaryContainerWarm,
-                                                contentColor = BrownPrimary
-                                            )
+                                            Column(
+                                                horizontalAlignment = Alignment.End,
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                StatusPill(
+                                                    text = "DPP: ${FormatUtils.formatarDataSimples(gestante.dataPrevistaParto)}",
+                                                    containerColor = PrimaryContainerWarm,
+                                                    contentColor = TextPrimary
+                                                )
+                                                StatusPill(
+                                                    text = "+ Criar Kit",
+                                                    containerColor = BrownPrimary,
+                                                    contentColor = White
+                                                )
+                                            }
                                         }
                                     }
                                 }

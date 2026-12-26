@@ -103,3 +103,25 @@
   * Voluntários & Sessões (`Último login` real do Keycloak + `Encerrar sessão`): ![Voluntários & Sessões](./evidencias/18-v2-admin-voluntarios.png)
   * Perfis de Acesso (Presets calculados em tempo real): ![Perfis de Acesso](./evidencias/19-v2-admin-perfis.png)
   * Auditoria de Dados (`_aud` gravando `Venda #59` + `Artesanato: teste` no Oracle): ![Auditoria de Dados](./evidencias/20-v2-admin-auditoria.png)
+
+### Paridade Fiel ao Figma v2.0 (PR #23 — Refinamento Visual e Correção de Navegação)
+
+Após homologação física no Galaxy S24+, foram alinhados todos os modais, listagens e formulários restantes para fidelidade 100% ao Figma v2.0 e validados em emulador (`Pixel_8_Pro_API_35`, `mockDebug`):
+
+* **Caixa & Financeiro:**
+  * Corrigido bug de navegação ao retornar de subtelas (ex.: `Doações Financeiras` → seta voltar) que reabria o modal de doação (`rememberSaveable` para consumo único do `openDoacao`).
+  * `Nova Doação Financeira` convertido para `ModalBottomSheet` com chips de forma de pagamento e inputs brancos.
+  * Listagens de **Estoque** (`ArtesanatoListagem`), **Bazares**, **Fiados**, **Doações Financeiras** e **Vendas** padronizadas com `WarmFilterChip` marrom escuro ativo + contadores dinâmicos e cards compactos v2.0.
+  * Formulários de **Novo Artesanato** (com dropzone creme de foto) e **Novo Bazar** atualizados para layout limpo com barra inferior fixa (`WarmBottomActionBar`).
+* **Módulo ONG:**
+  * **Nova Doação** com grupos de chips clicáveis para Categoria, Gênero e Tamanho.
+  * **Gestantes** e **Kits de Enxoval** com cards ricos (DPP + status formatado de kits, gestante, contagem de itens e data de entrega) e formulários limpos v2.0.
+  * **Detalhes do Kit** com resumo em card creme, barra inferior fixa (`+ Adicionar Item` / `✓ Entregar Kit`) e `ModalBottomSheet` de adição de item com busca, seleção única e stepper de quantidade.
+* **Módulo Administrativo:**
+  * Confirmação de **Encerrar Sessão** convertida para `ModalBottomSheet` (vindo de baixo) com aviso de registro em Auditoria (`_aud`).
+  * **Novo Voluntário** atualizado para layout limpo v2.0 com seleção obrigatória de **Perfil de Acesso (Preset) \*** carregada do catálogo e aplicada automaticamente na criação (com recuperação segura em caso de falha parcial).
+* **Evidências de Homologação em Emulador (`Pixel_8_Pro_API_35`, `mockDebug`):**
+  * Modal `Nova Doação Financeira` (BottomSheet): ![Modal Doação Caixa](./evidencias/21-v2-caixa-modal-doacao.png)
+  * Estoque de Artesanato com `WarmFilterChip` + contadores: ![Estoque Paridade v2.0](./evidencias/22-v2-estoque-paridade.png)
+  * Detalhes do Kit Enxoval e BottomSheet de Adição de Item: ![Detalhes do Kit](./evidencias/23-v2-kit-detalhes.png) ![Modal Adicionar Item](./evidencias/24-v2-kit-modal-item.png)
+  * Encerrar Sessão (BottomSheet) e Novo Voluntário com Presets: ![Encerrar Sessão](./evidencias/25-v2-admin-logout-sheet.png) ![Novo Voluntário](./evidencias/26-v2-admin-novo-voluntario.png)

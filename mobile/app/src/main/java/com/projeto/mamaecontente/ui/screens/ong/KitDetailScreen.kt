@@ -1,7 +1,6 @@
 package com.projeto.mamaecontente.ui.screens.ong
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,18 +10,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,22 +36,30 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,7 +67,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -75,8 +88,10 @@ import com.projeto.mamaecontente.ui.theme.WarmOutline
 import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.KitDetailUiState
 import com.projeto.mamaecontente.ui.viewmodel.KitDetailViewModel
+import com.projeto.mamaecontente.util.FormatUtils
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KitDetailScreen(
     navController: NavController,
@@ -101,18 +116,75 @@ fun KitDetailScreen(
         }
     }
 
-    var showItemDialog by remember { mutableStateOf(false) }
+    var showItemSheet by remember { mutableStateOf(false) }
     var showDeliverDialog by remember { mutableStateOf(false) }
     var showDeleteKitDialog by remember { mutableStateOf(false) }
+
+    val loadedKit = (uiState as? KitDetailUiState.Loaded)?.kit
+    val loadedSaving = (uiState as? KitDetailUiState.Loaded)?.saving == true
+    val isEntregue = loadedKit?.status == "ENTREGUE"
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             DefaultTopAppBar(
-                title = "Detalhes do Kit",
-                navController = navController
+                title = loadedKit?.let { "Kit Enxoval #${it.id}" } ?: "Detalhes do Kit",
+                navController = navController,
+                actions = {
+                    if (loadedKit != null) {
+                        StatusPill(
+                            text = if (isEntregue) "Entregue" else "Em montagem",
+                            containerColor = if (isEntregue) SuccessContainer else InfoBlueContainer,
+                            contentColor = if (isEntregue) SuccessGreen else OnInfoBlueContainer,
+                            modifier = Modifier.padding(end = 12.dp)
+                        )
+                    }
+                }
             )
+        },
+        bottomBar = {
+            if (loadedKit != null && loadedKit.status == "MONTAGEM") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { showItemSheet = true },
+                            modifier = Modifier.weight(1f).height(50.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, WarmOutline),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = PrimaryContainerWarm,
+                                contentColor = TextPrimary
+                            ),
+                            enabled = !loadedSaving
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Adicionar Item", fontWeight = FontWeight.SemiBold)
+                        }
+                        Button(
+                            onClick = { showDeliverDialog = true },
+                            modifier = Modifier.weight(1f).height(50.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            enabled = !loadedSaving && loadedKit.itens.isNotEmpty(),
+                            colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary, contentColor = White)
+                        ) {
+                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Entregar Kit", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
         }
     ) { paddingValues ->
         when (val state = uiState) {
@@ -135,7 +207,7 @@ fun KitDetailScreen(
             }
             is KitDetailUiState.Loaded -> {
                 val kit = state.kit
-                val isEntregue = kit.status == "ENTREGUE"
+                val totalUnidades = remember(kit.itens) { kit.itens.sumOf { it.quantidade } }
                 Column(
                     modifier = Modifier
                         .padding(paddingValues)
@@ -145,62 +217,75 @@ fun KitDetailScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = White),
+                        colors = CardDefaults.cardColors(containerColor = PrimaryContainerWarm),
                         border = BorderStroke(1.dp, WarmOutline)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = kit.gestanteNome,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextPrimary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                StatusPill(
-                                    text = if (isEntregue) "Entregue" else "Em montagem",
-                                    containerColor = if (isEntregue) SuccessContainer else InfoBlueContainer,
-                                    contentColor = if (isEntregue) SuccessGreen else OnInfoBlueContainer
-                                )
-                            }
-                            if (kit.nomeBebe != null) {
+                            Text(
+                                text = "Gestante: ${kit.gestanteNome}",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "${kit.itens.size} tipo(s) de item • $totalUnidades un. no kit",
+                                fontSize = 13.sp,
+                                color = TextMutedBrown
+                            )
+                            if (!kit.nomeBebe.isNullOrBlank()) {
                                 Text("Bebê: ${kit.nomeBebe}", fontSize = 13.sp, color = TextMutedBrown)
                             }
-                            if (kit.dataEntrega != null) {
-                                Text("Entrega: ${kit.dataEntrega}", fontSize = 13.sp, color = TextMutedBrown)
+                            if (!kit.dataEntrega.isNullOrBlank()) {
+                                Text(
+                                    "Entregue em: ${FormatUtils.formatarDataSimples(kit.dataEntrega)}",
+                                    fontSize = 13.sp,
+                                    color = SuccessGreen,
+                                    fontWeight = FontWeight.Medium
+                                )
                             }
                         }
                     }
 
                     Spacer(Modifier.height(16.dp))
 
-                    Text(
-                        text = "Itens do Kit (${kit.itens.size})",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
-                    )
-                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Itens no Kit",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextPrimary
+                        )
+                        if (kit.status == "MONTAGEM") {
+                            TextButton(
+                                onClick = { showDeleteKitDialog = true },
+                                enabled = !state.saving
+                            ) {
+                                Text("Excluir Kit", color = ErrorTerracotta, fontSize = 13.sp)
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
 
                     if (kit.itens.isEmpty()) {
                         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                             WarmEmptyState(
                                 icon = Icons.Default.CardGiftcard,
                                 title = "Kit ainda vazio",
-                                message = "Adicione itens do estoque de doações para montar o enxoval."
+                                message = "Toque em \"+ Adicionar Item\" para incluir itens do estoque de doações."
                             )
                         }
                     } else {
                         LazyColumn(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             items(kit.itens, key = { it.id }) { item ->
                                 Card(
@@ -210,23 +295,22 @@ fun KitDetailScreen(
                                     border = BorderStroke(1.dp, WarmOutline)
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                                        modifier = Modifier.padding(14.dp).fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = item.itemDoacaoNome,
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = TextPrimary
-                                            )
-                                            Text(
-                                                text = "Quantidade: ${item.quantidade}",
-                                                fontSize = 12.sp,
-                                                color = TextMutedBrown
-                                            )
-                                        }
+                                        Text(
+                                            text = item.itemDoacaoNome,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = TextPrimary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        StatusPill(
+                                            text = "${item.quantidade} un.",
+                                            containerColor = PrimaryContainerWarm,
+                                            contentColor = BrownPrimary
+                                        )
                                         if (kit.status == "MONTAGEM") {
                                             IconButton(
                                                 enabled = !state.saving,
@@ -247,60 +331,20 @@ fun KitDetailScreen(
 
                     if (state.saving) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Spacer(Modifier.height(8.dp))
-                    }
-
-                    if (kit.status == "MONTAGEM") {
-                        Spacer(Modifier.height(14.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { showItemDialog = true },
-                                modifier = Modifier.weight(1f).height(50.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, BrownPrimary),
-                                enabled = !state.saving
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, tint = BrownPrimary)
-                                Spacer(Modifier.width(4.dp))
-                                Text("Adicionar", color = BrownPrimary, fontWeight = FontWeight.SemiBold)
-                            }
-                            Button(
-                                onClick = { showDeliverDialog = true },
-                                modifier = Modifier.weight(1f).height(50.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                enabled = !state.saving && kit.itens.isNotEmpty(),
-                                colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary)
-                            ) {
-                                Text("Entregar Kit", fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-
-                        Spacer(Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = { showDeleteKitDialog = true },
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, ErrorTerracotta),
-                            enabled = !state.saving
-                        ) {
-                            Text("Excluir Kit", color = ErrorTerracotta, fontWeight = FontWeight.SemiBold)
-                        }
                     }
                 }
 
-                if (showItemDialog) {
-                    AdicionarItemDialog(
+                if (showItemSheet) {
+                    AdicionarItemBottomSheet(
+                        kitId = kit.id,
                         itensDisponiveis = itensDisponiveis,
                         erroItensDisponiveis = erroItensDisponiveis,
                         saving = state.saving,
                         onRetryLoad = { viewModel.recarregarItensDisponiveis() },
-                        onDismiss = { if (!state.saving) showItemDialog = false },
+                        onDismiss = { if (!state.saving) showItemSheet = false },
                         onConfirm = { itemDoacaoId, quantidade ->
                             viewModel.adicionarItem(kit.id, itemDoacaoId, quantidade) {
-                                showItemDialog = false
+                                showItemSheet = false
                             }
                         }
                     )
@@ -344,8 +388,10 @@ fun KitDetailScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AdicionarItemDialog(
+private fun AdicionarItemBottomSheet(
+    kitId: Long,
     itensDisponiveis: List<ItemDoacao>,
     erroItensDisponiveis: String?,
     saving: Boolean,
@@ -355,7 +401,11 @@ private fun AdicionarItemDialog(
 ) {
     var query by remember { mutableStateOf("") }
     var selectedItem by remember { mutableStateOf<ItemDoacao?>(null) }
-    var quantidadeText by remember { mutableStateOf("1") }
+    var quantidade by remember { mutableIntStateOf(1) }
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { !saving }
+    )
 
     val filteredItems = remember(itensDisponiveis, query) {
         if (query.isBlank()) itensDisponiveis
@@ -366,132 +416,192 @@ private fun AdicionarItemDialog(
     }
 
     val isSelectedVisible = selectedItem != null && filteredItems.any { it.id == selectedItem?.id }
-    val qtdInt = quantidadeText.toIntOrNull()
     val maxQtd = selectedItem?.quantidadeEstoque ?: 0
-    val isQtdError = selectedItem != null && (qtdInt == null || qtdInt !in 1..maxQtd)
-    val canConfirm = !saving && isSelectedVisible && selectedItem?.id != null && !isQtdError
+    val canConfirm = !saving && isSelectedVisible && selectedItem?.id != null && quantidade in 1..maxQtd
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text("Adicionar Item ao Kit") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (saving) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Buscar item de doação") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    enabled = !saving,
-                    modifier = Modifier.fillMaxWidth()
-                )
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.background
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Adicionar Item ao Kit #$kitId",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
 
-                if (erroItensDisponiveis != null) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            erroItensDisponiveis,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ErrorTerracotta
-                        )
-                        TextButton(onClick = onRetryLoad, enabled = !saving) {
-                            Text("Tentar novamente")
-                        }
-                    }
-                } else if (filteredItems.isEmpty()) {
-                    Text(
-                        "Nenhum item disponível no estoque de doações.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextMutedBrown
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        itemsIndexed(filteredItems, key = { idx, it -> it.id ?: "idx_$idx" }) { _, item ->
-                            val isSelected = selectedItem?.id == item.id
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .clickable(enabled = !saving) {
+            if (saving) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Buscar item no estoque ONG...", color = TextMutedBrown) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextMutedBrown) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = White,
+                    unfocusedContainerColor = White,
+                    focusedBorderColor = BrownPrimary,
+                    unfocusedBorderColor = WarmOutline
+                ),
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (erroItensDisponiveis != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(erroItensDisponiveis, style = MaterialTheme.typography.bodySmall, color = ErrorTerracotta)
+                    TextButton(onClick = onRetryLoad, enabled = !saving) { Text("Tentar novamente") }
+                }
+            } else if (filteredItems.isEmpty()) {
+                Text(
+                    text = "Nenhum item disponível no estoque de doações.",
+                    fontSize = 13.sp,
+                    color = TextMutedBrown
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 240.dp)
+                        .selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    itemsIndexed(filteredItems, key = { idx, it -> it.id ?: "idx_$idx" }) { _, item ->
+                        val isSelected = selectedItem?.id == item.id
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .selectable(
+                                    selected = isSelected,
+                                    enabled = !saving,
+                                    role = androidx.compose.ui.semantics.Role.RadioButton,
+                                    onClick = {
                                         selectedItem = item
-                                        if ((quantidadeText.toIntOrNull() ?: 1) > item.quantidadeEstoque) {
-                                            quantidadeText = item.quantidadeEstoque.toString()
-                                        }
-                                    },
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) PrimaryContainerWarm else White,
-                                border = BorderStroke(
-                                    width = if (isSelected) 1.5.dp else 1.dp,
-                                    color = if (isSelected) BrownPrimary else WarmOutline
-                                )
+                                        quantidade = quantidade.coerceIn(1, item.quantidadeEstoque.coerceAtLeast(1))
+                                    }
+                                ),
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isSelected) PrimaryContainerWarm else White,
+                            border = BorderStroke(
+                                width = if (isSelected) 1.5.dp else 1.dp,
+                                color = if (isSelected) BrownPrimary else WarmOutline
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(10.dp).fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(item.nome, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
-                                        val detalhe = buildString {
-                                            append(item.categoria)
-                                            item.tamanho?.let { append(" • ${it.descricao}") }
-                                            append(" • ${item.genero.descricao}")
-                                        }
-                                        Text(detalhe, fontSize = 12.sp, color = TextMutedBrown)
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            "Disp: ${item.quantidadeEstoque}",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = BrownPrimary
-                                        )
-                                        if (isSelected) {
-                                            Spacer(Modifier.width(4.dp))
-                                            Icon(Icons.Default.Check, contentDescription = "Selecionado", tint = BrownPrimary)
-                                        }
-                                    }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(item.nome, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                    Text(
+                                        text = "${item.quantidadeEstoque} un. disponíveis • ${item.categoria}",
+                                        fontSize = 12.sp,
+                                        color = TextMutedBrown
+                                    )
                                 }
+                                RadioButton(
+                                    selected = isSelected,
+                                    onClick = null,
+                                    enabled = !saving
+                                )
                             }
                         }
                     }
                 }
-
-                if (selectedItem != null) {
-                    OutlinedTextField(
-                        value = quantidadeText,
-                        onValueChange = { quantidadeText = it.filter { c -> c.isDigit() } },
-                        label = { Text("Quantidade (máx. $maxQtd)") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        enabled = !saving,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        isError = isQtdError,
-                        supportingText = if (isQtdError) {
-                            { Text("Informe um valor entre 1 e $maxQtd") }
-                        } else null,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = canConfirm,
-                onClick = {
-                    val id = selectedItem?.id
-                    if (id != null && qtdInt != null && qtdInt in 1..maxQtd) {
-                        onConfirm(id, qtdInt)
+
+            if (selectedItem != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Quantidade para este kit",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextPrimary
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FilledTonalIconButton(
+                            onClick = { if (quantidade > 1) quantidade-- },
+                            enabled = !saving && quantidade > 1,
+                            modifier = Modifier.size(36.dp),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = PrimaryContainerWarm,
+                                contentColor = BrownPrimary
+                            )
+                        ) {
+                            Icon(Icons.Default.Remove, contentDescription = "Diminuir", modifier = Modifier.size(18.dp))
+                        }
+                        Text(
+                            text = "$quantidade",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary,
+                            modifier = Modifier.padding(horizontal = 14.dp)
+                        )
+                        FilledTonalIconButton(
+                            onClick = { if (quantidade < maxQtd) quantidade++ },
+                            enabled = !saving && quantidade < maxQtd,
+                            modifier = Modifier.size(36.dp),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = PrimaryContainerWarm,
+                                contentColor = BrownPrimary
+                            )
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "Aumentar", modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
-            ) { Text(if (saving) "Salvando..." else "Adicionar") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancelar") } }
-    )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    enabled = !saving,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, WarmOutline),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = White),
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Text("Cancelar", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                }
+                Button(
+                    onClick = {
+                        val id = selectedItem?.id
+                        if (id != null && quantidade in 1..maxQtd) {
+                            onConfirm(id, quantidade)
+                        }
+                    },
+                    enabled = canConfirm,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrownPrimary, contentColor = White),
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Text(if (saving) "Salvando..." else "Adicionar ao Kit", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
 }

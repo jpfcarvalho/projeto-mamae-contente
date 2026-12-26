@@ -123,20 +123,31 @@ fun BazarListagemScreen(
                 placeholder = "Buscar bazar por nome ou local..."
             )
 
+            var lastEventos by remember { mutableStateOf<List<EventoBazar>>(emptyList()) }
+            LaunchedEffect(uiState) {
+                if (uiState is BazarUiState.Success) {
+                    lastEventos = (uiState as BazarUiState.Success).eventos
+                }
+            }
+            val currentEventos = (uiState as? BazarUiState.Success)?.eventos ?: lastEventos
+            val ativosCount = remember(currentEventos) { currentEventos.count { it.status == StatusEventoBazar.OCORRENDO } }
+            val agendadosCount = remember(currentEventos) { currentEventos.count { it.status == StatusEventoBazar.AGENDADO } }
+            val encerradosCount = remember(currentEventos) { currentEventos.count { it.status == StatusEventoBazar.FINALIZADO } }
+
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item(key = "status_all") {
                     WarmFilterChip(
-                        label = "Todos",
+                        label = "Todos (${currentEventos.size})",
                         selected = selectedStatus == null,
                         onClick = { selectedStatus = null }
                     )
                 }
                 item(key = "status_ocorrendo") {
                     WarmFilterChip(
-                        label = "Ocorrendo",
+                        label = "Ativos ($ativosCount)",
                         selected = selectedStatus == StatusEventoBazar.OCORRENDO,
                         onClick = {
                             selectedStatus = if (selectedStatus == StatusEventoBazar.OCORRENDO) null else StatusEventoBazar.OCORRENDO
@@ -145,7 +156,7 @@ fun BazarListagemScreen(
                 }
                 item(key = "status_agendado") {
                     WarmFilterChip(
-                        label = "Agendados",
+                        label = "Agendados ($agendadosCount)",
                         selected = selectedStatus == StatusEventoBazar.AGENDADO,
                         onClick = {
                             selectedStatus = if (selectedStatus == StatusEventoBazar.AGENDADO) null else StatusEventoBazar.AGENDADO
@@ -154,7 +165,7 @@ fun BazarListagemScreen(
                 }
                 item(key = "status_finalizado") {
                     WarmFilterChip(
-                        label = "Finalizados",
+                        label = "Encerrados ($encerradosCount)",
                         selected = selectedStatus == StatusEventoBazar.FINALIZADO,
                         onClick = {
                             selectedStatus = if (selectedStatus == StatusEventoBazar.FINALIZADO) null else StatusEventoBazar.FINALIZADO
@@ -163,15 +174,8 @@ fun BazarListagemScreen(
                 }
             }
 
-            var lastEventos by remember { mutableStateOf<List<EventoBazar>>(emptyList()) }
-            LaunchedEffect(uiState) {
-                if (uiState is BazarUiState.Success) {
-                    lastEventos = (uiState as BazarUiState.Success).eventos
-                }
-            }
-
-            val filteredEventos = remember(lastEventos, debouncedQuery, selectedStatus) {
-                lastEventos.filter { evento ->
+            val filteredEventos = remember(currentEventos, debouncedQuery, selectedStatus) {
+                currentEventos.filter { evento ->
                     val matchQuery = debouncedQuery.isBlank() ||
                         evento.nome.contains(debouncedQuery, ignoreCase = true) ||
                         (evento.local?.contains(debouncedQuery, ignoreCase = true) == true)

@@ -239,55 +239,54 @@ fun DoacaoFinanceiraListScreen(
 
 @Composable
 private fun DoacaoFinanceiraCard(doacao: DoacaoFinanceira, onDeleteClick: () -> Unit) {
+    val doadorNome = doacao.nomeDoador?.takeIf { it.isNotBlank() } ?: "Anônimo"
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = White),
         border = BorderStroke(1.dp, WarmOutline)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Doação Financeira • $doadorNome",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
                 Text(
                     text = FormatUtils.formatarMoeda(doacao.valor),
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 20.sp,
+                    fontSize = 16.sp,
                     color = SuccessGreen
                 )
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StatusPill(
-                        text = doacao.formaPagamento.displayName,
-                        containerColor = PrimaryContainerWarm,
-                        contentColor = BrownPrimary
-                    )
-                    Text(
-                        text = doacao.nomeDoador?.takeIf { it.isNotBlank() } ?: "Doador anônimo",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = TextPrimary
-                    )
-                }
-                doacao.dataHora?.let {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = FormatUtils.formatarDataISO(it),
-                        fontSize = 12.sp,
-                        color = TextMutedBrown
+                IconButton(onClick = onDeleteClick) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Excluir doação",
+                        tint = ErrorTerracotta
                     )
                 }
             }
-            IconButton(onClick = onDeleteClick) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = "Excluir doação",
-                    tint = ErrorTerracotta
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = doacao.dataHora?.let { FormatUtils.formatarDataISO(it) } ?: "Recebido",
+                    fontSize = 12.sp,
+                    color = TextMutedBrown
+                )
+                StatusPill(
+                    text = doacao.formaPagamento.displayName,
+                    containerColor = PrimaryContainerWarm,
+                    contentColor = BrownPrimary
                 )
             }
         }
