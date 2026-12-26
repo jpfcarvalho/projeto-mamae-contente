@@ -85,6 +85,13 @@ android {
     }
 }
 
+kapt {
+    correctErrorTypes = true
+    arguments {
+        arg("room.schemaLocation", "$projectDir/schemas")
+    }
+}
+
 dependencies {
 
     implementation(libs.androidx.core.ktx)
@@ -127,6 +134,17 @@ dependencies {
 
     // Auth
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+
+    // Room (Offline-First PDV Cache + Outbox)
+    val roomVersion = "2.6.1"
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    kapt("androidx.room:room-compiler:$roomVersion")
+
+    // WorkManager + Hilt-Work (Auto Sync)
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("androidx.hilt:hilt-work:1.2.0")
+    kapt("androidx.hilt:hilt-compiler:1.2.0")
 }
 
 tasks.register<JacocoReport>("jacocoTestDevDebugUnitTestReport") {
@@ -147,6 +165,7 @@ tasks.register<JacocoReport>("jacocoTestDevDebugUnitTestReport") {
         "**/*_Factory.*",
         "**/*_MembersInjector.*",
         "**/*Hilt*.*",
+        "**/*_Impl*.*",
         "**/Dagger*.*",
         "**/hilt_aggregated_deps/**",
         "**/*ComposableSingletons*.*",

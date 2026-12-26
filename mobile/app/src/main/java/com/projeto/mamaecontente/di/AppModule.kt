@@ -1,6 +1,14 @@
 package com.projeto.mamaecontente.di
 
+import android.content.Context
+import androidx.room.Room
+import com.google.gson.Gson
 import com.projeto.mamaecontente.BuildConfig
+import com.projeto.mamaecontente.data.local.AppDatabase
+import com.projeto.mamaecontente.data.local.ArtesanatoCacheDao
+import com.projeto.mamaecontente.data.local.LocalTransactionRunner
+import com.projeto.mamaecontente.data.local.PendingVendaDao
+import com.projeto.mamaecontente.data.local.RoomLocalTransactionRunner
 import com.projeto.mamaecontente.data.remote.AdminApiService
 import com.projeto.mamaecontente.data.remote.ArtesanatoApiService
 import com.projeto.mamaecontente.data.remote.CaixaApiService
@@ -12,9 +20,12 @@ import com.projeto.mamaecontente.data.remote.GestanteApiService
 import com.projeto.mamaecontente.data.remote.KitApiService
 import com.projeto.mamaecontente.data.remote.UploadApiService
 import com.projeto.mamaecontente.data.repository.*
+import com.projeto.mamaecontente.data.sync.SyncScheduler
+import com.projeto.mamaecontente.data.sync.WorkManagerSyncScheduler
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import com.projeto.mamaecontente.network.AuthInterceptor
 import okhttp3.OkHttpClient
@@ -36,11 +47,11 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit {
+    fun provideRetrofit(okHttpClient: OkHttpClient, gson: Gson): Retrofit {
         return Retrofit.Builder()
             .baseUrl(BuildConfig.BASE_URL)
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
     }
 
@@ -86,8 +97,51 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideArtesanatoRepository(apiService: ArtesanatoApiService): ArtesanatoRepository {
-        return ArtesanatoRepositoryImpl(apiService)
+    fun provideGson(): Gson = Gson()
+
+    @Provides
+    @Singleton
+    fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
+        return Room.databaseBuilder(context, AppDatabase::class.java, "mamae_contente_local.db")
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideLocalTransactionRunner(database: AppDatabase): LocalTransactionRunner =
+        RoomLocalTransactionRunner(database)
+
+    @Provides
+    fun provideArtesanatoCacheDao(database: AppDatabase): ArtesanatoCacheDao = database.artesanatoCacheDao()
+
+    @Provides
+    fun providePendingVendaDao(database: AppDatabase): PendingVendaDao = database.pendingVendaDao()
+
+    @Provides
+    @Singleton
+    fun provideSyncScheduler(impl: WorkManagerSyncScheduler): SyncScheduler = impl
+
+    @Provides
+    @Singleton
+    fun provideOfflineVendaRepository(
+        pendingVendaDao: PendingVendaDao,
+        artesanatoCacheDao: ArtesanatoCacheDao,
+        transactionRunner: LocalTransactionRunner,
+        syncScheduler: SyncScheduler,
+        gson: Gson
+    ): OfflineVendaRepository = OfflineVendaRepositoryImpl(
+        pendingVendaDao, artesanatoCacheDao, transactionRunner, syncScheduler, gson
+    )
+
+    @Provides
+    @Singleton
+    fun provideArtesanatoRepository(
+        apiService: ArtesanatoApiService,
+        cacheDao: ArtesanatoCacheDao,
+        pendingVendaDao: PendingVendaDao,
+        gson: Gson
+    ): ArtesanatoRepository {
+        return ArtesanatoRepositoryImpl(apiService, cacheDao, pendingVendaDao, gson)
     }
 
     @Provides
@@ -104,8 +158,17 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideBazarRepository(apiService: EventoBazarApiService): BazarRepository {
-        return BazarRepositoryImpl(apiService)
+    fun provideBazarRepository(
+        apiService: EventoBazarApiService,
+        pendingVendaDao: PendingVendaDao,
+        artesanatoCacheDao: ArtesanatoCacheDao,
+        transactionRunner: LocalTransactionRunner,
+        syncScheduler: SyncScheduler,
+        gson: Gson
+    ): BazarRepository {
+        return BazarRepositoryImpl(
+            apiService, pendingVendaDao, artesanatoCacheDao, transactionRunner, syncScheduler, gson
+        )
     }
 
     @Provides
