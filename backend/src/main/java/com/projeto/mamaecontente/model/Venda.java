@@ -47,6 +47,12 @@ public class Venda {
     @Column(name = "valor_pago")
     private BigDecimal valorPago;
 
+    @Column(name = "client_request_id", length = 36, unique = true)
+    private String clientRequestId;
+
+    @Column(name = "data_venda_cliente")
+    private LocalDateTime dataVendaCliente;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "evento_id")
     private EventoBazar evento;

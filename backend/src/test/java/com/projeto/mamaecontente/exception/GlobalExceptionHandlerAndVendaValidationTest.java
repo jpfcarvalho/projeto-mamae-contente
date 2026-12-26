@@ -99,4 +99,29 @@ class GlobalExceptionHandlerAndVendaValidationTest {
         );
         assertTrue(validator.validate(vendaValida).isEmpty());
     }
+
+    @Test
+    void shouldReturn409ConflictOnConflitoNegocioException() {
+        ConflitoNegocioException ex = new ConflitoNegocioException("Estoque insuficiente para o item: Bolsa");
+
+        ResponseEntity<Map<String, Object>> response = handler.handleConflitoNegocio(ex);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(409, response.getBody().get("status"));
+        assertEquals("Estoque insuficiente para o item: Bolsa", response.getBody().get("message"));
+    }
+
+    @Test
+    void shouldRejectClientRequestIdLongerThan36Chars() {
+        ItemVendaRequestDTO item = new ItemVendaRequestDTO(1L, "Bolsa", 1, BigDecimal.TEN);
+        VendaDTO venda = new VendaDTO(
+                null, null, null, null, FormaPagamento.PIX, "Maria",
+                StatusPagamento.PAGO, 1L, null, List.of(item),
+                "1234567890123456789012345678901234567", null
+        );
+
+        Set<ConstraintViolation<VendaDTO>> violations = validator.validate(venda);
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("clientRequestId")));
+    }
 }
