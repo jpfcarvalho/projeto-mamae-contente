@@ -125,3 +125,9 @@ Após homologação física no Galaxy S24+, foram alinhados todos os modais, lis
   * Estoque de Artesanato com `WarmFilterChip` + contadores: ![Estoque Paridade v2.0](./evidencias/22-v2-estoque-paridade.png)
   * Detalhes do Kit Enxoval e BottomSheet de Adição de Item: ![Detalhes do Kit](./evidencias/23-v2-kit-detalhes.png) ![Modal Adicionar Item](./evidencias/24-v2-kit-modal-item.png)
   * Encerrar Sessão (BottomSheet) e Novo Voluntário com Presets: ![Encerrar Sessão](./evidencias/25-v2-admin-logout-sheet.png) ![Novo Voluntário](./evidencias/26-v2-admin-novo-voluntario.png)
+
+### Homologação E2E Real Final & Automação Maestro (Fases 7 e 8 — Onda 8.1)
+
+* **Automação E2E (`mobile/.maestro/`):** 4/4 fluxos validados com `PASS (0)` em emulador (`Pixel_8_Pro_API_35`, `mockDebug`): `smoke-mock-flow.yaml`, `comercial-v2-flow.yaml`, `ong-v2-flow.yaml` e `admin-v2-flow.yaml`.
+* **Homologação Real (`usbDebug` em aparelho físico Android):** validada ponta a ponta contra **Oracle Free 23c + Keycloak 26 + Backend Spring Boot 3.4** reais via `adb reverse` (`8080` e `8081`), sem erros de negócio, SQL ou autenticação (observação operacional: configurar `CLOUDINARY_API_KEY` real no ambiente de produção para upload de imagens).
+* **Segurança & Qualidade (PR #24 e PR #25):** 100% dos 20 ViewModels cobertos por testes unitários JVM (`84,2%` de linhas no pacote `ui/viewmodel`), seleção explícita de Perfil de Acesso (sem pré-seleção automática de `ADMINISTRADORA`) e limite `MAX_DIGITS = 12` em todos os campos monetários.

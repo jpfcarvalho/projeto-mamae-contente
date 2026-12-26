@@ -1,8 +1,8 @@
 # Lista de Requisitos — Projeto Mamãe Contente
 
-**Versão:** 2.0  
+**Versão:** 2.1  
 **Status:** Ativo (Documento Vivo)  
-**Última Atualização:** 25/12/2026
+**Última Atualização:** 26/12/2026
 
 ## 1. Visão Geral
 O **Projeto Mamãe Contente** é um sistema fullstack (Backend Java 21 / Spring Boot 3.4 + Mobile Android Kotlin / Jetpack Compose) destinado à gestão operacional de uma ONG de apoio a gestantes e bebês, dividido em 3 contextos delimitados (**Comercial**, **ONG** e **Administração**).
@@ -15,17 +15,18 @@ O **Projeto Mamãe Contente** é um sistema fullstack (Backend Java 21 / Spring 
 | **RF002** | **Comercial** | CRUD completo de itens de **Artesanato** (nome, descrição, preço não negativo, quantidade em estoque e imagem no Cloudinary). | Alta | Implementado |
 | **RF003** | **Comercial** | Gestão de **Eventos de Bazar** (`AGENDADO`, `OCORRENDO`, `FINALIZADO`) com controle de ciclo de vida e histórico de vendas por evento. | Alta | Implementado |
 | **RF004** | **ONG** | CRUD completo de **Itens de Doação** (nome, categoria, tamanho `RN`/`P`/`M`/`G`/`ANO_1`/`NAO_SE_APLICA`, gênero `M`/`F`/`U`, quantidade em estoque e imagem). *Sem valor comercial.* | Alta | Implementado |
-| **RF005** | **ONG** | Filtrar o estoque de doações por categoria, tamanho e gênero diretamente na interface mobile, com busca integrada à paginação. | Média | Parcial (Fase 1/2) |
-| **RF006** | **ONG** | CRUD completo de **Gestantes beneficiárias** (nome, endereço, contato, data prevista do parto com seletor `dd/MM/yyyy`, observações) e visualização do histórico de kits recebidos. | Alta | Parcial (Fase 2) |
-| **RF007** | **ONG** | Criação e gestão de **Kits de Enxoval** vinculados a uma gestante, incluindo dados opcionais do bebê (`nomeBebe`, `dataNascimento`) e status (`MONTAGEM`, `ENTREGUE`). | Alta | Parcial (Fase 2) |
-| **RF008** | **ONG** | Adicionar/remover itens de doação em um Kit via seletor pesquisável com saldo visível, validando estoque disponível. | Alta | Parcial (Fase 2) |
-| **RF009** | **ONG** | Baixa automática de estoque de doações ao alocar itens no Kit, bloqueio de entrega de kit vazio e confirmação explícita de entrega irreversível. | Alta | Implementado (UX Fase 2) |
+| **RF005** | **ONG** | Filtrar o estoque de doações por categoria, tamanho e gênero diretamente na interface mobile, com busca integrada à paginação. | Média | Implementado |
+| **RF006** | **ONG** | CRUD completo de **Gestantes beneficiárias** (nome, endereço, contato, data prevista do parto com seletor `dd/MM/yyyy`, observações) e visualização do histórico de kits recebidos. | Alta | Implementado |
+| **RF007** | **ONG** | Criação e gestão de **Kits de Enxoval** vinculados a uma gestante, incluindo dados opcionais do bebê (`nomeBebe`, `dataNascimento`) e status (`MONTAGEM`, `ENTREGUE`). | Alta | Implementado |
+| **RF008** | **ONG** | Adicionar/remover itens de doação em um Kit via seletor pesquisável com saldo visível, validando estoque disponível. | Alta | Implementado |
+| **RF009** | **ONG** | Baixa automática de estoque de doações ao alocar itens no Kit, bloqueio de entrega de kit vazio e confirmação explícita de entrega irreversível. | Alta | Implementado |
 | **RF010** | **Comercial** | **PDV (Bazar e Venda Avulsa):** carrinho com validação de estoque, edição de preço praticado (não negativo), seleção de forma de pagamento (`PIX`, `DINHEIRO`, `DEBITO`, `CREDITO`) e status (`PAGO`, `PENDENTE`/Fiado). | Alta | Implementado |
 | **RF011** | **Comercial** | **Gestão de Fiados:** listagem de vendas pendentes, quitação total ou parcial (`valorPago`) e estorno/exclusão com reposição de estoque. | Alta | Implementado |
 | **RF012** | **Comercial** | **Caixa e Doações Financeiras:** registro de doações financeiras, dashboard consolidado (total geral, bazar, vendas avulsas, doações, por forma de pagamento, fiados pendentes) e extrato de movimentações. | Alta | Implementado |
 | **RF013** | **Administração** | Gestão de usuários (criar, editar, excluir, redefinir senha) e atribuição granular de permissões por grupo via Keycloak Admin API. | Alta | Implementado |
-| **RF014** | **Dashboard** | Tela inicial por módulo com atalhos rápidos, indicadores de pendências e alertas de estoque baixo. | Média | Implementado (Evolução Fase 1) |
-| **RF015** | **Comercial (Offline)** | **PDV Offline-First com Sincronização Automática:** permitir registrar vendas no bazar sem conectividade de rede (persistência local + Outbox), garantindo idempotência (`client_request_id`), controle de concorrência de estoque e sincronização automática ao reconectar sem perda nem duplicação de vendas. | Alta | Planejado (Fase 3) |
+| **RF014** | **Dashboard** | Tela inicial por módulo com atalhos rápidos, indicadores de pendências e alertas de estoque baixo. | Média | Implementado |
+| **RF015** | **Comercial (Offline)** | **PDV Offline-First com Sincronização Automática:** permitir registrar vendas no bazar sem conectividade de rede (persistência local + Outbox), garantindo idempotência (`client_request_id`), controle de concorrência de estoque e sincronização automática ao reconectar sem perda nem duplicação de vendas. | Alta | Implementado |
+| **RF016** | **Administração** | **Governança, Presets e Auditoria (`_aud`):** painel administrativo consolidado, gestão de sessões ativas com revogação imediata, catálogo de Perfis de Acesso (Presets) com princípio do menor privilégio e trilha de auditoria automática em banco Oracle via Hibernate Envers (`_aud`) + `ADMIN_AUDIT_EVENT`. | Alta | Implementado |
 
 ## 3. Requisitos Não Funcionais (RNF)
 
