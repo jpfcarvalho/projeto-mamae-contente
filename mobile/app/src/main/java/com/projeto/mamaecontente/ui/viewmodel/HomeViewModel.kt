@@ -11,11 +11,11 @@ import com.projeto.mamaecontente.domain.model.CaixaConsolidado
 import com.projeto.mamaecontente.domain.model.FiadoItem
 import com.projeto.mamaecontente.network.NetworkMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -56,6 +56,8 @@ class HomeViewModel @Inject constructor(
 
     val isOnline: StateFlow<Boolean> = networkMonitor.isOnline
 
+    private var loadJob: Job? = null
+
     val pendingSummary: StateFlow<PendingSummary> = offlineVendaRepository
         .observePendingVendas()
         .map { list ->
@@ -72,22 +74,24 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             networkMonitor.isOnline
                 .drop(1)
-                .distinctUntilChanged()
                 .collect { online ->
                     if (online) {
                         val hasPending = offlineVendaRepository.observePendingVendas().first()
                             .any { it.status == PendingVendaStatus.PENDENTE }
                         if (_uiState.value is HomeUiState.Error || hasPending) {
-                            carregarDados()
+                            carregarDados(silent = _uiState.value is HomeUiState.Success)
                         }
                     }
                 }
         }
     }
 
-    fun carregarDados() {
-        viewModelScope.launch {
-            _uiState.value = HomeUiState.Loading
+    fun carregarDados(silent: Boolean = false) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            if (!silent || _uiState.value !is HomeUiState.Success) {
+                _uiState.value = HomeUiState.Loading
+            }
 
             val consolidadoResult = caixaRepository.getConsolidado()
             val fiadosResult = caixaRepository.getFiados()

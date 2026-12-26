@@ -89,7 +89,7 @@ fun BottomNavBar(
         items.forEach { item ->
             val selected = isBottomNavItemSelected(currentRoute, item)
             NavigationBarItem(
-                icon = { Icon(item.icon, contentDescription = item.label) },
+                icon = { Icon(item.icon, contentDescription = null) },
                 label = { Text(item.label) },
                 selected = selected,
                 colors = NavigationBarItemDefaults.colors(

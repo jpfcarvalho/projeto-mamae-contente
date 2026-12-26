@@ -118,8 +118,10 @@ fun DoacaoFinanceiraListScreen(
             }
 
             var lastDoacoes by remember { mutableStateOf<List<DoacaoFinanceira>>(emptyList()) }
-            if (uiState is DoacaoFinanceiraListUiState.Success) {
-                lastDoacoes = (uiState as DoacaoFinanceiraListUiState.Success).doacoes
+            LaunchedEffect(uiState) {
+                if (uiState is DoacaoFinanceiraListUiState.Success) {
+                    lastDoacoes = (uiState as DoacaoFinanceiraListUiState.Success).doacoes
+                }
             }
 
             val filteredDoacoes = remember(lastDoacoes, debouncedQuery, selectedForma) {

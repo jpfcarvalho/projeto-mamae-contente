@@ -206,7 +206,7 @@ fun FiadoListScreen(
                                         onClick = { viewModel.carregarVenda(fiado.vendaId) },
                                         onQuitarClick = {
                                             quitarFiadoItem = fiado
-                                            quitarValorText = (fiado.valorOriginal * 100).toLong().toString()
+                                            quitarValorText = Math.round(fiado.valorOriginal * 100.0).toString()
                                             quitarForma = FormaPagamento.PIX
                                             showQuitarDialog = true
                                         },
@@ -283,7 +283,7 @@ fun FiadoListScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 44.dp)
+                                .heightIn(min = 48.dp)
                                 .clickable { quitarForma = forma },
                             verticalAlignment = Alignment.CenterVertically
                         ) {

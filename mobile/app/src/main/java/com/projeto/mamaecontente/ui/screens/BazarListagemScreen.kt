@@ -164,8 +164,10 @@ fun BazarListagemScreen(
             }
 
             var lastEventos by remember { mutableStateOf<List<EventoBazar>>(emptyList()) }
-            if (uiState is BazarUiState.Success) {
-                lastEventos = (uiState as BazarUiState.Success).eventos
+            LaunchedEffect(uiState) {
+                if (uiState is BazarUiState.Success) {
+                    lastEventos = (uiState as BazarUiState.Success).eventos
+                }
             }
 
             val filteredEventos = remember(lastEventos, debouncedQuery, selectedStatus) {

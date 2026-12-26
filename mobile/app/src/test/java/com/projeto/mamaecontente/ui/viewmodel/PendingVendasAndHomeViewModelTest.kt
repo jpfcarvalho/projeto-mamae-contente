@@ -149,6 +149,52 @@ class PendingVendasAndHomeViewModelTest {
         assertEquals(1, offlineRepo.manualSyncCalls)
     }
 
+    @Test
+    fun `HomeViewModel em Success sem pendentes nao recarrega ao reconectar, mas recarrega se houver pendentes`() = runTest(testDispatcher) {
+        val networkMonitorEmpty = FakeNetworkMonitor(initialOnline = true)
+        val caixaRepoEmpty = CountingCaixaRepo()
+        val offlineEmpty = FakeOfflineVendaRepo(emptyList())
+        val vmEmpty = HomeViewModel(caixaRepoEmpty, FakeArtesanatoRepo(), FakeBazarRepo(), offlineEmpty, networkMonitorEmpty)
+
+        vmEmpty.carregarDados()
+        advanceUntilIdle()
+        assertEquals(1, caixaRepoEmpty.calls)
+
+        networkMonitorEmpty.setOnline(false)
+        advanceUntilIdle()
+        networkMonitorEmpty.setOnline(true)
+        advanceUntilIdle()
+        assertEquals(1, caixaRepoEmpty.calls)
+
+        val networkMonitorPend = FakeNetworkMonitor(initialOnline = true)
+        val caixaRepoPend = CountingCaixaRepo()
+        val offlinePend = FakeOfflineVendaRepo(
+            listOf(PendingVendaEntity("uuid-2", 1L, "{}", 20.0, null, "PIX", PendingVendaStatus.PENDENTE))
+        )
+        val vmPend = HomeViewModel(caixaRepoPend, FakeArtesanatoRepo(), FakeBazarRepo(), offlinePend, networkMonitorPend)
+
+        vmPend.carregarDados()
+        advanceUntilIdle()
+        assertEquals(1, caixaRepoPend.calls)
+
+        networkMonitorPend.setOnline(false)
+        advanceUntilIdle()
+        networkMonitorPend.setOnline(true)
+        advanceUntilIdle()
+        assertEquals(2, caixaRepoPend.calls)
+        assertEquals(2, offlinePend.manualSyncCalls)
+    }
+
+    private class CountingCaixaRepo : CaixaRepository {
+        var calls = 0
+        override suspend fun getConsolidado(): Result<CaixaConsolidado> {
+            calls++
+            return Result.success(CaixaConsolidado(100.0, 50.0, 20.0, 170.0, 100.0, 70.0, 0.0, 0.0, 0.0, 0))
+        }
+        override suspend fun getFiados(): Result<List<FiadoItem>> = Result.success(emptyList())
+        override suspend fun getExtrato(): Result<List<ExtratoItem>> = Result.success(emptyList())
+    }
+
     private class FakeNetworkMonitor(initialOnline: Boolean) : NetworkMonitor {
         private val flow = MutableStateFlow(initialOnline)
         override val isOnline: StateFlow<Boolean> = flow.asStateFlow()
