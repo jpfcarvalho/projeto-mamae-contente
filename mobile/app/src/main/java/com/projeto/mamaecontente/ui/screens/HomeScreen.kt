@@ -21,12 +21,15 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.VolunteerActivism
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -59,6 +63,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val pendingSummary by viewModel.pendingSummary.collectAsState()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -138,13 +143,47 @@ fun HomeScreen(
                     }
 
                     // Section: Alerts
-                    if (data.fiados.isNotEmpty() || data.estoqueBaixoCount > 0) {
+                    if (pendingSummary.totalCount > 0 || data.fiados.isNotEmpty() || data.estoqueBaixoCount > 0) {
                         Text(
                             "Alertas",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
                         )
+
+                        if (pendingSummary.conflictCount > 0) {
+                            val confMsg = if (pendingSummary.conflictCount == 1) {
+                                "1 venda offline com conflito — revise na fila"
+                            } else {
+                                "${pendingSummary.conflictCount} vendas offline com conflito — revise na fila"
+                            }
+                            AlertCard(
+                                icon = Icons.Default.Warning,
+                                title = "Conflito na Sincronização",
+                                message = confMsg,
+                                backgroundColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                actionLabel = "Revisar",
+                                onAction = { navController.navigate(Screen.VendasPendentes.route) }
+                            )
+                        }
+
+                        if (pendingSummary.syncableCount > 0) {
+                            val pendMsg = if (pendingSummary.syncableCount == 1) {
+                                "1 venda aguardando sincronização"
+                            } else {
+                                "${pendingSummary.syncableCount} vendas aguardando sincronização"
+                            }
+                            AlertCard(
+                                icon = Icons.Default.Sync,
+                                title = "Vendas Offline",
+                                message = pendMsg,
+                                backgroundColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                actionLabel = "Ver Fila",
+                                onAction = { navController.navigate(Screen.VendasPendentes.route) }
+                            )
+                        }
 
                         if (data.fiados.isNotEmpty()) {
                             val totalFiado = data.fiados.sumOf { it.valorOriginal }
@@ -216,7 +255,43 @@ fun HomeScreen(
             }
             is HomeUiState.Error -> {
                 Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    Text(state.message, color = MaterialTheme.colorScheme.error)
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = if (state.isOffline) "Sem conexão com o servidor" else "Não foi possível carregar os dados",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = if (state.isOffline) {
+                                "Você ainda pode registrar vendas offline usando o catálogo salvo neste aparelho."
+                            } else {
+                                state.message
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (state.isOffline) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center
+                        )
+                        Button(
+                            onClick = { navController.navigate(Screen.VendaAvulsa.route) },
+                            modifier = Modifier.fillMaxWidth().height(50.dp)
+                        ) {
+                            Text("Venda Rápida (Offline)")
+                        }
+                        OutlinedButton(
+                            onClick = { navController.navigate(Screen.VendasPendentes.route) },
+                            modifier = Modifier.fillMaxWidth().height(50.dp)
+                        ) {
+                            Text("Vendas Pendentes (${pendingSummary.totalCount})")
+                        }
+                        TextButton(onClick = { viewModel.carregarDados() }) {
+                            Text("Tentar novamente")
+                        }
+                    }
                 }
             }
         }

@@ -89,6 +89,26 @@ class VendaViewModelTest {
         assertEquals(10L, bazarRepo.lastEventoId)
     }
 
+    @Test
+    fun `finalizarVenda e finalizarVendaAvulsa emitem SuccessOffline quando id retornado eh nulo`() = runTest(testDispatcher) {
+        val item = ArtesanatoItem(1L, "Tapete", "Desc", 40.0, 3, null)
+        val offlineBazarRepo = FakeBazarRepo(offlineMode = true)
+        val viewModel = VendaViewModel(offlineBazarRepo, FakeArtesanatoRepo(listOf(item)))
+
+        viewModel.carregarEstoque()
+        advanceUntilIdle()
+        viewModel.adicionarAoCarrinho(item)
+        viewModel.finalizarVenda(10L, FormaPagamento.PIX, "Maria", StatusPagamento.PAGO)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is VendaUiState.SuccessOffline)
+
+        viewModel.resetState()
+        viewModel.adicionarAoCarrinho(item)
+        viewModel.finalizarVendaAvulsa(FormaPagamento.DINHEIRO, null, StatusPagamento.PAGO)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is VendaUiState.SuccessOffline)
+    }
+
     private class FakeArtesanatoRepo(private val itens: List<ArtesanatoItem>) : ArtesanatoRepository {
         override suspend fun getArtesanatos(): Result<List<ArtesanatoItem>> = Result.success(itens)
         override suspend fun getArtesanatoById(id: Long): Result<ArtesanatoItem> = Result.failure(UnsupportedOperationException())
@@ -97,7 +117,7 @@ class VendaViewModelTest {
         override suspend fun deleteArtesanato(id: Long): Result<Unit> = Result.success(Unit)
     }
 
-    private class FakeBazarRepo : BazarRepository {
+    private class FakeBazarRepo(private val offlineMode: Boolean = false) : BazarRepository {
         var lastEventoId: Long? = null
         override suspend fun getEventos(): Result<List<EventoBazar>> = Result.success(emptyList())
         override suspend fun getEventoById(id: Long): Result<EventoBazar> = Result.failure(UnsupportedOperationException())
@@ -107,9 +127,10 @@ class VendaViewModelTest {
         override suspend fun getVendasEvento(eventoId: Long): Result<List<Venda>> = Result.success(emptyList())
         override suspend fun realizarVenda(eventoId: Long, venda: Venda): Result<Venda> {
             lastEventoId = eventoId
-            return Result.success(venda.copy(id = 1L))
+            return Result.success(venda.copy(id = if (offlineMode) null else 1L))
         }
-        override suspend fun realizarVendaAvulsa(venda: Venda): Result<Venda> = Result.success(venda.copy(id = 2L))
+        override suspend fun realizarVendaAvulsa(venda: Venda): Result<Venda> =
+            Result.success(venda.copy(id = if (offlineMode) null else 2L))
         override suspend fun updateStatusPagamento(
             eventoId: Long, vendaId: Long, status: StatusPagamento, formaPagamento: FormaPagamento?
         ): Result<Venda> = Result.failure(UnsupportedOperationException())

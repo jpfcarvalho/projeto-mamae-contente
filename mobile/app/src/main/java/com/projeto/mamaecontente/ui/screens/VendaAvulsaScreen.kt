@@ -89,13 +89,18 @@ fun VendaAvulsaScreen(
     }
 
     LaunchedEffect(uiState) {
-        when (uiState) {
+        when (val state = uiState) {
             is VendaUiState.Success -> {
                 navController.popBackStack()
                 viewModel.resetState()
             }
+            is VendaUiState.SuccessOffline -> {
+                snackbarHostState.showSnackbar(state.message)
+                viewModel.resetState()
+                navController.popBackStack()
+            }
             is VendaUiState.Error -> {
-                snackbarHostState.showSnackbar((uiState as VendaUiState.Error).message)
+                snackbarHostState.showSnackbar(state.message)
                 viewModel.resetState()
             }
             else -> {}
