@@ -2,6 +2,17 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
+
+# Android signing keys (never commit!)
+keystore.properties
+mobile/keystore.properties
+*.jks
+*.keystore
+
+# TLS / Certbot material
+nginx/certs/
+nginx/certbot/
 
 # IDE / OS
 .DS_Store

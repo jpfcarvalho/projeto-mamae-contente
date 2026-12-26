@@ -1,21 +1,46 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# ==============================================================================
+# Regras R8 / ProGuard — Projeto Mamãe Contente (v2.0.0)
+# ==============================================================================
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserva nomes de arquivo e números de linha em stacktraces de crash
+-keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# ------------------------------------------------------------------------------
+# Modelos de Domínio e DTOs (Gson / Retrofit / Room)
+# ------------------------------------------------------------------------------
+-keep class com.projeto.mamaecontente.domain.model.** { *; }
+-keep class com.projeto.mamaecontente.data.remote.** { *; }
+-keep class com.projeto.mamaecontente.data.local.entity.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Gson TypeToken e campos serializados
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-keepclassmembers,allowobfuscation class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+
+# ------------------------------------------------------------------------------
+# Retrofit & OkHttp
+# ------------------------------------------------------------------------------
+-keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations
+-keep,allowobfuscation,allowshrinking interface retrofit2.Call
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
+
+# ------------------------------------------------------------------------------
+# Hilt / Dagger / WorkManager
+# ------------------------------------------------------------------------------
+-keep class * extends androidx.work.Worker
+-keep class * extends androidx.work.CoroutineWorker
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters, ...);
+}
+
+# ------------------------------------------------------------------------------
+# Security Crypto / Tink (EncryptedSharedPreferences)
+# ------------------------------------------------------------------------------
+-dontwarn com.google.crypto.tink.**
+-dontwarn javax.annotation.**
