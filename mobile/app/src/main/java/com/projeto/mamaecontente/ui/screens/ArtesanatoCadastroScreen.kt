@@ -191,7 +191,11 @@ fun ArtesanatoCadastroScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(132.dp)
-                    .clickable {
+                    .clickable(
+                        enabled = uiState !is ArtesanatoUiState.Loading,
+                        role = androidx.compose.ui.semantics.Role.Button,
+                        onClickLabel = if (currentPhoto != null) "Alterar foto do artesanato" else "Adicionar foto do artesanato"
+                    ) {
                         photoPickerLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
@@ -234,10 +238,12 @@ fun ArtesanatoCadastroScreen(
                 }
             }
 
+            val isLoading = uiState is ArtesanatoUiState.Loading
             WarmLabeledTextField(
                 label = "Nome do artesanato *",
                 value = nome,
                 onValueChange = { nome = it },
+                enabled = !isLoading,
                 placeholder = "Ex: Manta de Tricô Bebê"
             )
 
@@ -245,6 +251,7 @@ fun ArtesanatoCadastroScreen(
                 label = "Descrição *",
                 value = categoria,
                 onValueChange = { categoria = it },
+                enabled = !isLoading,
                 placeholder = "Ex: Lã antialérgica bege • 90x90cm",
                 singleLine = false
             )
@@ -253,7 +260,8 @@ fun ArtesanatoCadastroScreen(
                 WarmLabeledTextField(
                     label = "Preço unitário (R$) *",
                     value = preco,
-                    onValueChange = { preco = it.filter { char -> char.isDigit() } },
+                    onValueChange = { preco = it.filter { char -> char.isDigit() }.take(CurrencyVisualTransformation.MAX_DIGITS) },
+                    enabled = !isLoading,
                     modifier = Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     visualTransformation = CurrencyVisualTransformation()
@@ -262,6 +270,7 @@ fun ArtesanatoCadastroScreen(
                     label = "Quantidade inicial *",
                     value = quantidade,
                     onValueChange = { quantidade = it.filter { char -> char.isDigit() } },
+                    enabled = !isLoading,
                     modifier = Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )

@@ -32,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,13 +65,13 @@ fun AdminUserFormScreen(
     userId: String? = null,
     viewModel: AdminUserFormViewModel = hiltViewModel()
 ) {
-    var nome by remember { mutableStateOf("") }
-    var sobrenome by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var username by remember { mutableStateOf("") }
+    var nome by rememberSaveable { mutableStateOf("") }
+    var sobrenome by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var username by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
-    var selectedPresetKey by remember { mutableStateOf<String?>(null) }
+    var selectedPresetKey by rememberSaveable { mutableStateOf<String?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var emailError by remember { mutableStateOf(false) }
     var passwordError by remember { mutableStateOf(false) }
@@ -80,15 +81,11 @@ fun AdminUserFormScreen(
     val uiState by viewModel.uiState.collectAsState()
     val presets by viewModel.presets.collectAsState()
     val presetsError by viewModel.presetsError.collectAsState()
+    val hasPendingCreatedUser by viewModel.hasPendingCreatedUser.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val isEditing = userId != null
     val isSaving = uiState is AdminUserFormUiState.Saving
-
-    LaunchedEffect(presets) {
-        if (!isEditing && selectedPresetKey == null && presets.isNotEmpty()) {
-            selectedPresetKey = presets.first().code
-        }
-    }
+    val inputsEditable = !isSaving && !hasPendingCreatedUser
 
     LaunchedEffect(userId) {
         if (userId != null) viewModel.loadUser(userId)
@@ -106,10 +103,12 @@ fun AdminUserFormScreen(
         }
     }
 
+    val selectedPreset = presets.firstOrNull { it.code == selectedPresetKey }
     val isFormValid = nome.isNotBlank() &&
         email.isNotBlank() &&
         email.matches(EMAIL_REGEX) &&
-        (isEditing || (username.isNotBlank() && password.isNotBlank() && password == confirmPassword && selectedPresetKey != null))
+        (isEditing || (username.isNotBlank() && password.isNotBlank() && password == confirmPassword && selectedPreset != null))
+    val canSubmit = if (hasPendingCreatedUser) selectedPreset != null else isFormValid
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -122,10 +121,14 @@ fun AdminUserFormScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             WarmBottomActionBar(
-                text = if (isEditing) "Salvar Alterações" else "Criar Voluntário",
-                enabled = isFormValid && uiState !is AdminUserFormUiState.Saving,
+                text = when {
+                    isEditing -> "Salvar Alterações"
+                    hasPendingCreatedUser -> "Reaplicar Perfil de Acesso"
+                    else -> "Criar Voluntário"
+                },
+                enabled = canSubmit && !isSaving,
                 onClick = {
-                    val presetRoles = presets.firstOrNull { it.code == selectedPresetKey }?.roles.orEmpty()
+                    val presetRoles = selectedPreset?.roles.orEmpty()
                     viewModel.saveUser(
                         nome = nome.trim(),
                         sobrenome = sobrenome.trim(),
@@ -147,13 +150,28 @@ fun AdminUserFormScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            if (hasPendingCreatedUser) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = PrimaryContainerWarm,
+                    border = BorderStroke(1.dp, BrownPrimary),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "A conta já foi criada. Selecione o perfil de acesso abaixo e toque em \"Reaplicar Perfil de Acesso\" para concluir.",
+                        fontSize = 12.sp,
+                        color = TextPrimary,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 WarmLabeledTextField(
                     label = "Nome *",
                     value = nome,
                     onValueChange = { nome = it },
                     placeholder = "Ex: Beatriz",
-                    enabled = !isSaving,
+                    enabled = inputsEditable,
                     modifier = Modifier.weight(1f)
                 )
                 WarmLabeledTextField(
@@ -161,7 +179,7 @@ fun AdminUserFormScreen(
                     value = sobrenome,
                     onValueChange = { sobrenome = it },
                     placeholder = "Ex: Almeida",
-                    enabled = !isSaving,
+                    enabled = inputsEditable,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -174,7 +192,7 @@ fun AdminUserFormScreen(
                     emailError = it.isNotBlank() && !it.matches(EMAIL_REGEX)
                 },
                 placeholder = "beatriz@mamaecontente.org",
-                enabled = !isSaving,
+                enabled = inputsEditable,
                 isError = emailError,
                 errorMessage = if (emailError) "E-mail inválido" else null
             )
@@ -185,7 +203,7 @@ fun AdminUserFormScreen(
                     value = username,
                     onValueChange = { username = it },
                     placeholder = "beatriz.almeida",
-                    enabled = !isSaving
+                    enabled = inputsEditable
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -197,7 +215,7 @@ fun AdminUserFormScreen(
                             passwordError = it.isNotBlank() && confirmPassword.isNotBlank() && it != confirmPassword
                             confirmPasswordError = confirmPassword.isNotBlank() && it != confirmPassword
                         },
-                        enabled = !isSaving,
+                        enabled = inputsEditable,
                         visualTransformation = PasswordVisualTransformation(),
                         isError = passwordError,
                         errorMessage = if (passwordError) "Senhas não conferem" else null,
@@ -211,7 +229,7 @@ fun AdminUserFormScreen(
                             confirmPasswordError = it.isNotBlank() && password != it
                             passwordError = password.isNotBlank() && password != it
                         },
-                        enabled = !isSaving,
+                        enabled = inputsEditable,
                         visualTransformation = PasswordVisualTransformation(),
                         isError = confirmPasswordError,
                         errorMessage = if (confirmPasswordError) "Senhas não conferem" else null,

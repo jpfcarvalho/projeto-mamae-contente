@@ -184,6 +184,7 @@ fun GestanteFormScreen(
                 label = "Nome completo *",
                 value = nome,
                 onValueChange = { if (!isSaving) nome = it },
+                enabled = !isSaving,
                 placeholder = "Ex: Camila Oliveira"
             )
 
@@ -191,6 +192,7 @@ fun GestanteFormScreen(
                 label = "Telefone / WhatsApp",
                 value = contato,
                 onValueChange = { if (!isSaving) contato = it },
+                enabled = !isSaving,
                 placeholder = "Ex: (11) 99123-0044"
             )
 
@@ -221,6 +223,7 @@ fun GestanteFormScreen(
                 label = "Endereço",
                 value = endereco,
                 onValueChange = { if (!isSaving) endereco = it },
+                enabled = !isSaving,
                 placeholder = "Ex: Bairro Centro",
                 singleLine = false
             )
@@ -229,6 +232,7 @@ fun GestanteFormScreen(
                 label = "Observações",
                 value = observacoes,
                 onValueChange = { if (!isSaving) observacoes = it },
+                enabled = !isSaving,
                 placeholder = "Ex: Pré-natal ativo",
                 singleLine = false
             )

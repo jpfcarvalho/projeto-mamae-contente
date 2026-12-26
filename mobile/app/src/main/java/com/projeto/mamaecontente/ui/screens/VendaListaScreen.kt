@@ -278,8 +278,11 @@ private fun VendaRecenteCard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = TextPrimary,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = FormatUtils.formatarMoeda(venda.valorPago ?: venda.valorTotal ?: 0.0),
                     fontWeight = FontWeight.ExtraBold,

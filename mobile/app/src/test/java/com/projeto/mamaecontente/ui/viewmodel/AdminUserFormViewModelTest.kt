@@ -130,6 +130,7 @@ class AdminUserFormViewModelTest {
         )
         val viewModel = AdminUserFormViewModel(fakeRepo)
         advanceUntilIdle()
+        assertFalse(viewModel.hasPendingCreatedUser.value)
 
         var successCalled = false
         viewModel.saveUser(
@@ -143,12 +144,28 @@ class AdminUserFormViewModelTest {
         advanceUntilIdle()
 
         assertFalse(successCalled)
+        assertTrue(viewModel.hasPendingCreatedUser.value)
         assertEquals(1, fakeRepo.createUserCalls)
         val errorState = viewModel.uiState.value
         assertTrue(errorState is AdminUserFormUiState.Error)
         assertTrue((errorState as AdminUserFormUiState.Error).message.contains("Conta criada"))
 
-        // Retry deve reutilizar o ID já criado sem chamar createUser novamente
+        // Segundo retry ainda falhando deve manter hasPendingCreatedUser = true sem duplicar createUser
+        viewModel.saveUser(
+            nome = "Carla",
+            sobrenome = "Dias",
+            email = "carla@ong.org",
+            username = "carla",
+            password = "Senha@123",
+            presetRoles = listOf("ONG")
+        ) { successCalled = true }
+        advanceUntilIdle()
+
+        assertFalse(successCalled)
+        assertTrue(viewModel.hasPendingCreatedUser.value)
+        assertEquals(1, fakeRepo.createUserCalls)
+
+        // Retry bem-sucedido deve reutilizar o ID já criado e limpar hasPendingCreatedUser
         fakeRepo.assignRolesResult = Result.success(Unit)
         viewModel.saveUser(
             nome = "Carla",
@@ -161,6 +178,7 @@ class AdminUserFormViewModelTest {
         advanceUntilIdle()
 
         assertTrue(successCalled)
+        assertFalse(viewModel.hasPendingCreatedUser.value)
         assertEquals(1, fakeRepo.createUserCalls)
         assertEquals("new-99", fakeRepo.lastAssignedUserId)
         assertEquals(listOf("ONG"), fakeRepo.lastAssignedRoles)

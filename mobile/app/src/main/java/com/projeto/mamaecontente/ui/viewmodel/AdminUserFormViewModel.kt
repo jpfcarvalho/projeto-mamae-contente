@@ -36,6 +36,9 @@ class AdminUserFormViewModel @Inject constructor(
     private val _presetsError = MutableStateFlow<String?>(null)
     val presetsError: StateFlow<String?> = _presetsError.asStateFlow()
 
+    private val _hasPendingCreatedUser = MutableStateFlow(false)
+    val hasPendingCreatedUser: StateFlow<Boolean> = _hasPendingCreatedUser.asStateFlow()
+
     private var currentUserId: String? = null
     private var pendingCreatedUserId: String? = null
 
@@ -84,6 +87,7 @@ class AdminUserFormViewModel @Inject constructor(
         presetRoles: List<String> = emptyList(),
         onSuccess: () -> Unit
     ) {
+        if (_uiState.value is AdminUserFormUiState.Saving) return
         viewModelScope.launch {
             _uiState.value = AdminUserFormUiState.Saving
             val userId = currentUserId
@@ -96,11 +100,13 @@ class AdminUserFormViewModel @Inject constructor(
                 if (alreadyCreatedId != null) {
                     if (presetRoles.isEmpty()) {
                         pendingCreatedUserId = null
+                        _hasPendingCreatedUser.value = false
                         onSuccess()
                     } else {
                         repository.assignRoles(alreadyCreatedId, presetRoles)
                             .onSuccess {
                                 pendingCreatedUserId = null
+                                _hasPendingCreatedUser.value = false
                                 onSuccess()
                             }
                             .onFailure { e ->
@@ -119,6 +125,7 @@ class AdminUserFormViewModel @Inject constructor(
                                 .onSuccess { onSuccess() }
                                 .onFailure { e ->
                                     pendingCreatedUserId = created.id
+                                    _hasPendingCreatedUser.value = true
                                     _uiState.value = AdminUserFormUiState.Error(
                                         "Conta criada, mas falhou ao aplicar o perfil de acesso (${e.message ?: "erro"}). Tente novamente ou ajuste em Permissões."
                                     )

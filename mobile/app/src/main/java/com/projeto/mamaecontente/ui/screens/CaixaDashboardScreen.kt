@@ -432,9 +432,9 @@ private fun DoacaoDialog(
     onDismiss: () -> Unit,
     onConfirm: (Double, FormaPagamento, String?) -> Unit
 ) {
-    var valorText by remember { mutableStateOf("") }
-    var selectedForma by remember { mutableStateOf(FormaPagamento.PIX) }
-    var nomeDoador by remember { mutableStateOf("") }
+    var valorText by rememberSaveable { mutableStateOf("") }
+    var selectedForma by rememberSaveable { mutableStateOf(FormaPagamento.PIX) }
+    var nomeDoador by rememberSaveable { mutableStateOf("") }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val valorDouble = (valorText.toDoubleOrNull() ?: 0.0) / 100.0
 
@@ -470,7 +470,7 @@ private fun DoacaoDialog(
             WarmLabeledTextField(
                 label = "Valor da doação (R$) *",
                 value = valorText,
-                onValueChange = { valorText = it.filter { c -> c.isDigit() } },
+                onValueChange = { valorText = it.filter { c -> c.isDigit() }.take(CurrencyVisualTransformation.MAX_DIGITS) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 visualTransformation = CurrencyVisualTransformation()
             )

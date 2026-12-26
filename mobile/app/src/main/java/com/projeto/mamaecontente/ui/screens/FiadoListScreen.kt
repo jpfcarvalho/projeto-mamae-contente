@@ -273,7 +273,7 @@ fun FiadoListScreen(
                     Text("Cliente: ${fiado.nomeCliente ?: "Não informado"}", fontWeight = FontWeight.Bold)
                     OutlinedTextField(
                         value = quitarValorText,
-                        onValueChange = { quitarValorText = it.filter { c -> c.isDigit() } },
+                        onValueChange = { quitarValorText = it.filter { c -> c.isDigit() }.take(CurrencyVisualTransformation.MAX_DIGITS) },
                         label = { Text("Valor recebido (com desconto/acréscimo)") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
@@ -341,8 +341,11 @@ private fun FiadoCard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = TextPrimary,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = FormatUtils.formatarMoeda(fiado.valorOriginal),
                     fontWeight = FontWeight.ExtraBold,
