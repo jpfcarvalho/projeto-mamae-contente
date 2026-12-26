@@ -1,7 +1,6 @@
 package com.projeto.mamaecontente.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
@@ -51,6 +52,7 @@ fun StatusPill(
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }
@@ -64,20 +66,21 @@ fun TopActionPill(
     modifier: Modifier = Modifier
 ) {
     Surface(
+        onClick = onClick,
         modifier = modifier
             .padding(end = 12.dp)
-            .clickable(onClick = onClick),
+            .minimumInteractiveComponentSize(),
         shape = RoundedCornerShape(999.dp),
         color = PrimaryContainerWarm
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = label,
+                contentDescription = null,
                 tint = TextPrimary,
                 modifier = Modifier.size(16.dp)
             )
@@ -98,6 +101,7 @@ fun WarmAlertCard(
     message: String,
     containerColor: Color,
     accentColor: Color,
+    actionColor: Color = accentColor,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -141,7 +145,7 @@ fun WarmAlertCard(
                 ) {
                     Text(
                         text = actionLabel,
-                        color = accentColor,
+                        color = actionColor,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp
                     )

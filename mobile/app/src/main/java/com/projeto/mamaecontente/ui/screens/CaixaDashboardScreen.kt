@@ -24,9 +24,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -59,6 +58,7 @@ import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.TopActionPill
+import com.projeto.mamaecontente.ui.theme.OnWarningContainer
 import com.projeto.mamaecontente.ui.theme.TextPrimary
 import com.projeto.mamaecontente.ui.theme.WarmOutline
 import com.projeto.mamaecontente.ui.theme.WarningAmber
@@ -134,7 +134,7 @@ fun CaixaDashboardScreen(
                         .padding(padding)
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     TotalGeralCard(total = consolidado.totalGeral)
@@ -246,7 +246,7 @@ fun CaixaDashboardScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     "Fiados Pendentes",
                                     fontWeight = FontWeight.Bold,
@@ -259,11 +259,12 @@ fun CaixaDashboardScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 FormatUtils.formatarMoeda(consolidado.totalFiado),
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 20.sp,
-                                color = WarningAmber
+                                color = OnWarningContainer
                             )
                         }
                     }
@@ -292,7 +293,7 @@ fun CaixaDashboardScreen(
                                 extrato.forEachIndexed { index, item ->
                                     ExtratoRow(item)
                                     if (index < extrato.lastIndex) {
-                                        Divider(modifier = Modifier.padding(vertical = 4.dp))
+                                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                                     }
                                 }
                             }

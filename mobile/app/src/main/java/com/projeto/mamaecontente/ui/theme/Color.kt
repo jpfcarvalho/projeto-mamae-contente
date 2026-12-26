@@ -27,6 +27,7 @@ val SuccessContainer = Color(0xFFE8F5E9)
 
 val WarningAmber = Color(0xFFB26A00)
 val WarningContainer = Color(0xFFFFF4E0)
+val OnWarningContainer = Color(0xFF8A4F00)
 
 val ErrorTerracotta = Color(0xFFB3261E)
 val ErrorContainerWarm = Color(0xFFFDECEA)

@@ -3,9 +3,11 @@ package com.projeto.mamaecontente.auth
 import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.Base64
 
 class AuthManagerTest {
 
@@ -50,6 +52,45 @@ class AuthManagerTest {
 
         AuthManager.updateTokens("new-access-2", "valid-refresh", -50L)
         assertTrue(AuthManager.isLoggedIn())
+    }
+
+    @Test
+    fun `getDisplayName extrai name com prioridade sobre preferred_username e limpa no clearTokens`() {
+        val jwtWithName = buildJwt("""{"name":"Maria Silva","preferred_username":"maria.silva","realm_access":{"roles":["COMERCIAL"]}}""")
+        AuthManager.saveTokens(jwtWithName, "refresh", 300L)
+
+        assertEquals("Maria Silva", AuthManager.getDisplayName())
+        assertTrue(AuthManager.hasRole("COMERCIAL"))
+
+        AuthManager.clearTokens()
+        assertNull(AuthManager.getDisplayName())
+        assertFalse(AuthManager.hasRole("COMERCIAL"))
+    }
+
+    @Test
+    fun `getDisplayName usa preferred_username quando name esta ausente ou em branco`() {
+        val jwtBlankName = buildJwt("""{"name":"   ","preferred_username":"ana.paula"}""")
+        AuthManager.saveTokens(jwtBlankName, "refresh", 300L)
+
+        assertEquals("ana.paula", AuthManager.getDisplayName())
+    }
+
+    @Test
+    fun `getDisplayName retorna null para token malformado ou sem claims e reidrata no initForTest`() {
+        AuthManager.saveTokens("token-invalido", "refresh", 300L)
+        assertNull(AuthManager.getDisplayName())
+
+        val validJwt = buildJwt("""{"name":"Carla Mendes"}""")
+        AuthManager.saveTokens(validJwt, "refresh", 300L)
+        AuthManager.initForTest(fakePrefs)
+        assertEquals("Carla Mendes", AuthManager.getDisplayName())
+    }
+
+    private fun buildJwt(payloadJson: String): String {
+        val encoder = Base64.getUrlEncoder().withoutPadding()
+        val header = encoder.encodeToString("""{"alg":"RS256"}""".toByteArray(Charsets.UTF_8))
+        val payload = encoder.encodeToString(payloadJson.toByteArray(Charsets.UTF_8))
+        return "$header.$payload.sig"
     }
 
     private class InMemorySharedPreferences : SharedPreferences {

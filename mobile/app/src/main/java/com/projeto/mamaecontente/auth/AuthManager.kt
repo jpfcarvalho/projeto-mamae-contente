@@ -115,39 +115,35 @@ object AuthManager {
 
     fun hasRole(role: String): Boolean = cachedRoles.contains(role)
 
-    private fun extractDisplayName(token: String): String? {
+    private fun decodeJwtPayload(token: String): Map<String, Any>? {
         return try {
             val parts = token.split(".")
             if (parts.size < 2) return null
-            val payload = String(android.util.Base64.decode(parts[1], android.util.Base64.URL_SAFE))
+            val decodedBytes = java.util.Base64.getUrlDecoder().decode(parts[1])
+            val payload = String(decodedBytes, Charsets.UTF_8)
             val gson = Gson()
             val mapType = object : TypeToken<Map<String, Any>>() {}.type
-            val map: Map<String, Any> = gson.fromJson(payload, mapType)
-            val name = (map["name"] as? String)?.trim()
-            val preferred = (map["preferred_username"] as? String)?.trim()
-            when {
-                !name.isNullOrEmpty() -> name
-                !preferred.isNullOrEmpty() -> preferred
-                else -> null
-            }
+            gson.fromJson(payload, mapType)
         } catch (e: Exception) {
             null
         }
     }
 
-    private fun extractRoles(token: String): List<String> {
-        return try {
-            val parts = token.split(".")
-            if (parts.size < 2) return emptyList()
-            val payload = String(android.util.Base64.decode(parts[1], android.util.Base64.URL_SAFE))
-            val gson = Gson()
-            val mapType = object : TypeToken<Map<String, Any>>() {}.type
-            val map: Map<String, Any> = gson.fromJson(payload, mapType)
-            val realmAccess = map["realm_access"] as? Map<*, *>
-            val roles = realmAccess?.get("roles") as? List<*>
-            roles?.filterIsInstance<String>() ?: emptyList()
-        } catch (e: Exception) {
-            emptyList()
+    private fun extractDisplayName(token: String): String? {
+        val map = decodeJwtPayload(token) ?: return null
+        val name = (map["name"] as? String)?.trim()
+        val preferred = (map["preferred_username"] as? String)?.trim()
+        return when {
+            !name.isNullOrEmpty() -> name
+            !preferred.isNullOrEmpty() -> preferred
+            else -> null
         }
+    }
+
+    private fun extractRoles(token: String): List<String> {
+        val map = decodeJwtPayload(token) ?: return emptyList()
+        val realmAccess = map["realm_access"] as? Map<*, *>
+        val roles = realmAccess?.get("roles") as? List<*>
+        return roles?.filterIsInstance<String>() ?: emptyList()
     }
 }

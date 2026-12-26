@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -60,6 +61,7 @@ import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
 import com.projeto.mamaecontente.ui.theme.InfoBlue
 import com.projeto.mamaecontente.ui.theme.InfoBlueContainer
 import com.projeto.mamaecontente.ui.theme.OnInfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.OnWarningContainer
 import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
 import com.projeto.mamaecontente.ui.theme.SuccessContainer
 import com.projeto.mamaecontente.ui.theme.SuccessGreen
@@ -103,7 +105,7 @@ fun HomeScreen(
                     StatusPill(
                         text = if (isOfflineState) "• Offline" else "• Online",
                         containerColor = if (isOfflineState) WarningContainer else SuccessContainer,
-                        contentColor = if (isOfflineState) WarningAmber else SuccessGreen,
+                        contentColor = if (isOfflineState) OnWarningContainer else SuccessGreen,
                         modifier = Modifier.padding(end = 12.dp)
                     )
                 }
@@ -222,6 +224,7 @@ fun HomeScreen(
                                 message = "${data.fiados.size} fiado(s) • ${FormatUtils.formatarMoeda(totalFiado)}",
                                 containerColor = WarningContainer,
                                 accentColor = WarningAmber,
+                                actionColor = OnWarningContainer,
                                 actionLabel = "Ver Fiados",
                                 onAction = { navController.navigate(Screen.Fiados.route) }
                             )
@@ -428,7 +431,8 @@ private fun QuickActionCard(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = TextPrimary,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
