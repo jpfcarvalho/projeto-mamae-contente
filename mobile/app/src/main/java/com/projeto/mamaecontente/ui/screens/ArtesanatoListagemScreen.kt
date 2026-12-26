@@ -24,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
@@ -56,6 +55,7 @@ import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.util.FormatUtils
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
+import com.projeto.mamaecontente.ui.components.TopActionPill
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoUiState
 import com.projeto.mamaecontente.ui.viewmodel.ArtesanatoViewModel
 import kotlinx.coroutines.delay
@@ -78,13 +78,15 @@ fun ArtesanatoListagemScreen(
         topBar = {
             DefaultTopAppBar(
                 title = "Estoque",
-                navController = navController
+                navController = navController,
+                actions = {
+                    TopActionPill(
+                        label = "Novo",
+                        icon = Icons.Default.Add,
+                        onClick = { navController.navigate(Screen.ArtesanatoCadastro.route) }
+                    )
+                }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { navController.navigate(Screen.ArtesanatoCadastro.route) }) {
-                Icon(Icons.Default.Add, contentDescription = "Adicionar")
-            }
         }
     ) { paddingValues ->
         Column(
@@ -108,11 +110,9 @@ fun ArtesanatoListagemScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val filteredItems by remember {
-                derivedStateOf {
-                    if (debouncedQuery.isBlank()) artesanatos
-                    else artesanatos.filter { it.nome.contains(debouncedQuery, ignoreCase = true) }
-                }
+            val filteredItems = remember(artesanatos, debouncedQuery) {
+                if (debouncedQuery.isBlank()) artesanatos
+                else artesanatos.filter { it.nome.contains(debouncedQuery, ignoreCase = true) }
             }
 
             val pullToRefreshState = rememberPullToRefreshState()

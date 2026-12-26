@@ -1,6 +1,8 @@
 package com.projeto.mamaecontente.ui.screens.ong
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +21,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -45,6 +45,14 @@ import androidx.navigation.NavController
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
+import com.projeto.mamaecontente.ui.components.StatusPill
+import com.projeto.mamaecontente.ui.components.TopActionPill
+import com.projeto.mamaecontente.ui.theme.InfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.OnInfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.SuccessContainer
+import com.projeto.mamaecontente.ui.theme.SuccessGreen
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.KitListUiState
 import com.projeto.mamaecontente.ui.viewmodel.KitListViewModel
 import kotlinx.coroutines.delay
@@ -65,14 +73,16 @@ fun KitListScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             DefaultTopAppBar(
-                title = "Kits",
-                navController = navController
+                title = "Kits Enxoval",
+                navController = navController,
+                actions = {
+                    TopActionPill(
+                        label = "Novo Kit",
+                        icon = Icons.Default.Add,
+                        onClick = { navController.navigate(Screen.KitForm.route) }
+                    )
+                }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { navController.navigate(Screen.KitForm.route) }) {
-                Icon(Icons.Default.Add, contentDescription = "Novo Kit")
-            }
         }
     ) { paddingValues ->
         Column(
@@ -96,14 +106,12 @@ fun KitListScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val filteredList by remember {
-                derivedStateOf {
-                    val state = uiState
-                    if (state is KitListUiState.Success) {
-                        if (debouncedQuery.isBlank()) state.list
-                        else state.list.filter { it.gestanteNome.contains(debouncedQuery, ignoreCase = true) }
-                    } else emptyList()
-                }
+            val filteredList = remember(uiState, debouncedQuery) {
+                val state = uiState
+                if (state is KitListUiState.Success) {
+                    if (debouncedQuery.isBlank()) state.list
+                    else state.list.filter { it.gestanteNome.contains(debouncedQuery, ignoreCase = true) }
+                } else emptyList()
             }
 
             val pullToRefreshState = rememberPullToRefreshState()
@@ -146,14 +154,15 @@ fun KitListScreen(
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                items(filteredList) { kit ->
+                                items(filteredList, key = { it.id }) { kit ->
+                                    val isEntregue = kit.status == "ENTREGUE"
                                     Card(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable { navController.navigate("${Screen.KitDetail.route}/${kit.id}") },
-                                        shape = MaterialTheme.shapes.large,
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = CardDefaults.cardColors(containerColor = White),
+                                        border = BorderStroke(1.dp, WarmOutline)
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(16.dp).fillMaxWidth(),
@@ -169,14 +178,13 @@ fun KitListScreen(
                                                 Text(
                                                     text = if (kit.itens.size == 1) "1 item" else "${kit.itens.size} itens",
                                                     style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
-                                            Text(
-                                                text = kit.status,
-                                                color = if (kit.status == "ENTREGUE") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.Bold
+                                            StatusPill(
+                                                text = if (isEntregue) "Entregue" else "Em montagem",
+                                                containerColor = if (isEntregue) SuccessContainer else InfoBlueContainer,
+                                                contentColor = if (isEntregue) SuccessGreen else OnInfoBlueContainer
                                             )
                                         }
                                     }

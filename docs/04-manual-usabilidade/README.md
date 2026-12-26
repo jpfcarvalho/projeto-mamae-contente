@@ -54,10 +54,12 @@
 
 ---
 
-## 4. Módulo Administração
+## 4. Módulo Administração (v2.0 — Governança & Auditoria)
 
-* **Usuários:** crie, edite, exclua ou redefina a senha de voluntárias.
-* **Permissões:** toque em qualquer linha de permissão para marcar/desmarcar o acesso da usuária nos módulos **Comercial**, **ONG** e **Administração**, e confirme em **Salvar**.
+* **Resumo (Painel Admin):** exibe indicadores em tempo real (*Voluntárias ativas*, *Online agora* e *Ações hoje*), alertas de contas inativas há 60+ dias e prévia da atividade recente (`_aud`).
+* **Voluntários & Sessões:** busca, filtros (`Todos`, `Online`, `Inativos`), status `• Online`/`• Offline`, último login, perfil atribuído, edição de acesso e botão **Encerrar sessão** (desconecta imediatamente no Keycloak e registra evento na auditoria).
+* **Perfis de Acesso:** 4 perfis prontos em linguagem simples (*Administradora*, *Coordenação Comercial*, *Caixa / PDV* e *Voluntária ONG*) com contador de usuárias e resumo claro das permissões incluídas e bloqueadas.
+* **Auditoria de Dados (`_aud`):** linha do tempo pesquisável e filtrável por módulo (`Todos`, `Vendas`, `Estoque`, `ONG`, `Admin`) mostrando quem alterou, quando, qual ação (`CRIOU`, `EDITOU`, `EXCLUIU`, `REVOGOU`) e o resumo *Antes > Depois*.
 
 ---
 
@@ -85,3 +87,15 @@
   * Fila de Vendas Pendentes (`Room` Outbox + `WorkManager`): ![Vendas Pendentes](./evidencias/13-vendas-pendentes.png)
   * Fila sincronizada automaticamente no Oracle (`client_request_id` + `FOR UPDATE`): ![Vendas Sincronizadas](./evidencias/14-vendas-sincronizadas.png)
 * **Fluxo E2E automatizado (Maestro):** [`mobile/.maestro/smoke-mock-flow.yaml`](../../mobile/.maestro/smoke-mock-flow.yaml)
+
+---
+
+## 7. Evidências v2.0 — Design System Warm & Novo Módulo Admin (Galaxy S24+ Real)
+
+* **Login v2.0 & Seleção de Módulo:** ![Login v2.0](./evidencias/15-v2-login.png) ![Seleção de Módulo v2.0](./evidencias/16-v2-selecao-modulo.png)
+* **Home Comercial v2.0 & Caixa Dashboard v2.0 (`+ Lançar` na TopAppBar, sem FAB sobreposto):** ![Home v2.0](./evidencias/21-v2-home-comercial.png) ![Caixa v2.0](./evidencias/22-v2-caixa-dashboard.png)
+* **Novo Módulo Administrativo (4 Abas — Painel, Voluntários/Sessões, Perfis e Auditoria `_aud`):**
+  * Painel Admin: ![Painel Admin](./evidencias/17-v2-admin-painel.png)
+  * Voluntários & Sessões: ![Voluntários & Sessões](./evidencias/18-v2-admin-voluntarios.png)
+  * Perfis de Acesso (Presets): ![Perfis de Acesso](./evidencias/19-v2-admin-perfis.png)
+  * Auditoria de Dados (`_aud`): ![Auditoria de Dados](./evidencias/20-v2-admin-auditoria.png)
