@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,13 +24,13 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +48,7 @@ import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.SearchBar
 import com.projeto.mamaecontente.ui.viewmodel.GestanteListUiState
 import com.projeto.mamaecontente.ui.viewmodel.GestanteListViewModel
+import com.projeto.mamaecontente.util.FormatUtils
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +58,7 @@ fun GestanteListScreen(
     viewModel: GestanteListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val kitsPorGestante by viewModel.kitsPorGestante.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.load()
@@ -95,14 +99,15 @@ fun GestanteListScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val filteredList by remember {
-                derivedStateOf {
-                    val state = uiState
-                    if (state is GestanteListUiState.Success) {
-                        if (debouncedQuery.isBlank()) state.list
-                        else state.list.filter { it.nome.contains(debouncedQuery, ignoreCase = true) }
-                    } else emptyList()
-                }
+            val filteredList = remember(uiState, debouncedQuery) {
+                val state = uiState
+                if (state is GestanteListUiState.Success) {
+                    if (debouncedQuery.isBlank()) state.list
+                    else state.list.filter {
+                        it.nome.contains(debouncedQuery, ignoreCase = true) ||
+                            (it.contato?.contains(debouncedQuery, ignoreCase = true) == true)
+                    }
+                } else emptyList()
             }
 
             val pullToRefreshState = rememberPullToRefreshState()
@@ -123,12 +128,20 @@ fun GestanteListScreen(
                     }
                     is GestanteListUiState.Error -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = (uiState as GestanteListUiState.Error).message,
-                                color = MaterialTheme.colorScheme.error,
-                                textAlign = TextAlign.Center,
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.padding(16.dp)
-                            )
+                            ) {
+                                Text(
+                                    text = (uiState as GestanteListUiState.Error).message,
+                                    color = MaterialTheme.colorScheme.error,
+                                    textAlign = TextAlign.Center
+                                )
+                                Button(onClick = { viewModel.load() }) {
+                                    Text("Tentar novamente")
+                                }
+                            }
                         }
                     }
                     else -> {
@@ -137,15 +150,21 @@ fun GestanteListScreen(
                                 Text(
                                     text = "Nenhuma gestante encontrada.",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         } else {
                             LazyColumn(
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                items(filteredList) { gestante ->
+                                items(filteredList, key = { it.id }) { gestante ->
+                                    val kits = kitsPorGestante[gestante.id].orEmpty()
+                                    val kitsLabel = when (kits.size) {
+                                        0 -> "Sem kits"
+                                        1 -> "1 kit (${kits.first().status})"
+                                        else -> "${kits.size} kits"
+                                    }
                                     Card(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -154,18 +173,54 @@ fun GestanteListScreen(
                                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                                     ) {
-                                        Column(modifier = Modifier.padding(16.dp)) {
+                                        Column(
+                                            modifier = Modifier.padding(16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = gestante.nome,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Surface(
+                                                    shape = MaterialTheme.shapes.small,
+                                                    color = if (kits.isEmpty()) {
+                                                        MaterialTheme.colorScheme.surfaceVariant
+                                                    } else {
+                                                        MaterialTheme.colorScheme.tertiaryContainer
+                                                    }
+                                                ) {
+                                                    Text(
+                                                        text = kitsLabel,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = if (kits.isEmpty()) {
+                                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onTertiaryContainer
+                                                        },
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                    )
+                                                }
+                                            }
                                             Text(
-                                                text = gestante.nome,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = "Parto: ${gestante.dataPrevistaParto}",
+                                                text = "Parto previsto: ${FormatUtils.formatarDataSimples(gestante.dataPrevistaParto)}",
                                                 style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
+                                            if (!gestante.contato.isNullOrBlank()) {
+                                                Text(
+                                                    text = "Contato: ${gestante.contato}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
                                         }
                                     }
                                 }
