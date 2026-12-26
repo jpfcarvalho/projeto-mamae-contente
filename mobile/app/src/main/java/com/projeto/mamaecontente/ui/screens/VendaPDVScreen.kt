@@ -15,13 +15,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -162,14 +166,15 @@ internal fun PdvVendaScreenContent(
         }
     }
 
-    val estoqueVisivel = remember(estoque, searchQuery) {
-        val q = searchQuery.trim()
-        estoque.filter { item ->
-            item.quantidade > 0 && (q.isBlank() || item.nome.contains(q, ignoreCase = true))
-        }
-    }
     val qtdPorItem = remember(carrinho) {
         carrinho.associate { it.artesanato.id to it.quantidade }
+    }
+    val estoqueVisivel = remember(estoque, searchQuery, qtdPorItem) {
+        val q = searchQuery.trim()
+        estoque.filter { item ->
+            val hasStockOrInCart = item.quantidade > 0 || (qtdPorItem[item.id] ?: 0) > 0
+            hasStockOrInCart && (q.isBlank() || item.nome.contains(q, ignoreCase = true))
+        }
     }
     val totalItensCarrinho = remember(carrinho) { carrinho.sumOf { it.quantidade } }
     val totalCarrinho = remember(carrinho) { viewModel.calcularTotal() }
@@ -327,6 +332,9 @@ internal fun PdvVendaScreenContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -453,7 +461,7 @@ private fun PdvCatalogoCard(
     qtdNoCarrinho: Int,
     onAddClick: () -> Unit
 ) {
-    val restante = (item.quantidade - qtdNoCarrinho).coerceAtLeast(0)
+    val restante = item.quantidade.coerceAtLeast(0)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -561,6 +569,8 @@ internal fun CartSheetContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
+            .imePadding()
             .padding(horizontal = 20.dp)
             .padding(bottom = 28.dp)
     ) {
@@ -640,13 +650,13 @@ internal fun CartItemCard(
     onRemove: () -> Unit
 ) {
     var priceText by remember(cartItem.artesanato.id) {
-        mutableStateOf(FormatUtils.formatarMoeda(cartItem.precoPraticado).removePrefix("R$").trim())
+        mutableStateOf(FormatUtils.formatarMoeda(cartItem.precoPraticado).removePrefix("R$").replace(".", "").trim())
     }
 
     LaunchedEffect(cartItem.precoPraticado) {
         val current = CurrencyUtils.parseMoeda(priceText)
         if (current == null || kotlin.math.abs(current - cartItem.precoPraticado) > 0.001) {
-            priceText = FormatUtils.formatarMoeda(cartItem.precoPraticado).removePrefix("R$").trim()
+            priceText = FormatUtils.formatarMoeda(cartItem.precoPraticado).removePrefix("R$").replace(".", "").trim()
         }
     }
 

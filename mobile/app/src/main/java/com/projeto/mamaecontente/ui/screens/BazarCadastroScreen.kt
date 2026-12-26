@@ -3,11 +3,13 @@ package com.projeto.mamaecontente.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -41,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,7 +52,6 @@ import com.projeto.mamaecontente.domain.model.EventoBazar
 import com.projeto.mamaecontente.domain.model.StatusEventoBazar
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.theme.BrownPrimary
-import com.projeto.mamaecontente.ui.theme.TextMutedBrown
 import com.projeto.mamaecontente.ui.theme.TextPrimary
 import com.projeto.mamaecontente.ui.theme.WarmOutline
 import com.projeto.mamaecontente.ui.theme.White
@@ -126,6 +127,7 @@ fun BazarCadastroScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -173,26 +175,27 @@ fun BazarCadastroScreen(
                         }
                     }
 
-                    OutlinedTextField(
-                        value = dataExibida,
-                        onValueChange = {},
-                        label = { Text("Data de início") },
-                        readOnly = true,
-                        enabled = false,
-                        trailingIcon = {
-                            Icon(Icons.Default.CalendarMonth, contentDescription = "Selecionar data", tint = BrownPrimary)
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            disabledTextColor = TextPrimary,
-                            disabledBorderColor = WarmOutline,
-                            disabledLabelColor = TextMutedBrown,
-                            disabledContainerColor = White
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showDatePicker = true }
-                    )
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = dataExibida,
+                            onValueChange = {},
+                            label = { Text("Data de início") },
+                            readOnly = true,
+                            trailingIcon = {
+                                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = BrownPrimary)
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "Selecionar data de início"
+                                ) { showDatePicker = true }
+                        )
+                    }
                 }
             }
 

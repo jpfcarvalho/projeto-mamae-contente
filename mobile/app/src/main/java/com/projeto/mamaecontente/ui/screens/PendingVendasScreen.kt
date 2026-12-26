@@ -45,6 +45,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.data.local.PendingVendaEntity
 import com.projeto.mamaecontente.data.local.PendingVendaStatus
+import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
 import com.projeto.mamaecontente.ui.components.StatusPill
 import com.projeto.mamaecontente.ui.components.WarmEmptyState
@@ -86,6 +87,7 @@ fun PendingVendasScreen(
                 .fillMaxSize()
         ) {
             val syncableCount = pendingVendas.count { it.status == PendingVendaStatus.PENDENTE }
+            val syncingCount = pendingVendas.count { it.status == PendingVendaStatus.SINCRONIZANDO }
             if (pendingVendas.isNotEmpty()) {
                 Button(
                     onClick = { viewModel.sincronizarAgora() },
@@ -99,10 +101,10 @@ fun PendingVendasScreen(
                 ) {
                     Icon(Icons.Default.Sync, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    val btnLabel = if (syncableCount > 0) {
-                        "Sincronizar agora ($syncableCount)"
-                    } else {
-                        "Revise os conflitos abaixo"
+                    val btnLabel = when {
+                        syncableCount > 0 -> "Sincronizar agora ($syncableCount)"
+                        syncingCount > 0 -> "Sincronizando ($syncingCount)..."
+                        else -> "Revise os conflitos abaixo"
                     }
                     Text(btnLabel, fontWeight = FontWeight.SemiBold)
                 }
@@ -216,8 +218,10 @@ private fun PendingVendaCard(
                     fontWeight = FontWeight.ExtraBold,
                     color = BrownPrimary
                 )
+                val formaLabel = FormaPagamento.entries
+                    .find { it.name == pending.formaPagamento }?.displayName ?: pending.formaPagamento
                 StatusPill(
-                    text = pending.formaPagamento,
+                    text = formaLabel,
                     containerColor = PrimaryContainerWarm,
                     contentColor = BrownPrimary
                 )
