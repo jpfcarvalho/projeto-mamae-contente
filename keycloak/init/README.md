@@ -14,8 +14,13 @@ Após iniciar os containers com `docker-compose up -d`:
    - Vá em "Service Account Roles" → "Assign Role"
    - Selecione o realm **mamae-contente** (não master)
    - Atribua a role **manage-users** do realm-management
-   - Atribua também a role **view-realm** do realm-management
+   - Atribua também as roles **view-realm** e **view-events** do realm-management *(necessárias para listar sessões ativas e último login)*
    - Anote o Client Secret gerado para usar como `KEYCLOAK_CLIENT_SECRET`
+
+4.1. Habilite os eventos de auditoria no realm **mamae-contente**:
+   - Vá em "Realm Settings" → aba "Events" → "User event settings"
+   - Ative **Save events: ON** e defina **Expiration: 90 days** (`7776000` segundos)
+   - Na aba "Admin event settings", ative **Save events: ON**
 
 5. Crie o client **mamae-contente-mobile** (app):
    - Client ID: mamae-contente-mobile

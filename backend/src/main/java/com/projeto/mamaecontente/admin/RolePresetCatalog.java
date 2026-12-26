@@ -26,6 +26,7 @@ public final class RolePresetCatalog {
             "COMERCIAL_ARTESANATO_EXCLUIR",
             "COMERCIAL_BAZAR_VISUALIZAR",
             "COMERCIAL_BAZAR_CADASTRAR",
+            "COMERCIAL_BAZAR_EXCLUIR",
             "COMERCIAL_PDV_REALIZAR",
             "COMERCIAL_VENDA_AVULSA_REALIZAR",
             "COMERCIAL_VENDA_VISUALIZAR",
@@ -119,7 +120,12 @@ public final class RolePresetCatalog {
         if (roles == null || roles.isEmpty()) {
             return "Sem perfil";
         }
-        Set<String> roleSet = Set.copyOf(roles);
+        Set<String> roleSet = roles.stream()
+                .filter(r -> r != null && !r.isBlank())
+                .collect(java.util.stream.Collectors.toSet());
+        if (roleSet.isEmpty()) {
+            return "Sem perfil";
+        }
         if (roleSet.contains("ADMIN")) {
             return "Administradora";
         }

@@ -88,6 +88,12 @@ class AdminGovernanceControllerTest {
     }
 
     @Test
+    void listRolePresets_unauthenticated_shouldReturn401() throws Exception {
+        mockMvc.perform(get("/api/admin/roles/presets"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @WithMockUser(roles = "ADMIN")
     void revokeSessions_asAdmin_shouldReturn204() throws Exception {
         mockMvc.perform(post("/api/admin/users/u-123/logout"))
@@ -108,5 +114,11 @@ class AdminGovernanceControllerTest {
     void revokeSessions_asOng_shouldReturn403() throws Exception {
         mockMvc.perform(post("/api/admin/users/u-123/logout"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void revokeSessions_unauthenticated_shouldReturn401() throws Exception {
+        mockMvc.perform(post("/api/admin/users/u-123/logout"))
+                .andExpect(status().isUnauthorized());
     }
 }

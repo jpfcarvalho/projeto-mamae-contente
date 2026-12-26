@@ -22,7 +22,6 @@ import java.time.ZoneId;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -73,119 +72,139 @@ public class AdminUserService {
     }
 
     public List<UserDTO> listUsers() {
-        Keycloak keycloak = getKeycloak();
-        List<UserRepresentation> users = keycloak.realm(realmName()).users().list();
-        return users.stream().map(u -> toDTO(keycloak, u)).toList();
+        try (Keycloak keycloak = getKeycloak()) {
+            List<UserRepresentation> users = keycloak.realm(realmName()).users().list();
+            return users.stream().map(u -> toDTO(keycloak, u)).toList();
+        }
     }
 
     public UserDTO createUser(String username, String email, String firstName, String lastName, String password) {
-        Keycloak keycloak = getKeycloak();
-        UserRepresentation user = new UserRepresentation();
-        user.setUsername(username);
-        user.setEmail(email);
-        user.setFirstName(firstName);
-        user.setLastName(lastName);
-        user.setEnabled(true);
+        try (Keycloak keycloak = getKeycloak()) {
+            UserRepresentation user = new UserRepresentation();
+            user.setUsername(username);
+            user.setEmail(email);
+            user.setFirstName(firstName);
+            user.setLastName(lastName);
+            user.setEnabled(true);
 
-        CredentialRepresentation cred = new CredentialRepresentation();
-        cred.setType(CredentialRepresentation.PASSWORD);
-        cred.setValue(password);
-        cred.setTemporary(false);
-        user.setCredentials(Collections.singletonList(cred));
+            CredentialRepresentation cred = new CredentialRepresentation();
+            cred.setType(CredentialRepresentation.PASSWORD);
+            cred.setValue(password);
+            cred.setTemporary(false);
+            user.setCredentials(Collections.singletonList(cred));
 
-        Response response = keycloak.realm(realmName()).users().create(user);
-        if (response.getLocation() == null || response.getLocation().getPath() == null) {
-            throw new RuntimeException("Falha ao criar usuário: response sem location");
+            String userId;
+            try (Response response = keycloak.realm(realmName()).users().create(user)) {
+                if (response.getLocation() == null || response.getLocation().getPath() == null) {
+                    throw new RuntimeException("Falha ao criar usuário: response sem location (status=" + response.getStatus() + ")");
+                }
+                userId = response.getLocation().getPath().replaceAll(".*/([^/]+)$", "$1");
+            }
+            UserDTO created = fetchUser(keycloak, userId);
+            recordAudit("CRIOU_USUARIO", "USUARIO", userId, formatUserLabel(created),
+                    "Voluntário criado (" + created.getUsername() + ")");
+            return created;
         }
-        String userId = response.getLocation().getPath().replaceAll(".*/([^/]+)$", "$1");
-        UserDTO created = getUser(userId);
-        recordAudit("CRIOU_USUARIO", "USUARIO", userId, formatUserLabel(created),
-                "Voluntário criado (" + created.getUsername() + ")");
-        return created;
     }
 
     public UserDTO getUser(String userId) {
-        Keycloak keycloak = getKeycloak();
+        try (Keycloak keycloak = getKeycloak()) {
+            return fetchUser(keycloak, userId);
+        }
+    }
+
+    private UserDTO fetchUser(Keycloak keycloak, String userId) {
         UserRepresentation user = keycloak.realm(realmName()).users().get(userId).toRepresentation();
         return toDTO(keycloak, user);
     }
 
     public UserDTO updateUser(String userId, String email, String firstName, String lastName, boolean enabled) {
-        Keycloak keycloak = getKeycloak();
-        UserRepresentation user = keycloak.realm(realmName()).users().get(userId).toRepresentation();
-        if (email != null) user.setEmail(email);
-        if (firstName != null) user.setFirstName(firstName);
-        if (lastName != null) user.setLastName(lastName);
-        user.setEnabled(enabled);
-        keycloak.realm(realmName()).users().get(userId).update(user);
-        UserDTO updated = getUser(userId);
-        recordAudit("EDITOU_USUARIO", "USUARIO", userId, formatUserLabel(updated),
-                "Conta " + (enabled ? "ativa" : "desativada"));
-        return updated;
+        try (Keycloak keycloak = getKeycloak()) {
+            UserRepresentation user = keycloak.realm(realmName()).users().get(userId).toRepresentation();
+            if (email != null) user.setEmail(email);
+            if (firstName != null) user.setFirstName(firstName);
+            if (lastName != null) user.setLastName(lastName);
+            user.setEnabled(enabled);
+            keycloak.realm(realmName()).users().get(userId).update(user);
+            UserDTO updated = fetchUser(keycloak, userId);
+            recordAudit("EDITOU_USUARIO", "USUARIO", userId, formatUserLabel(updated),
+                    "Conta " + (enabled ? "ativa" : "desativada"));
+            return updated;
+        }
     }
 
     public void deleteUser(String userId) {
-        Keycloak keycloak = getKeycloak();
-        String label = resolveUserLabelSafe(keycloak, userId);
-        keycloak.realm(realmName()).users().get(userId).remove();
-        recordAudit("EXCLUIU_USUARIO", "USUARIO", userId, label, "Conta removida do Keycloak");
+        try (Keycloak keycloak = getKeycloak()) {
+            String label = resolveUserLabelSafe(keycloak, userId);
+            keycloak.realm(realmName()).users().get(userId).remove();
+            recordAudit("EXCLUIU_USUARIO", "USUARIO", userId, label, "Conta removida do Keycloak");
+        }
     }
 
     public void assignRoles(String userId, List<String> roles) {
-        Keycloak keycloak = getKeycloak();
-        Set<String> targetSet = roles != null ? new HashSet<>(roles) : Collections.emptySet();
+        try (Keycloak keycloak = getKeycloak()) {
+            Set<String> targetSet = roles == null
+                    ? Collections.emptySet()
+                    : roles.stream()
+                            .filter(r -> r != null && !r.isBlank())
+                            .collect(java.util.stream.Collectors.toSet());
 
-        List<RoleRepresentation> currentRoles = keycloak.realm(realmName()).users()
-                .get(userId).roles().realmLevel().listAll();
-        Set<String> currentNames = currentRoles.stream()
-                .map(RoleRepresentation::getName)
-                .collect(java.util.stream.Collectors.toSet());
+            List<RoleRepresentation> currentRoles = keycloak.realm(realmName()).users()
+                    .get(userId).roles().realmLevel().listAll();
+            Set<String> currentNames = currentRoles.stream()
+                    .map(RoleRepresentation::getName)
+                    .collect(java.util.stream.Collectors.toSet());
 
-        List<RoleRepresentation> toRemove = currentRoles.stream()
-                .filter(r -> RolePresetCatalog.MANAGED_ROLES.contains(r.getName()))
-                .filter(r -> !targetSet.contains(r.getName()))
-                .toList();
+            List<RoleRepresentation> toAdd = targetSet.stream()
+                    .filter(roleName -> !currentNames.contains(roleName))
+                    .map(roleName -> keycloak.realm(realmName()).roles().get(roleName).toRepresentation())
+                    .toList();
 
-        List<RoleRepresentation> toAdd = targetSet.stream()
-                .filter(roleName -> !currentNames.contains(roleName))
-                .map(roleName -> keycloak.realm(realmName()).roles().get(roleName).toRepresentation())
-                .toList();
+            List<RoleRepresentation> toRemove = currentRoles.stream()
+                    .filter(r -> RolePresetCatalog.MANAGED_ROLES.contains(r.getName()))
+                    .filter(r -> !targetSet.contains(r.getName()))
+                    .toList();
 
-        if (!toRemove.isEmpty()) {
-            keycloak.realm(realmName()).users().get(userId).roles().realmLevel().remove(toRemove);
+            // Adiciona antes de remover para evitar deixar o usuário sem acesso em caso de erro no add
+            if (!toAdd.isEmpty()) {
+                keycloak.realm(realmName()).users().get(userId).roles().realmLevel().add(toAdd);
+            }
+            if (!toRemove.isEmpty()) {
+                keycloak.realm(realmName()).users().get(userId).roles().realmLevel().remove(toRemove);
+            }
+
+            String presetName = RolePresetCatalog.detectPresetName(List.copyOf(targetSet));
+            String label = resolveUserLabelSafe(keycloak, userId);
+            recordAudit("ALTEROU_PERFIL", "PERFIL", userId, label,
+                    "Perfil atualizado para " + presetName + " (" + targetSet.size() + " permissões)");
         }
-        if (!toAdd.isEmpty()) {
-            keycloak.realm(realmName()).users().get(userId).roles().realmLevel().add(toAdd);
-        }
-
-        String presetName = RolePresetCatalog.detectPresetName(List.copyOf(targetSet));
-        String label = resolveUserLabelSafe(keycloak, userId);
-        recordAudit("ALTEROU_PERFIL", "PERFIL", userId, label,
-                "Perfil atualizado para " + presetName + " (" + targetSet.size() + " permissões)");
     }
 
     public List<String> getUserRoles(String userId) {
-        Keycloak keycloak = getKeycloak();
-        return fetchUserRoles(keycloak, userId);
+        try (Keycloak keycloak = getKeycloak()) {
+            return fetchUserRoles(keycloak, userId);
+        }
     }
 
     public void resetPassword(String userId, String newPassword) {
-        Keycloak keycloak = getKeycloak();
-        CredentialRepresentation cred = new CredentialRepresentation();
-        cred.setType(CredentialRepresentation.PASSWORD);
-        cred.setValue(newPassword);
-        cred.setTemporary(false);
-        keycloak.realm(realmName()).users().get(userId).resetPassword(cred);
-        String label = resolveUserLabelSafe(keycloak, userId);
-        recordAudit("RESETOU_SENHA", "USUARIO", userId, label, "Senha redefinida pelo administrador");
+        try (Keycloak keycloak = getKeycloak()) {
+            CredentialRepresentation cred = new CredentialRepresentation();
+            cred.setType(CredentialRepresentation.PASSWORD);
+            cred.setValue(newPassword);
+            cred.setTemporary(false);
+            keycloak.realm(realmName()).users().get(userId).resetPassword(cred);
+            String label = resolveUserLabelSafe(keycloak, userId);
+            recordAudit("RESETOU_SENHA", "USUARIO", userId, label, "Senha redefinida pelo administrador");
+        }
     }
 
     public void revokeSessions(String userId) {
-        Keycloak keycloak = getKeycloak();
-        String label = resolveUserLabelSafe(keycloak, userId);
-        keycloak.realm(realmName()).users().get(userId).logout();
-        recordAudit("REVOGOU_SESSAO", "SESSAO", userId, "Sessão Keycloak: " + label,
-                "Sessão encerrada manualmente pelo painel administrativo");
+        try (Keycloak keycloak = getKeycloak()) {
+            String label = resolveUserLabelSafe(keycloak, userId);
+            keycloak.realm(realmName()).users().get(userId).logout();
+            recordAudit("REVOGOU_SESSAO", "SESSAO", userId, "Sessão Keycloak: " + label,
+                    "Sessão encerrada manualmente pelo painel administrativo");
+        }
     }
 
     public List<RolePresetDTO> listRolePresets() {
@@ -300,7 +319,8 @@ public class AdminUserService {
             }
             return toLocalDateTime(events.get(0).getTime());
         } catch (Exception e) {
-            log.debug("Eventos de LOGIN indisponíveis para usuário {}: {}", userId, e.getMessage());
+            log.warn("Eventos de LOGIN indisponíveis para usuário {} (verifique role view-events e eventsEnabled no Keycloak): {}",
+                    userId, e.getMessage());
             return null;
         }
     }
