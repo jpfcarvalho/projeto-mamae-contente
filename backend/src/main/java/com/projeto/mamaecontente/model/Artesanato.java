@@ -8,9 +8,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.*;
+import org.hibernate.envers.Audited;
 import java.math.BigDecimal;
 
 @Entity
+@Audited
 @Table(name = "artesanato")
 @Getter
 @Setter

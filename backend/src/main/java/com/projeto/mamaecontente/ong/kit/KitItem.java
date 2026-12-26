@@ -3,8 +3,10 @@ package com.projeto.mamaecontente.ong.kit;
 import com.projeto.mamaecontente.model.ItemDoacao;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.envers.Audited;
 
 @Entity
+@Audited
 @Table(name = "kit_item")
 @Getter
 @Setter

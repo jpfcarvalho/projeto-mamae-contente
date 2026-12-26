@@ -1,7 +1,7 @@
 # Modelo Entidade-Relacionamento (DER / MER) — Projeto Mamãe Contente
 
 > **SGBD:** Oracle Free 23c (`FREEPDB1`)  
-> **Fonte da verdade:** Migrations Flyway [`V1`–`V8`](../../backend/src/main/resources/db/migration/)  
+> **Fonte da verdade:** Migrations Flyway [`V1`–`V9`](../../backend/src/main/resources/db/migration/)  
 > **Autenticação & Usuários:** Gerenciados externamente pelo **Keycloak 26** (realm `mamae-contente`, roles `ADMIN`, `COMERCIAL_*`, `ONG_*`). Não há tabela `usuario` no Oracle da aplicação.
 
 ```mermaid
@@ -91,6 +91,27 @@ erDiagram
         NUMBER quantidade "NOT NULL"
     }
 
+    REVINFO {
+        NUMBER rev PK "IDENTITY (Envers - V9)"
+        NUMBER revtstmp "NOT NULL (epoch ms)"
+        VARCHAR2 actor_username
+        VARCHAR2 actor_name
+        VARCHAR2 actor_sub
+    }
+
+    ADMIN_AUDIT_EVENT {
+        NUMBER id PK "IDENTITY (V9)"
+        TIMESTAMP occurred_at "NOT NULL"
+        VARCHAR2 actor_username "NOT NULL"
+        VARCHAR2 actor_name
+        VARCHAR2 actor_sub
+        VARCHAR2 action "CRIOU | EDITOU | EXCLUIU | REVOGOU_SESSAO | ALTEROU_PERFIL"
+        VARCHAR2 target_entity "USUARIO | PERFIL | SESSAO"
+        VARCHAR2 target_id
+        VARCHAR2 target_label "NOT NULL"
+        VARCHAR2 details
+    }
+
     EVENTO_BAZAR ||--o{ VENDA : "agrupa (opcional)"
     EVENTO_BAZAR ||--o{ DOACAO_FINANCEIRA : "arrecada (opcional)"
     VENDA ||--|{ ITEM_VENDA : "contem"
@@ -112,3 +133,4 @@ erDiagram
 | `V6` | Torna `venda.evento_id` nullable, adiciona `valor_pago` e cria `doacao_financeira` |
 | `V7` | Cria tabelas `gestante`, `kit` e `kit_item` |
 | `V8` | Adiciona `client_request_id` (`UNIQUE`) e `data_venda_cliente` em `venda` (idempotência e PDV offline) |
+| `V9` | Cria `revinfo`, 9 tabelas de auditoria Hibernate Envers (`*_aud` para todas as entidades de negócio) e `admin_audit_event` para eventos administrativos/Keycloak |

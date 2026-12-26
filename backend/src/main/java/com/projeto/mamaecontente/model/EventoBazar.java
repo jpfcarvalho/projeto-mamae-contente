@@ -3,12 +3,14 @@ package com.projeto.mamaecontente.model;
 import com.projeto.mamaecontente.model.enums.StatusEventoBazar;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.envers.Audited;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@Audited
 @Table(name = "evento_bazar")
 @Getter
 @Setter

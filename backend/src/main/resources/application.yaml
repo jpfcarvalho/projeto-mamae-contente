@@ -6,6 +6,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+    properties:
+      org.hibernate.envers.audit_table_suffix: _aud
+      org.hibernate.envers.revision_field_name: rev
+      org.hibernate.envers.revision_type_field_name: revtype
+      org.hibernate.envers.store_data_at_delete: true
   flyway:
     enabled: true
     locations: classpath:db/migration

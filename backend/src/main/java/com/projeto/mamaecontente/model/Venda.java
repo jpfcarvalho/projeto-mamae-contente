@@ -4,6 +4,7 @@ import com.projeto.mamaecontente.model.enums.FormaPagamento;
 import com.projeto.mamaecontente.model.enums.StatusPagamento;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@Audited
 @Table(name = "venda")
 @Getter
 @Setter

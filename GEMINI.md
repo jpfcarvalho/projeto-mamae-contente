@@ -32,7 +32,7 @@ Ao delegar tarefas via `invoke_subagent`, escolha o modelo adequado ao custo e c
 * **GitHub (`gh` CLI):** PRs, diffs, comentários de revisão, GitHub Actions (`ci.yml`/`deploy.yml`) e merges.
 * **Android CLI (`android-cli`, `android-device-hub`, `compose-preview`) + `mobile-mcp` + Maestro:** build Android, Compose Preview rápido, emulador/aparelho físico via `adb reverse`, testes de clique/UI e screenshots.
 * **Mozark (`mozark_mozark`):** testes mobile em dispositivos Android reais em nuvem e RCA (Root Cause Analysis) em marcos de homologação.
-* **Figma (`figma_figma`) + Mobbin (`mobbin_mobbin`):** validação visual contra protótipos do projeto e benchmarking de UX/UI ao refinar usabilidade.
+* **Figma (`figma_figma`):** validação visual, Design System oficial e prototipação de telas do projeto.
 * **Chrome DevTools (`chrome-devtools`):** inspeção/debug do Console Keycloak (`localhost:8081`), Actuator/Swagger/Nginx e cookies/OAuth2.
 * **Docker MCP (`docker`):** gestão e logs da stack local (`oracle-db`, `keycloak`, `backend`, `nginx`).
 * **Oracle SQLcl MCP (`oracle-sqlcl`):** inspeção de schema real no Oracle 23c, validação das migrations Flyway (`V1`–`V7`) e integridade de dados.
