@@ -1,5 +1,7 @@
 package com.projeto.mamaecontente.admin;
 
+import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 
 public class UserDTO {
@@ -10,6 +12,12 @@ public class UserDTO {
     private String lastName;
     private boolean enabled;
     private List<String> roles;
+    private boolean online;
+    private int activeSessionsCount;
+    private LocalDateTime lastLoginAt;
+    private LocalDateTime lastAccessAt;
+    private String presetName;
+    private List<UserSessionDTO> activeSessions = Collections.emptyList();
 
     public UserDTO() {}
 
@@ -21,6 +29,7 @@ public class UserDTO {
         this.lastName = lastName;
         this.enabled = enabled;
         this.roles = roles;
+        this.presetName = RolePresetCatalog.detectPresetName(roles);
     }
 
     public String getId() { return id; }
@@ -37,4 +46,16 @@ public class UserDTO {
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public List<String> getRoles() { return roles; }
     public void setRoles(List<String> roles) { this.roles = roles; }
+    public boolean isOnline() { return online; }
+    public void setOnline(boolean online) { this.online = online; }
+    public int getActiveSessionsCount() { return activeSessionsCount; }
+    public void setActiveSessionsCount(int activeSessionsCount) { this.activeSessionsCount = activeSessionsCount; }
+    public LocalDateTime getLastLoginAt() { return lastLoginAt; }
+    public void setLastLoginAt(LocalDateTime lastLoginAt) { this.lastLoginAt = lastLoginAt; }
+    public LocalDateTime getLastAccessAt() { return lastAccessAt; }
+    public void setLastAccessAt(LocalDateTime lastAccessAt) { this.lastAccessAt = lastAccessAt; }
+    public String getPresetName() { return presetName; }
+    public void setPresetName(String presetName) { this.presetName = presetName; }
+    public List<UserSessionDTO> getActiveSessions() { return activeSessions; }
+    public void setActiveSessions(List<UserSessionDTO> activeSessions) { this.activeSessions = activeSessions; }
 }
