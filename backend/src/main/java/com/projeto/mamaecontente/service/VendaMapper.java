@@ -29,7 +29,9 @@ public class VendaMapper {
                 entity.getStatusPagamento(),
                 eventoId,
                 eventoNome,
-                itensDTO
+                itensDTO,
+                entity.getClientRequestId(),
+                entity.getDataVendaCliente()
         );
     }
 }

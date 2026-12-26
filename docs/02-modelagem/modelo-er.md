@@ -1,7 +1,7 @@
 # Modelo Entidade-Relacionamento (DER / MER) — Projeto Mamãe Contente
 
 > **SGBD:** Oracle Free 23c (`FREEPDB1`)  
-> **Fonte da verdade:** Migrations Flyway [`V1`–`V7`](../../backend/src/main/resources/db/migration/)  
+> **Fonte da verdade:** Migrations Flyway [`V1`–`V8`](../../backend/src/main/resources/db/migration/)  
 > **Autenticação & Usuários:** Gerenciados externamente pelo **Keycloak 26** (realm `mamae-contente`, roles `ADMIN`, `COMERCIAL_*`, `ONG_*`). Não há tabela `usuario` no Oracle da aplicação.
 
 ```mermaid
@@ -33,6 +33,8 @@ erDiagram
         VARCHAR2 nome_cliente
         VARCHAR2 status_pagamento "PAGO | PENDENTE"
         NUMBER valor_pago
+        VARCHAR2 client_request_id UK "NULLABLE (UUID idempotência offline - V8)"
+        TIMESTAMP data_venda_cliente "NULLABLE (horário offline no PDV - V8)"
     }
 
     ITEM_VENDA {
@@ -109,3 +111,4 @@ erDiagram
 | `V5` | Adiciona `nome_cliente` e `status_pagamento` em `venda` (suporte a Fiado) |
 | `V6` | Torna `venda.evento_id` nullable, adiciona `valor_pago` e cria `doacao_financeira` |
 | `V7` | Cria tabelas `gestante`, `kit` e `kit_item` |
+| `V8` | Adiciona `client_request_id` (`UNIQUE`) e `data_venda_cliente` em `venda` (idempotência e PDV offline) |
