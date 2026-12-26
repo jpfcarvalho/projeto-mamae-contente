@@ -10,5 +10,7 @@ data class Venda(
     val statusPagamento: StatusPagamento = StatusPagamento.PAGO,
     val itens: List<ItemVendaRequest>,
     val eventoId: Long? = null,
-    val eventoNome: String? = null
+    val eventoNome: String? = null,
+    val clientRequestId: String? = null,
+    val dataVendaCliente: String? = null
 )
