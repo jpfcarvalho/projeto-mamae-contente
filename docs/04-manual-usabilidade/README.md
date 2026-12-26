@@ -80,4 +80,8 @@
 * **ONG — Gestantes (data `dd/MM/yyyy`, contato, badge e Histórico de Kits):** ![ONG Gestantes](./evidencias/07-ong-gestantes.png) ![ONG Gestante Detalhe](./evidencias/11-ong-gestante-detalhe.png)
 * **ONG — Kits, Detalhe do Kit e Seletor de Itens:** ![ONG Kits](./evidencias/08-ong-kits.png) ![ONG Kit Detail](./evidencias/09-ong-kit-detail.png) ![ONG Adicionar Item](./evidencias/10-ong-kit-adicionar-item.png)
 * **Homologação Real via USB (`usbDebug`):** validada com `adb reverse tcp:8080/8081` + Keycloak 26 + Backend Spring Boot 3.4 + Oracle 26ai.
+* **PDV Offline-First & Sincronização Automática (Galaxy S24+ real com Backend desligado → reconexão no Oracle 26ai):**
+  * Home Offline: ![Home Offline](./evidencias/12-home-offline.png)
+  * Fila de Vendas Pendentes (`Room` Outbox + `WorkManager`): ![Vendas Pendentes](./evidencias/13-vendas-pendentes.png)
+  * Fila sincronizada automaticamente no Oracle (`client_request_id` + `FOR UPDATE`): ![Vendas Sincronizadas](./evidencias/14-vendas-sincronizadas.png)
 * **Fluxo E2E automatizado (Maestro):** [`mobile/.maestro/smoke-mock-flow.yaml`](../../mobile/.maestro/smoke-mock-flow.yaml)
