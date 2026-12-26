@@ -37,8 +37,10 @@ sealed class Screen(val route: String) {
     object KitDetail : Screen("kit_detail")
 
     // Admin routes
+    object AdminDashboard : Screen("admin_dashboard")
     object AdminUserList : Screen("admin_user_list")
     object AdminUserForm : Screen("admin_user_form")
     object AdminPermissions : Screen("admin_permissions")
     object AdminPermissionsList : Screen("admin_permissions_list")
+    object AdminAudit : Screen("admin_audit")
 }
