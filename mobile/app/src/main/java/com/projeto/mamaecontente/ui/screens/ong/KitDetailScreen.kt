@@ -1,7 +1,6 @@
 package com.projeto.mamaecontente.ui.screens.ong
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CardGiftcard
@@ -399,7 +402,10 @@ private fun AdicionarItemBottomSheet(
     var query by remember { mutableStateOf("") }
     var selectedItem by remember { mutableStateOf<ItemDoacao?>(null) }
     var quantidade by remember { mutableIntStateOf(1) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { !saving }
+    )
 
     val filteredItems = remember(itensDisponiveis, query) {
         if (query.isBlank()) itensDisponiveis
@@ -423,6 +429,7 @@ private fun AdicionarItemBottomSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -468,7 +475,10 @@ private fun AdicionarItemBottomSheet(
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 240.dp)
+                        .selectableGroup(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     itemsIndexed(filteredItems, key = { idx, it -> it.id ?: "idx_$idx" }) { _, item ->
@@ -477,10 +487,15 @@ private fun AdicionarItemBottomSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 56.dp)
-                                .clickable(enabled = !saving) {
-                                    selectedItem = item
-                                    quantidade = quantidade.coerceIn(1, item.quantidadeEstoque.coerceAtLeast(1))
-                                },
+                                .selectable(
+                                    selected = isSelected,
+                                    enabled = !saving,
+                                    role = androidx.compose.ui.semantics.Role.RadioButton,
+                                    onClick = {
+                                        selectedItem = item
+                                        quantidade = quantidade.coerceIn(1, item.quantidadeEstoque.coerceAtLeast(1))
+                                    }
+                                ),
                             shape = RoundedCornerShape(14.dp),
                             color = if (isSelected) PrimaryContainerWarm else White,
                             border = BorderStroke(
@@ -503,10 +518,8 @@ private fun AdicionarItemBottomSheet(
                                 }
                                 RadioButton(
                                     selected = isSelected,
-                                    onClick = {
-                                        selectedItem = item
-                                        quantidade = quantidade.coerceIn(1, item.quantidadeEstoque.coerceAtLeast(1))
-                                    }
+                                    onClick = null,
+                                    enabled = !saving
                                 )
                             }
                         }

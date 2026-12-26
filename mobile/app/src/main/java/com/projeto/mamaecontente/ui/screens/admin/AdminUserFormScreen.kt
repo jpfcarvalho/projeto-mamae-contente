@@ -1,7 +1,6 @@
 package com.projeto.mamaecontente.ui.screens.admin
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -34,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -77,8 +79,10 @@ fun AdminUserFormScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val presets by viewModel.presets.collectAsState()
+    val presetsError by viewModel.presetsError.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val isEditing = userId != null
+    val isSaving = uiState is AdminUserFormUiState.Saving
 
     LaunchedEffect(presets) {
         if (!isEditing && selectedPresetKey == null && presets.isNotEmpty()) {
@@ -105,7 +109,7 @@ fun AdminUserFormScreen(
     val isFormValid = nome.isNotBlank() &&
         email.isNotBlank() &&
         email.matches(EMAIL_REGEX) &&
-        (isEditing || (username.isNotBlank() && password.isNotBlank() && password == confirmPassword))
+        (isEditing || (username.isNotBlank() && password.isNotBlank() && password == confirmPassword && selectedPresetKey != null))
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -149,6 +153,7 @@ fun AdminUserFormScreen(
                     value = nome,
                     onValueChange = { nome = it },
                     placeholder = "Ex: Beatriz",
+                    enabled = !isSaving,
                     modifier = Modifier.weight(1f)
                 )
                 WarmLabeledTextField(
@@ -156,6 +161,7 @@ fun AdminUserFormScreen(
                     value = sobrenome,
                     onValueChange = { sobrenome = it },
                     placeholder = "Ex: Almeida",
+                    enabled = !isSaving,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -168,6 +174,7 @@ fun AdminUserFormScreen(
                     emailError = it.isNotBlank() && !it.matches(EMAIL_REGEX)
                 },
                 placeholder = "beatriz@mamaecontente.org",
+                enabled = !isSaving,
                 isError = emailError,
                 errorMessage = if (emailError) "E-mail inválido" else null
             )
@@ -177,7 +184,8 @@ fun AdminUserFormScreen(
                     label = "Usuário de login *",
                     value = username,
                     onValueChange = { username = it },
-                    placeholder = "beatriz.almeida"
+                    placeholder = "beatriz.almeida",
+                    enabled = !isSaving
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -189,6 +197,7 @@ fun AdminUserFormScreen(
                             passwordError = it.isNotBlank() && confirmPassword.isNotBlank() && it != confirmPassword
                             confirmPasswordError = confirmPassword.isNotBlank() && it != confirmPassword
                         },
+                        enabled = !isSaving,
                         visualTransformation = PasswordVisualTransformation(),
                         isError = passwordError,
                         errorMessage = if (passwordError) "Senhas não conferem" else null,
@@ -202,6 +211,7 @@ fun AdminUserFormScreen(
                             confirmPasswordError = it.isNotBlank() && password != it
                             passwordError = password.isNotBlank() && password != it
                         },
+                        enabled = !isSaving,
                         visualTransformation = PasswordVisualTransformation(),
                         isError = confirmPasswordError,
                         errorMessage = if (confirmPasswordError) "Senhas não conferem" else null,
@@ -209,20 +219,62 @@ fun AdminUserFormScreen(
                     )
                 }
 
-                if (presets.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Perfil de Acesso (Preset) *",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextPrimary
+                    )
+                    if (presetsError != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = White,
+                            border = BorderStroke(1.dp, ErrorTerracotta),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = presetsError.orEmpty(),
+                                    fontSize = 12.sp,
+                                    color = ErrorTerracotta,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(
+                                    onClick = { viewModel.loadPresets() },
+                                    enabled = !isSaving
+                                ) {
+                                    Text("Tentar novamente", color = BrownPrimary)
+                                }
+                            }
+                        }
+                    } else if (presets.isEmpty()) {
                         Text(
-                            text = "Perfil de Acesso (Preset) *",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TextPrimary
+                            text = "Carregando perfis de acesso...",
+                            fontSize = 12.sp,
+                            color = TextMutedBrown
                         )
+                    } else {
                         presets.forEach { preset ->
                             val isSelected = selectedPresetKey == preset.code
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { selectedPresetKey = preset.code },
+                                    .selectable(
+                                        selected = isSelected,
+                                        enabled = !isSaving,
+                                        role = Role.RadioButton,
+                                        onClick = { selectedPresetKey = preset.code }
+                                    ),
                                 shape = RoundedCornerShape(14.dp),
                                 color = if (isSelected) PrimaryContainerWarm else White,
                                 border = BorderStroke(
@@ -252,7 +304,8 @@ fun AdminUserFormScreen(
                                     }
                                     RadioButton(
                                         selected = isSelected,
-                                        onClick = { selectedPresetKey = preset.code }
+                                        onClick = null,
+                                        enabled = !isSaving
                                     )
                                 }
                             }

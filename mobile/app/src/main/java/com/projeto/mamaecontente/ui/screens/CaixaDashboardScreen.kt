@@ -89,7 +89,7 @@ fun CaixaDashboardScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     var hasConsumedAutoOpen by rememberSaveable { mutableStateOf(false) }
-    var showDoacaoDialog by remember { mutableStateOf(false) }
+    var showDoacaoDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(openDoacaoAutomatically) {
         if (openDoacaoAutomatically && !hasConsumedAutoOpen) {

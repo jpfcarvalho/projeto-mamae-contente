@@ -33,17 +33,26 @@ class AdminUserFormViewModel @Inject constructor(
     private val _presets = MutableStateFlow<List<RolePreset>>(emptyList())
     val presets: StateFlow<List<RolePreset>> = _presets.asStateFlow()
 
+    private val _presetsError = MutableStateFlow<String?>(null)
+    val presetsError: StateFlow<String?> = _presetsError.asStateFlow()
+
     private var currentUserId: String? = null
+    private var pendingCreatedUserId: String? = null
 
     init {
         loadPresets()
     }
 
-    private fun loadPresets() {
+    fun loadPresets() {
         viewModelScope.launch {
-            repository.listRolePresets().onSuccess { list ->
-                _presets.value = list
-            }
+            _presetsError.value = null
+            repository.listRolePresets()
+                .onSuccess { list ->
+                    _presets.value = list
+                }
+                .onFailure { e ->
+                    _presetsError.value = e.message ?: "Erro ao carregar perfis de acesso"
+                }
         }
     }
 
@@ -83,12 +92,40 @@ class AdminUserFormViewModel @Inject constructor(
                     .onSuccess { onSuccess() }
                     .onFailure { e -> _uiState.value = AdminUserFormUiState.Error(e.message ?: "Erro ao salvar") }
             } else {
+                val alreadyCreatedId = pendingCreatedUserId
+                if (alreadyCreatedId != null) {
+                    if (presetRoles.isEmpty()) {
+                        pendingCreatedUserId = null
+                        onSuccess()
+                    } else {
+                        repository.assignRoles(alreadyCreatedId, presetRoles)
+                            .onSuccess {
+                                pendingCreatedUserId = null
+                                onSuccess()
+                            }
+                            .onFailure { e ->
+                                _uiState.value = AdminUserFormUiState.Error(
+                                    "Conta criada, mas falhou ao aplicar o perfil de acesso (${e.message ?: "erro"}). Tente novamente ou ajuste em Permissões."
+                                )
+                            }
+                    }
+                    return@launch
+                }
+
                 repository.createUser(CreateUserRequest(username, email, nome, sobrenome, password))
                     .onSuccess { created ->
                         if (presetRoles.isNotEmpty()) {
                             repository.assignRoles(created.id, presetRoles)
+                                .onSuccess { onSuccess() }
+                                .onFailure { e ->
+                                    pendingCreatedUserId = created.id
+                                    _uiState.value = AdminUserFormUiState.Error(
+                                        "Conta criada, mas falhou ao aplicar o perfil de acesso (${e.message ?: "erro"}). Tente novamente ou ajuste em Permissões."
+                                    )
+                                }
+                        } else {
+                            onSuccess()
                         }
-                        onSuccess()
                     }
                     .onFailure { e -> _uiState.value = AdminUserFormUiState.Error(e.message ?: "Erro ao criar") }
             }

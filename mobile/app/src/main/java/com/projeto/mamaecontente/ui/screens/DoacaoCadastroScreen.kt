@@ -225,6 +225,9 @@ fun DoacaoCadastroScreen(
                             if (CATEGORIAS_DOACAO.any { it.equals(categoria, ignoreCase = true) }) {
                                 categoria = ""
                             }
+                            if (!categoria.contains("Roupa", ignoreCase = true)) {
+                                tamanho = null
+                            }
                         }
                     )
                 }
@@ -233,7 +236,12 @@ fun DoacaoCadastroScreen(
                     WarmLabeledTextField(
                         label = "Informe a categoria *",
                         value = categoria,
-                        onValueChange = { categoria = it },
+                        onValueChange = {
+                            categoria = it
+                            if (!it.contains("Roupa", ignoreCase = true)) {
+                                tamanho = null
+                            }
+                        },
                         placeholder = "Ex: Brinquedos, Carrinhos"
                     )
                 }

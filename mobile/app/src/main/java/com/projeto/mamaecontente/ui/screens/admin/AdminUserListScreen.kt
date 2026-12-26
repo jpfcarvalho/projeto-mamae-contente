@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
@@ -263,6 +264,7 @@ fun AdminUserListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -290,7 +292,7 @@ fun AdminUserListScreen(
                 )
 
                 Text(
-                    text = "A voluntária $fullName será desconectada imediatamente e precisará fazer login novamente.",
+                    text = "$fullName será desconectado(a) imediatamente e precisará fazer login novamente.",
                     fontSize = 13.sp,
                     color = TextMutedBrown
                 )
