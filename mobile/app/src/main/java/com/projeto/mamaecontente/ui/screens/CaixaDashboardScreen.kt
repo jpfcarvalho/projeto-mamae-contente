@@ -1,6 +1,8 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -22,9 +24,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -56,6 +57,13 @@ import com.projeto.mamaecontente.domain.model.ExtratoItem
 import com.projeto.mamaecontente.domain.model.FormaPagamento
 import com.projeto.mamaecontente.ui.Screen
 import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.components.TopActionPill
+import com.projeto.mamaecontente.ui.theme.OnWarningContainer
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.WarningAmber
+import com.projeto.mamaecontente.ui.theme.WarningContainer
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.CaixaUiState
 import com.projeto.mamaecontente.ui.viewmodel.CaixaViewModel
 import com.projeto.mamaecontente.util.FormatUtils
@@ -90,15 +98,21 @@ fun CaixaDashboardScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            DefaultTopAppBar(title = "Caixa", navController = navController)
+            DefaultTopAppBar(
+                title = "Caixa",
+                navController = navController,
+                actions = {
+                    TopActionPill(
+                        label = "Lançar",
+                        icon = Icons.Default.Add,
+                        onClick = { showDoacaoDialog = true }
+                    )
+                }
+            )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { showDoacaoDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Nova Doação")
-            }
-        }
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         when (val state = uiState) {
             is CaixaUiState.Loading -> {
@@ -120,7 +134,7 @@ fun CaixaDashboardScreen(
                         .padding(padding)
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     TotalGeralCard(total = consolidado.totalGeral)
@@ -196,15 +210,18 @@ fun CaixaDashboardScreen(
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = White),
+                        border = BorderStroke(1.dp, WarmOutline)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 "Por Forma de Pagamento",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
+                                fontSize = 16.sp,
+                                color = TextPrimary
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
                             PaymentRow(label = "PIX", value = consolidado.totalPix)
                             PaymentRow(label = "Dinheiro", value = consolidado.totalDinheiro)
                             PaymentRow(label = "Débito", value = consolidado.totalDebito)
@@ -218,9 +235,9 @@ fun CaixaDashboardScreen(
                             .clickable {
                                 navController.navigate(Screen.Fiados.route)
                             },
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                        )
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = WarningContainer),
+                        border = BorderStroke(1.dp, WarningAmber)
                     ) {
                         Row(
                             modifier = Modifier
@@ -229,37 +246,41 @@ fun CaixaDashboardScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "Fiado",
+                                    "Fiados Pendentes",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    fontSize = 16.sp,
+                                    color = TextPrimary
                                 )
                                 Text(
-                                    "${consolidado.quantidadeFiados} pendente(s)",
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    "${consolidado.quantidadeFiados} pendente(s) • Toque para cobrar",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 FormatUtils.formatarMoeda(consolidado.totalFiado),
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 22.sp,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                                fontSize = 20.sp,
+                                color = OnWarningContainer
                             )
                         }
                     }
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = White),
+                        border = BorderStroke(1.dp, WarmOutline)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                "Extrato",
+                                "Últimos Lançamentos",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
+                                fontSize = 16.sp,
+                                color = TextPrimary
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             if (extrato.isEmpty()) {
@@ -272,7 +293,7 @@ fun CaixaDashboardScreen(
                                 extrato.forEachIndexed { index, item ->
                                     ExtratoRow(item)
                                     if (index < extrato.lastIndex) {
-                                        Divider(modifier = Modifier.padding(vertical = 4.dp))
+                                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                                     }
                                 }
                             }

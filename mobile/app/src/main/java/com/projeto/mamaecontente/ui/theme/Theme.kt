@@ -34,7 +34,13 @@ private val LightColorScheme = lightColorScheme(
     surface = CardBackground,
     onSurface = TextPrimary,
     surfaceVariant = SurfaceVariantWarm,
-    onSurfaceVariant = OnSurfaceVariantBrown
+    onSurfaceVariant = OnSurfaceVariantBrown,
+    outline = BrownLight,
+    outlineVariant = WarmOutline,
+    error = ErrorTerracotta,
+    onError = White,
+    errorContainer = ErrorContainerWarm,
+    onErrorContainer = ErrorTerracotta
 )
 
 @Composable

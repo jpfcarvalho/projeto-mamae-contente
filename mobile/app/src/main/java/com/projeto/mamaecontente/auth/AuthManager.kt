@@ -26,6 +26,7 @@ object AuthManager {
 
     private lateinit var prefs: SharedPreferences
     private var cachedRoles: List<String> = emptyList()
+    private var cachedDisplayName: String? = null
 
     fun init(context: Context) {
         val masterKey = MasterKey.Builder(context)
@@ -43,6 +44,11 @@ object AuthManager {
         } else {
             emptyList()
         }
+        cachedDisplayName = if (isLoggedIn()) {
+            getAccessToken()?.let { extractDisplayName(it) }
+        } else {
+            null
+        }
     }
 
     internal fun initForTest(testPrefs: SharedPreferences) {
@@ -51,6 +57,11 @@ object AuthManager {
             getAccessToken()?.let { extractRoles(it) } ?: emptyList()
         } else {
             emptyList()
+        }
+        cachedDisplayName = if (isLoggedIn()) {
+            getAccessToken()?.let { extractDisplayName(it) }
+        } else {
+            null
         }
     }
 
@@ -65,6 +76,7 @@ object AuthManager {
         }
         editor.apply()
         cachedRoles = extractRoles(accessToken)
+        cachedDisplayName = extractDisplayName(accessToken)
     }
 
     fun saveTokens(accessToken: String, refreshToken: String?, expiresIn: Long) {
@@ -74,6 +86,7 @@ object AuthManager {
             .putLong(KEY_EXPIRES_AT, System.currentTimeMillis() + (expiresIn * 1000))
             .apply()
         cachedRoles = extractRoles(accessToken)
+        cachedDisplayName = extractDisplayName(accessToken)
     }
 
     fun getAccessToken(): String? = prefs.getString(KEY_ACCESS_TOKEN, null)
@@ -83,6 +96,7 @@ object AuthManager {
     fun clearTokens() {
         prefs.edit().clear().apply()
         cachedRoles = emptyList()
+        cachedDisplayName = null
         _logoutFlow.tryEmit(Unit)
     }
 
@@ -97,21 +111,39 @@ object AuthManager {
 
     fun getRoles(): List<String> = cachedRoles
 
+    fun getDisplayName(): String? = cachedDisplayName
+
     fun hasRole(role: String): Boolean = cachedRoles.contains(role)
 
-    private fun extractRoles(token: String): List<String> {
+    private fun decodeJwtPayload(token: String): Map<String, Any>? {
         return try {
             val parts = token.split(".")
-            if (parts.size < 2) return emptyList()
-            val payload = String(android.util.Base64.decode(parts[1], android.util.Base64.URL_SAFE))
+            if (parts.size < 2) return null
+            val decodedBytes = java.util.Base64.getUrlDecoder().decode(parts[1])
+            val payload = String(decodedBytes, Charsets.UTF_8)
             val gson = Gson()
             val mapType = object : TypeToken<Map<String, Any>>() {}.type
-            val map: Map<String, Any> = gson.fromJson(payload, mapType)
-            val realmAccess = map["realm_access"] as? Map<*, *>
-            val roles = realmAccess?.get("roles") as? List<*>
-            roles?.filterIsInstance<String>() ?: emptyList()
+            gson.fromJson(payload, mapType)
         } catch (e: Exception) {
-            emptyList()
+            null
         }
+    }
+
+    private fun extractDisplayName(token: String): String? {
+        val map = decodeJwtPayload(token) ?: return null
+        val name = (map["name"] as? String)?.trim()
+        val preferred = (map["preferred_username"] as? String)?.trim()
+        return when {
+            !name.isNullOrEmpty() -> name
+            !preferred.isNullOrEmpty() -> preferred
+            else -> null
+        }
+    }
+
+    private fun extractRoles(token: String): List<String> {
+        val map = decodeJwtPayload(token) ?: return emptyList()
+        val realmAccess = map["realm_access"] as? Map<*, *>
+        val roles = realmAccess?.get("roles") as? List<*>
+        return roles?.filterIsInstance<String>() ?: emptyList()
     }
 }

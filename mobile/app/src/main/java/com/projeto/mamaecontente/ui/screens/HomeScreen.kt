@@ -1,5 +1,6 @@
 package com.projeto.mamaecontente.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,20 +11,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.VolunteerActivism
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,13 +39,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -52,7 +52,24 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import com.projeto.mamaecontente.ui.Screen
-import com.projeto.mamaecontente.ui.components.AppLogo
+import com.projeto.mamaecontente.ui.components.DefaultTopAppBar
+import com.projeto.mamaecontente.ui.components.StatusPill
+import com.projeto.mamaecontente.ui.components.WarmAlertCard
+import com.projeto.mamaecontente.ui.theme.BrownPrimary
+import com.projeto.mamaecontente.ui.theme.ErrorContainerWarm
+import com.projeto.mamaecontente.ui.theme.ErrorTerracotta
+import com.projeto.mamaecontente.ui.theme.InfoBlue
+import com.projeto.mamaecontente.ui.theme.InfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.OnInfoBlueContainer
+import com.projeto.mamaecontente.ui.theme.OnWarningContainer
+import com.projeto.mamaecontente.ui.theme.PrimaryContainerWarm
+import com.projeto.mamaecontente.ui.theme.SuccessContainer
+import com.projeto.mamaecontente.ui.theme.SuccessGreen
+import com.projeto.mamaecontente.ui.theme.TextPrimary
+import com.projeto.mamaecontente.ui.theme.WarmOutline
+import com.projeto.mamaecontente.ui.theme.WarningAmber
+import com.projeto.mamaecontente.ui.theme.WarningContainer
+import com.projeto.mamaecontente.ui.theme.White
 import com.projeto.mamaecontente.ui.viewmodel.HomeUiState
 import com.projeto.mamaecontente.ui.viewmodel.HomeViewModel
 import com.projeto.mamaecontente.util.FormatUtils
@@ -76,10 +93,33 @@ fun HomeScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    Scaffold { padding ->
+    val isOfflineState = (uiState as? HomeUiState.Error)?.isOffline == true
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            DefaultTopAppBar(
+                title = "Mamãe Contente",
+                navController = null,
+                actions = {
+                    StatusPill(
+                        text = if (isOfflineState) "• Offline" else "• Online",
+                        containerColor = if (isOfflineState) WarningContainer else SuccessContainer,
+                        contentColor = if (isOfflineState) OnWarningContainer else SuccessGreen,
+                        modifier = Modifier.padding(end = 12.dp)
+                    )
+                }
+            )
+        }
+    ) { padding ->
         when (val state = uiState) {
             is HomeUiState.Loading, is HomeUiState.Idle -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.Center
+                ) {
                     CircularProgressIndicator()
                 }
             }
@@ -91,25 +131,17 @@ fun HomeScreen(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Header
-                    AppLogo(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 60.dp)
-                    )
-
-                    // Section: Quick Actions
                     Text(
-                        "Ações Rápidas",
-                        fontSize = 16.sp,
+                        text = "Ações Rápidas",
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                        color = TextPrimary
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         QuickActionCard(
                             icon = Icons.Default.ShoppingCart,
@@ -118,21 +150,21 @@ fun HomeScreen(
                             onClick = { navController.navigate(Screen.VendaAvulsa.route) }
                         )
                         QuickActionCard(
-                            icon = Icons.Default.VolunteerActivism,
-                            label = "Nova Doação",
+                            icon = Icons.Default.Storefront,
+                            label = "Bazares / PDV",
                             modifier = Modifier.weight(1f),
-                            onClick = { navController.navigate("${Screen.Caixa.route}?openDoacao=true") }
+                            onClick = { navController.navigate(Screen.BazarListagem.route) }
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         QuickActionCard(
-                            icon = Icons.Default.Storefront,
-                            label = "Novo Bazar",
+                            icon = Icons.Default.VolunteerActivism,
+                            label = "Nova Doação",
                             modifier = Modifier.weight(1f),
-                            onClick = { navController.navigate(Screen.BazarCadastro.route) }
+                            onClick = { navController.navigate("${Screen.Caixa.route}?openDoacao=true") }
                         )
                         QuickActionCard(
                             icon = Icons.Default.Inventory2,
@@ -142,13 +174,12 @@ fun HomeScreen(
                         )
                     }
 
-                    // Section: Alerts
                     if (pendingSummary.totalCount > 0 || data.fiados.isNotEmpty() || data.estoqueBaixoCount > 0) {
                         Text(
-                            "Alertas",
-                            fontSize = 16.sp,
+                            text = "Alertas",
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                            color = TextPrimary
                         )
 
                         if (pendingSummary.conflictCount > 0) {
@@ -157,12 +188,12 @@ fun HomeScreen(
                             } else {
                                 "${pendingSummary.conflictCount} vendas offline com conflito — revise na fila"
                             }
-                            AlertCard(
+                            WarmAlertCard(
                                 icon = Icons.Default.Warning,
                                 title = "Conflito na Sincronização",
                                 message = confMsg,
-                                backgroundColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                containerColor = ErrorContainerWarm,
+                                accentColor = ErrorTerracotta,
                                 actionLabel = "Revisar",
                                 onAction = { navController.navigate(Screen.VendasPendentes.route) }
                             )
@@ -174,12 +205,12 @@ fun HomeScreen(
                             } else {
                                 "${pendingSummary.syncableCount} vendas aguardando sincronização"
                             }
-                            AlertCard(
+                            WarmAlertCard(
                                 icon = Icons.Default.Sync,
                                 title = "Vendas Offline",
                                 message = pendMsg,
-                                backgroundColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                containerColor = InfoBlueContainer,
+                                accentColor = InfoBlue,
                                 actionLabel = "Ver Fila",
                                 onAction = { navController.navigate(Screen.VendasPendentes.route) }
                             )
@@ -187,12 +218,13 @@ fun HomeScreen(
 
                         if (data.fiados.isNotEmpty()) {
                             val totalFiado = data.fiados.sumOf { it.valorOriginal }
-                            AlertCard(
+                            WarmAlertCard(
                                 icon = Icons.Default.Warning,
                                 title = "Fiados Pendentes",
-                                message = "${data.fiados.size} fiado(s) — ${FormatUtils.formatarMoeda(totalFiado)}",
-                                backgroundColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                message = "${data.fiados.size} fiado(s) • ${FormatUtils.formatarMoeda(totalFiado)}",
+                                containerColor = WarningContainer,
+                                accentColor = WarningAmber,
+                                actionColor = OnWarningContainer,
                                 actionLabel = "Ver Fiados",
                                 onAction = { navController.navigate(Screen.Fiados.route) }
                             )
@@ -200,34 +232,33 @@ fun HomeScreen(
 
                         if (data.estoqueBaixoCount > 0) {
                             val estoqueMsg = if (data.estoqueBaixoCount == 1) {
-                                "1 item com estoque crítico"
+                                "1 artesanato com estoque crítico"
                             } else {
-                                "${data.estoqueBaixoCount} itens com estoque crítico"
+                                "${data.estoqueBaixoCount} artesanatos com estoque crítico"
                             }
-                            AlertCard(
+                            WarmAlertCard(
                                 icon = Icons.Default.Warning,
                                 title = "Estoque Baixo",
                                 message = estoqueMsg,
-                                backgroundColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                containerColor = ErrorContainerWarm,
+                                accentColor = ErrorTerracotta,
                                 actionLabel = "Ver Estoque",
                                 onAction = { navController.navigate(Screen.ArtesanatoListagem.route) }
                             )
                         }
                     }
 
-                    // Section: Summary
                     Text(
-                        "Resumo",
-                        fontSize = 16.sp,
+                        text = "Resumo do Mês",
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                        color = TextPrimary
                     )
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = White),
+                        border = BorderStroke(1.dp, WarmOutline)
                     ) {
                         Column(
                             modifier = Modifier
@@ -235,13 +266,15 @@ fun HomeScreen(
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            SummaryRow("Bazar", FormatUtils.formatarMoeda(data.consolidado.totalBazar))
+                            SummaryRow("Bazares", FormatUtils.formatarMoeda(data.consolidado.totalBazar))
                             SummaryRow("Vendas Avulsas", FormatUtils.formatarMoeda(data.consolidado.totalVendaAvulsa))
-                            SummaryRow("Doações", FormatUtils.formatarMoeda(data.consolidado.totalDoacao))
+                            SummaryRow("Doações Financeiras", FormatUtils.formatarMoeda(data.consolidado.totalDoacao))
                             Spacer(Modifier.height(4.dp))
                             Box(
-                                Modifier.fillMaxWidth().height(1.dp)
-                                    .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f))
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(WarmOutline)
                             )
                             Spacer(Modifier.height(4.dp))
                             SummaryRow(
@@ -254,49 +287,112 @@ fun HomeScreen(
                 }
             }
             is HomeUiState.Error -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                Column(
+                    modifier = Modifier
+                        .padding(padding)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    WarmAlertCard(
+                        icon = if (state.isOffline) Icons.Default.WifiOff else Icons.Default.Warning,
+                        title = if (state.isOffline) "Modo Offline Ativo" else "Erro ao carregar dados",
+                        message = if (state.isOffline) {
+                            "Você pode continuar vendendo no PDV normalmente usando o catálogo local."
+                        } else {
+                            state.message
+                        },
+                        containerColor = if (state.isOffline) WarningContainer else ErrorContainerWarm,
+                        accentColor = if (state.isOffline) WarningAmber else ErrorTerracotta
+                    )
+
+                    if (pendingSummary.totalCount > 0) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = InfoBlueContainer),
+                            border = BorderStroke(1.dp, InfoBlue)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = if (pendingSummary.totalCount == 1) {
+                                        "1 venda aguardando envio"
+                                    } else {
+                                        "${pendingSummary.totalCount} vendas aguardando envio"
+                                    },
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = OnInfoBlueContainer
+                                )
+                                Text(
+                                    text = "Envio automático ao reconectar com o servidor.",
+                                    fontSize = 12.sp,
+                                    color = OnInfoBlueContainer
+                                )
+                                Button(
+                                    onClick = { navController.navigate(Screen.VendasPendentes.route) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = InfoBlue,
+                                        contentColor = White
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Ver fila de vendas (${pendingSummary.totalCount})")
+                                }
+                            }
+                        }
+                    }
+
+                    Button(
+                        onClick = { navController.navigate(Screen.BazarListagem.route) },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = BrownPrimary,
+                            contentColor = White
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
                     ) {
-                        Text(
-                            text = if (state.isOffline) "Sem conexão com o servidor" else "Não foi possível carregar os dados",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = if (state.isOffline) {
-                                "Você ainda pode registrar vendas offline usando o catálogo salvo neste aparelho."
-                            } else {
-                                state.message
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (state.isOffline) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center
-                        )
-                        Button(
-                            onClick = { navController.navigate(Screen.VendaAvulsa.route) },
-                            modifier = Modifier.fillMaxWidth().height(50.dp)
-                        ) {
-                            Text("Venda Rápida (Offline)")
-                        }
-                        OutlinedButton(
-                            onClick = { navController.navigate(Screen.BazarListagem.route) },
-                            modifier = Modifier.fillMaxWidth().height(50.dp)
-                        ) {
-                            Text("Bazares (PDV Offline)")
-                        }
+                        Text("Bazares (PDV Offline)", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    OutlinedButton(
+                        onClick = { navController.navigate(Screen.VendaAvulsa.route) },
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, WarmOutline),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                    ) {
+                        Text("Venda Rápida (Offline)", color = TextPrimary)
+                    }
+
+                    if (pendingSummary.totalCount == 0) {
                         OutlinedButton(
                             onClick = { navController.navigate(Screen.VendasPendentes.route) },
-                            modifier = Modifier.fillMaxWidth().height(50.dp)
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, WarmOutline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
                         ) {
-                            Text("Vendas Pendentes (${pendingSummary.totalCount})")
+                            Text("Vendas Pendentes (0)", color = TextPrimary)
                         }
-                        TextButton(onClick = { viewModel.carregarDados() }) {
-                            Text("Tentar novamente")
-                        }
+                    }
+
+                    TextButton(
+                        onClick = { viewModel.carregarDados() },
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    ) {
+                        Text("Tentar novamente", color = BrownPrimary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -313,50 +409,31 @@ private fun QuickActionCard(
 ) {
     Card(
         modifier = modifier.clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = PrimaryContainerWarm),
+        border = BorderStroke(1.dp, WarmOutline)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp, horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp),
-                tint = MaterialTheme.colorScheme.primary)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(26.dp),
+                tint = BrownPrimary
+            )
             Spacer(Modifier.height(8.dp))
-            Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun AlertCard(
-    icon: ImageVector,
-    title: String,
-    message: String,
-    backgroundColor: Color,
-    contentColor: Color,
-    actionLabel: String,
-    onAction: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = backgroundColor)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = null, tint = contentColor,
-                modifier = Modifier.size(28.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, color = contentColor, fontSize = 15.sp)
-                Text(message, color = contentColor.copy(alpha = 0.8f), fontSize = 13.sp)
-            }
-            TextButton(onClick = onAction) {
-                Text(actionLabel, color = contentColor)
-            }
+            Text(
+                text = label,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -364,11 +441,17 @@ private fun AlertCard(
 @Composable
 private fun SummaryRow(label: String, value: String, bold: Boolean = false) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, fontSize = 14.sp,
+        Text(
+            text = label,
+            fontSize = 14.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-            color = MaterialTheme.colorScheme.onPrimaryContainer)
-        Text(value, fontSize = 14.sp,
+            color = if (bold) TextPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            fontSize = 14.sp,
             fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer)
+            color = TextPrimary
+        )
     }
 }
