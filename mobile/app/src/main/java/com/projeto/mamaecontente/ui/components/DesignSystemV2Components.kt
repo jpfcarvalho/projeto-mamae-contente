@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,9 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -279,16 +275,12 @@ fun WarmLabeledTextField(
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             color = TextPrimary,
-            modifier = Modifier
-                .padding(bottom = 6.dp)
-                .clearAndSetSemantics {}
+            modifier = Modifier.padding(bottom = 6.dp)
         )
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = label },
+            modifier = Modifier.fillMaxWidth(),
             placeholder = placeholder?.let { { Text(it, color = TextMutedBrown) } },
             singleLine = singleLine,
             readOnly = readOnly,
@@ -334,7 +326,6 @@ fun WarmBottomActionBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .imePadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .height(52.dp)
         ) {

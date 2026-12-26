@@ -34,12 +34,23 @@ class CurrencyVisualTransformationTest {
         // 12 digitos de '9' -> 9.999.999.999,99
         assertTrue(result.text.text.contains("9.999.999.999,99"))
         assertTrue(result.offsetMapping.originalToTransformed(25) <= result.text.text.length)
-        assertTrue(result.offsetMapping.transformedToOriginal(result.text.text.length) <= hugeInput.length)
+        assertEquals(
+            CurrencyVisualTransformation.MAX_DIGITS,
+            result.offsetMapping.transformedToOriginal(result.text.text.length)
+        )
+    }
+
+    @Test
+    fun `offsets negativos sao limitados a zero com seguranca`() {
+        val result = transformation.filter(AnnotatedString("12345"))
+        assertTrue(result.offsetMapping.originalToTransformed(-5) >= 0)
+        assertEquals(0, result.offsetMapping.transformedToOriginal(-5))
     }
 
     @Test
     fun `caracteres nao numericos sao ignorados com seguranca`() {
         val result = transformation.filter(AnnotatedString("abc50de"))
         assertTrue(result.text.text.contains("0,50"))
+        assertTrue(result.offsetMapping.transformedToOriginal(result.text.text.length) <= "abc50de".length)
     }
 }

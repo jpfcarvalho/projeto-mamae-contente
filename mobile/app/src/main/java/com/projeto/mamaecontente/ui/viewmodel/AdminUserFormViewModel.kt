@@ -87,6 +87,7 @@ class AdminUserFormViewModel @Inject constructor(
         presetRoles: List<String> = emptyList(),
         onSuccess: () -> Unit
     ) {
+        if (_uiState.value is AdminUserFormUiState.Saving) return
         viewModelScope.launch {
             _uiState.value = AdminUserFormUiState.Saving
             val userId = currentUserId

@@ -273,7 +273,7 @@ fun FiadoListScreen(
                     Text("Cliente: ${fiado.nomeCliente ?: "Não informado"}", fontWeight = FontWeight.Bold)
                     OutlinedTextField(
                         value = quitarValorText,
-                        onValueChange = { quitarValorText = it.filter { c -> c.isDigit() } },
+                        onValueChange = { quitarValorText = it.filter { c -> c.isDigit() }.take(CurrencyVisualTransformation.MAX_DIGITS) },
                         label = { Text("Valor recebido (com desconto/acréscimo)") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
