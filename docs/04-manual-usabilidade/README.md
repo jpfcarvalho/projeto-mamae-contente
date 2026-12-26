@@ -90,14 +90,16 @@
 
 ---
 
-## 7. Evidências v2.0 — Design System Warm & Novo Módulo Admin (Galaxy S24+ Real)
+## 7. Evidências v2.0 — Paridade Completa, PDV/Carrinho & Homologação E2E Real (Galaxy S24+)
 
-* **Login v2.0 & Seleção de Módulo:** ![Login v2.0](./evidencias/15-v2-login.png) ![Seleção de Módulo v2.0](./evidencias/16-v2-selecao-modulo.png)
-* **Home Comercial v2.0 & Caixa Dashboard v2.0 (`+ Lançar` na TopAppBar, sem FAB sobreposto):** ![Home v2.0](./evidencias/21-v2-home-comercial.png) ![Caixa v2.0](./evidencias/22-v2-caixa-dashboard.png)
-* **Comercial v2.0 — Fiados, Estoque e Bazares (`TopActionPill` e card `Total a receber`):** ![Fiados v2.0](./evidencias/23-v2-fiados.png) ![Estoque v2.0](./evidencias/24-v2-estoque.png) ![Bazares v2.0](./evidencias/25-v2-bazares.png)
-* **ONG v2.0 — Doações, Gestantes e Kits Enxoval (`TopActionPill`, cards brancos e `StatusPill`):** ![ONG Doações v2.0](./evidencias/26-v2-ong-doacoes.png) ![ONG Gestantes v2.0](./evidencias/27-v2-ong-gestantes.png) ![ONG Kits v2.0](./evidencias/28-v2-ong-kits.png)
-* **Novo Módulo Administrativo (4 Abas — Painel, Voluntários/Sessões, Perfis e Auditoria `_aud`):**
-  * Painel Admin: ![Painel Admin](./evidencias/17-v2-admin-painel.png)
-  * Voluntários & Sessões: ![Voluntários & Sessões](./evidencias/18-v2-admin-voluntarios.png)
-  * Perfis de Acesso (Presets): ![Perfis de Acesso](./evidencias/19-v2-admin-perfis.png)
-  * Auditoria de Dados (`_aud`): ![Auditoria de Dados](./evidencias/20-v2-admin-auditoria.png)
+* **Ambiente validado (Fase 6 — Onda 6.3):** `app-usb-debug.apk` no **Galaxy S24+ físico via USB** via `adb reverse tcp:8080/8081` contra **Backend Spring Boot 3.4 + Oracle local (`Flyway V9` Envers `_aud`) + Keycloak 26 (`eventsEnabled=true`, `view-events`)**, complementado por auditoria visual completa no emulador `Pixel 8 Pro API 35` (`mockDebug`).
+* **Login v2.0 (logo oficial circular) & Seleção de Módulo:** ![Login v2.0](./evidencias/15-v2-login.png) ![Seleção de Módulo v2.0](./evidencias/16-v2-selecao-modulo.png)
+* **Home Comercial v2.0 (com `NetworkMonitor` auto-refresh) & Caixa Dashboard v2.0 (aba `Caixa` destacada na barra inferior):** ![Home v2.0](./evidencias/21-v2-home-comercial.png) ![Caixa v2.0](./evidencias/22-v2-caixa-dashboard.png)
+* **Comercial v2.0 — Fiados, Estoque e Bazares (cards brancos + chips de filtro `WarmFilterChip`):** ![Fiados v2.0](./evidencias/23-v2-fiados.png) ![Estoque v2.0](./evidencias/24-v2-estoque.png) ![Bazares v2.0](./evidencias/25-v2-bazares.png)
+* **PDV v2.0 — Carrinho com Desconto Unitário (`R$ 10,00 -> R$ 8,00`) & Checkout em BottomSheet (Cliente + Fiado + Chips de Pagamento):** ![PDV Carrinho com Desconto](./evidencias/29-v2-pdv-carrinho-desconto.png) ![PDV Checkout v2.0](./evidencias/30-v2-pdv-checkout.png)
+* **ONG v2.0 — Doações, Gestantes e Kits Enxoval (chips de filtro, cards brancos e `StatusPill`):** ![ONG Doações v2.0](./evidencias/26-v2-ong-doacoes.png) ![ONG Gestantes v2.0](./evidencias/27-v2-ong-gestantes.png) ![ONG Kits v2.0](./evidencias/28-v2-ong-kits.png)
+* **Novo Módulo Administrativo Real (Keycloak 26 + Oracle `V9` Hibernate Envers `_aud` ao vivo após venda #59 com desconto):**
+  * Painel Admin (`3 Voluntárias | 1 Online agora | 1 Ações hoje`): ![Painel Admin](./evidencias/17-v2-admin-painel.png)
+  * Voluntários & Sessões (`Último login` real do Keycloak + `Encerrar sessão`): ![Voluntários & Sessões](./evidencias/18-v2-admin-voluntarios.png)
+  * Perfis de Acesso (Presets calculados em tempo real): ![Perfis de Acesso](./evidencias/19-v2-admin-perfis.png)
+  * Auditoria de Dados (`_aud` gravando `Venda #59` + `Artesanato: teste` no Oracle): ![Auditoria de Dados](./evidencias/20-v2-admin-auditoria.png)
